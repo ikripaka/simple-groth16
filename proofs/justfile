@@ -13,8 +13,9 @@ mod bls 'bls12-381'
 default:
     @just --list --list-submodules
 
-# Build every proof there is: common, BN254 (which prints Check.v's report), BLS12-381.
-prove: common::prove bn254::prove bls::prove
+# Build every proof there is: BN254 (which prints Check.v's report), common, BLS12-381. BN254 goes first: its
+# recipe writes theories/Generated/, and `make` needs every file of _CoqProject to exist (as after `just clean`).
+prove: bn254::prove common::prove bls::prove
 
 # Remove every part's build and generated files, and the Rocq makefile.
 clean: common::clean bn254::clean bls::clean

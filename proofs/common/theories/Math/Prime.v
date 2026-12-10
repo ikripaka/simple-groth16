@@ -7,7 +7,7 @@
     [check_cert]: a list of entries (N, a, [(q, e)]), each q being 2 or an N of an earlier entry, the conditions
     computed with [Zpow_mod] and [Z.gcd]; [check_cert_ok]: every N of a list it accepts is prime. *)
 
-From Stdlib Require Import ZArith Znumtheory Zpow_facts Wf_Z List Permutation FinFun Lia Bool.
+From Stdlib Require Import ZArith Znumtheory Zpow_facts Wf_Z List Permutation Finite Lia Bool.
 Import ListNotations. Open Scope Z_scope.
 
 (** ** Small facts *)
@@ -97,7 +97,7 @@ Section Fermat.
   Qed.
 
   Lemma L_nodup : NoDup L.
-  Proof. unfold L. apply (FinFun.Injective_map_NoDup Nat2Z.inj), seq_NoDup. Qed.
+  Proof. unfold L. apply (Finite.Injective_map_NoDup Nat2Z.inj), seq_NoDup. Qed.
 
   Lemma f_in x : In x L -> In (f x) L.
   Proof.

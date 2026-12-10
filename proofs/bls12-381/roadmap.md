@@ -244,7 +244,23 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 - D-G-09 (2026-12-10) **Lemmas that need both tracks go in `Join/`, after the merge** (for example BN254's
   `Math/Fp2.v` pattern, and constants both tracks define), so neither track waits on the other.
 
+- D-G-10 (2026-12-11) **Rocq 9.3.0 with Stdlib 9.2.0 and MathComp 2.6.0** (was Rocq 9.1.0, MathComp 2.6.0).
+  On 2026-12-10 (18:07-18:12) an opam upgrade in the switch `CP.2025.08.0~9.0~2025.08` stopped halfway:
+  `rocq-runtime` was 9.3.0, with no `rocq-core`, Stdlib or MathComp, so nothing compiled ("File not found:
+  .../Init/Prelude.vo"). The cause was the pin `rocq-stdlib.9.0.0` (it needs Rocq < 9.2). Options: (a) go back to
+  9.1.0; (b) finish 9.3.0. Chose (b), the user's words: "can we install 9.3.0 and bind with it?", then "port the
+  proofs to 9.3 then". Removed the pins `rocq-stdlib` and `coq` (9.0.1) and installed `rocq-core.9.3.0`,
+  `rocq-stdlib.9.2.0`, `rocq-mathcomp-{ssreflect,algebra,field}.2.6.0` (with `rocq-elpi` 3.7.0,
+  `rocq-hierarchy-builder` 1.10.4, `rocq-micromega-plugin` 1.1.2). The port: one error. Stdlib 9.2 moved
+  `Logic/FinFun.v` to `Lists/Finite.v` (`Require Import FinFun` now finds `Vectors/FinFun.v`), so
+  `common/Math/Prime.v` imports `Finite`. Ssreflect's `rewrite` is renamed `rw` in 9.3 and warns at every use: the
+  proofs keep `rewrite` (BN254's text, and copies diff cleanly) and `_CoqProject` passes `-w -rewrite-rw`. Also fixed
+  in passing: after `just clean`, `just prove` failed (`No rule to make target .Makefile.rocq.d`), since `common`
+  ran `make` before BN254 wrote `theories/Generated/`; `prove` now runs `bn254::prove` first. By: the user.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
   `main` (5 s); pins recorded under **Target**.
+- 2026-12-11: Rocq 9.3.0 port (D-G-10). `just clean && just prove`: green in 5 min 29 s (340 s CPU); BN254's
+  `Check.v` report is unchanged (its only axiom is `Hasse.hasse`).
