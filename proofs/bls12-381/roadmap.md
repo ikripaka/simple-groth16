@@ -7,10 +7,12 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
 
 ## Resume here
 
-- **Stopped at:** the plan is written (2026-12-10). **Next: G0**, in one session, before either track starts.
-- **Track A** ([roadmap-impl.md](roadmap-impl.md)): not started.
-- **Track B** ([roadmap-math.md](roadmap-math.md)): not started.
-- **G0 commit:** not yet. Both track branches start from it.
+- **Stopped at:** G0 done (2026-12-11), on `feat/rocq-bls-math` (D-G-11). Next: the tracks.
+- **Track A** ([roadmap-impl.md](roadmap-impl.md)): not started. Branch `feat/rocq-bls-impl` is at the G0 commit; no
+  worktree yet (`git worktree add ../simple-groth16-bls-impl feat/rocq-bls-impl`).
+- **Track B** ([roadmap-math.md](roadmap-math.md)): in progress, in the main checkout `simple-groth16/` (D-G-11).
+- **G0 commit:** the commit `bls: G0 base` on `feat/rocq-bls-math`; `feat/rocq-proofs-bls` and `feat/rocq-bls-impl`
+  point at it (`git log -1 --format=%h feat/rocq-proofs-bls`).
 
 ## Target (pins)
 
@@ -116,10 +118,12 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 
 ### G0: The base, before the split (coordinator, one session)
 
-- [ ] `theories/Base/Params.v`, `Base/Zp.v` and `Base/OnCurve.v` as in **Interface** (copied from BN254, as CLAUDE.md
+- [x] `theories/Base/Params.v`, `Base/Zp.v` and `Base/OnCurve.v` as in **Interface** (copied from BN254, as CLAUDE.md
   says). `vm_compute` checks: p and r against x and against `ref.P`, `ref.R`; `steps_count`; `FROB1_2` and
   `FROB1_3` against their definitions as powers of ξ (on Z pairs).
-- [ ] `../_CoqProject`: add `-Q bls12-381/theories BLS12381`, the three `Base/` files, and the two blocks:
+  Done: `Params.v` (`r_of_x`, `p_of_x`, `p_mod_4`, `twist_b_xi`, `frob1_2_spec`, `frob1_3_spec`, `psi_x_inv`,
+  `psi_y_inv`, `steps_count`; x is `BLS_X`, and ψ uses `PSI_X`, `PSI_Y`: D-G-12), `Zp.v`, `OnCurve.v`.
+- [x] `../_CoqProject`: add `-Q bls12-381/theories BLS12381`, the three `Base/` files, and the two blocks:
   ```text
   # ---- BLS12381 track A (impl): add your files on the lines just above the end marker
   # ---- end of track A
@@ -128,11 +132,12 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   # ---- BLS12381 track B (math): add your files on the lines just above the end marker
   # ---- end of track B
   ```
-- [ ] `../.gitignore` (`proofs/.gitignore`): `bls12-381/theories/Generated/`.
-- [ ] `justfile`: `prove` depends on `gen-impl` and `gen-math` (stubs that do nothing), then builds every
+- [x] `../.gitignore` (`proofs/.gitignore`): `bls12-381/theories/Generated/`.
+- [x] `justfile`: `prove` depends on `gen-impl` and `gen-math` (stubs that do nothing), then builds every
   `bls12-381/` file of `_CoqProject`. Add `prove-run` (a stub) and the section markers `# ---- track A` and
   `# ---- track B`. `just prove` in `proofs/` is green for all three parts; quote it.
-- [ ] Commit (`bls: G0 base`), and write the hash under **Resume here**. Then make the worktrees:
+- [x] Commit (`bls: G0 base`), and write the hash under **Resume here**. (On `feat/rocq-bls-math`, D-G-11; the
+  worktrees: only A's branch is made, at the G0 commit.) Then make the worktrees:
   ```bash
   git worktree add ../simple-groth16-bls-impl -b feat/rocq-bls-impl feat/rocq-proofs-bls
   ```
@@ -258,9 +263,21 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   in passing: after `just clean`, `just prove` failed (`No rule to make target .Makefile.rocq.d`), since `common`
   ran `make` before BN254 wrote `theories/Generated/`; `prove` now runs `bn254::prove` first. By: the user.
 
+- D-G-11 (2026-12-11) **G0 and track B on one branch, `feat/rocq-bls-math`, in the main checkout.** The user's
+  words (2026-12-11): "our part is about math", "let's move to our new branch with math", "and commit there". So
+  the 9.3 port (D-G-10) and G0 are commits on `feat/rocq-bls-math`, before B1. `feat/rocq-proofs-bls` was
+  fast-forwarded to the G0 commit, and `feat/rocq-bls-impl` was made there, so track A and the base sync start from
+  the same G0. No worktree for B: this session works in `simple-groth16/` itself. Track A's session is not started.
+- D-G-12 (2026-12-11) **`Base/Params.v` names x `BLS_X`, not `x`, and adds `PSI_X`, `PSI_Y`, `f2pow`, `is_kind`.**
+  A global `x` is shadowed by every `x` binder of the curve formulas (`on_g1 x y`) and would be easy to misread.
+  The M-type twist's ψ is (conj(x)·γ₁,₂⁻¹, conj(y)·γ₁,₃⁻¹) (`ref.g2_frobenius`), so `g2_frobenius` needs the inverses;
+  `psi_x_inv`, `psi_y_inv` check them. `FROB_W` is t = w^p only (BN254 had t_1..t_3); B5 computes the others.
+  `frob1_*_spec` cost 4-5.5 s each (twice: `vm_compute` and `Qed`): `Params.v` takes 19 s.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
   `main` (5 s); pins recorded under **Target**.
 - 2026-12-11: Rocq 9.3.0 port (D-G-10). `just clean && just prove`: green in 5 min 29 s (340 s CPU); BN254's
   `Check.v` report is unchanged (its only axiom is `Hasse.hasse`).
+- 2026-12-11: G0. `Base/Params.v` 19 s (the two ξ powers), `Zp.v`, `OnCurve.v` under 1 s.

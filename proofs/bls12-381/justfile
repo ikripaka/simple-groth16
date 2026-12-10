@@ -1,4 +1,4 @@
-# The verifiers on BLS12-381 (logical root BLS12381): not started, see README.md.  A module of ../justfile
+# The verifiers on BLS12-381 (logical root BLS12381): see CLAUDE.md.  A module of ../justfile
 # (`just bls::main` there), or run here.  Recipes run in this folder; the Rocq build runs in proofs/.
 set minimum-version := '1.38.0'
 
@@ -22,15 +22,31 @@ main:
 translate: main
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/main.simpl {{ out }}/Main.v
 
-# Build bls12-381/theories (nothing yet: the first file also adds `-Q bls12-381/theories BLS12381` to _CoqProject).
-prove:
+# Build bls12-381/theories: every bls12-381/ file of _CoqProject (Base/, then each track's block), after the
+# tracks' generators.
+prove: gen-impl gen-math
     #!/usr/bin/env bash
     set -euo pipefail
     cd ..
-    targets=$(grep '^bls12-381/.*\.v$' _CoqProject | sed 's/\.v$/.vo/' || true)
-    if [ -z "$targets" ]; then echo 'bls12-381: no proofs yet'; exit 0; fi
+    targets=$(grep '^bls12-381/.*\.v$' _CoqProject | sed 's/\.v$/.vo/')
     rocq makefile -f _CoqProject -o Makefile.rocq
     make -f Makefile.rocq -j $targets
+
+# ---- track A (implementation): `gen-impl`, `prove-run` and the recipes below are track A's (CLAUDE.md).
+
+# Write track A's theories/Generated files (Main*, Witness*, Rel*, Samples*). A stub until A1.
+gen-impl:
+    @true
+
+# Run main in the model on the fixture's witness (A2). A stub until then.
+prove-run: prove
+    @true
+
+# ---- track B (math): `gen-math` and the recipes below are track B's (CLAUDE.md).
+
+# Write track B's theories/Generated files (Keys*). A stub until B9.
+gen-math:
+    @true
 
 # Remove this part's Rocq build and what `main` wrote.
 clean:
