@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Pocklington certificates for BLS12-381's p and r, as theories/Math/Primes.v (Math/Prime.v's check_cert).
+
+Copied from groth16-bn254/tools/prime_cert.py (commit a0290b7): BLS12-381's x, p, r; the cofactor mode waits for B6.
+
+    prime_cert.py out.v
+
+Each entry (N, a, [(q, e)]) has F = prod q^e dividing N - 1 with F^2 > N, and every q is 2 or the N of an earlier
+entry.  Unlike BN254's tool, N - 1 need not be fully factored: the factoring (trial division, Pollard rho with a
+time budget) stops once the primes found give F^2 > N, and a cofactor it cannot split is left out of F (D-B-02).
+KNOWN lists prime factors found once by other means, tried by division first.  The factoring only finds the
+certificate: Rocq checks it.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+import sys
+import time
+
+X = -0xD201000000010000
+R = X**4 - X**2 + 1
+P = (X - 1) ** 2 * R // 3 + X
+# the numbers to certify, with the theorems Primes.v states for them (r first: p waits for D-B-02's factor)
+NUMBERS = [R]
+
+
+def probable_prime(n: int) -> bool:
+    if n < 2:
+        return False
+    for q in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        if n % q == 0:
+            return n == q
+    d, s = n - 1, 0
+    while d % 2 == 0:
+        d, s = d // 2, s + 1
+    for a in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41):
+        if a % n == 0:
+            continue
+        x = pow(a, d, n)
+        if x in (1, n - 1):
+            continue
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+# Prime factors found once by other means (none yet); division by them is tried first.
+KNOWN: list[int] = []
+
+RHO_SECONDS = 60.0
+
+
+def rho(n: int, seconds: float = RHO_SECONDS) -> int | None:
+    """A factor of the composite n by Brent's variant of Pollard rho, or None after `seconds`."""
+    if n % 2 == 0:
+        return 2
+    rng = random.Random(n)
+    t0 = time.time()
+    while time.time() - t0 < seconds:
+        y, c, m = rng.randrange(1, n), rng.randrange(1, n), 256
+        g = r = q = 1
+        x = ys = y
+        while g == 1 and time.time() - t0 < seconds:
+            x = y
+            for _ in range(r):
+                y = (y * y + c) % n
+            k = 0
+            while k < r and g == 1:
+                ys = y
+                for _ in range(min(m, r - k)):
+                    y = (y * y + c) % n
+                    q = q * abs(x - y) % n
+                g = math.gcd(q, n)
+                k += m
+            r *= 2
+        if g == n:
+            g = 1
+            while g == 1:
+                ys = (ys * ys + c) % n
+                g = math.gcd(abs(x - ys), n)
+        if 1 < g < n:
+            return g
+    return None
+
+
+def factor(n: int, out: dict[int, int], rest: list[int]) -> None:
+    """The prime factors of n into out; a composite part that rho cannot split into rest."""
+    for q in [*KNOWN, *range(2, 10**6)]:
+        if n % q == 0:
+            while n % q == 0:
+                out[q] = out.get(q, 0) + 1
+                n //= q
+            if n == 1 or probable_prime(n):
+                break
+        if q * q > n:
+            break
+    if n == 1:
+        return
+    if probable_prime(n):
+        out[n] = out.get(n, 0) + 1
+        return
+    d = rho(n)
+    if d is None:
+        rest.append(n)
+        return
+    factor(d, out, rest)
+    factor(n // d, out, rest)
+
+
+def certify(n: int, entries: list[tuple[int, int, list[tuple[int, int]]]], done: set[int]) -> None:
+    if n == 2 or n in done:
+        return
+    fs: dict[int, int] = {}
+    rest: list[int] = []
+    factor(n - 1, fs, rest)
+    # the smallest set of the largest-first primes is not needed: use every prime found, check F^2 > n
+    qs = sorted(fs.items())
+    f = math.prod(q**e for q, e in qs)
+    if f * f <= n:
+        raise SystemExit(f'{n}: the factored part of n - 1 has {f.bit_length()} bits, {n.bit_length() // 2 + 1} needed;'
+                         f' unsplit: {[c.bit_length() for c in rest]} bits')
+    for q, _ in qs:
+        certify(q, entries, done)
+    for a in range(2, n):
+        if pow(a, n - 1, n) == 1 and all(math.gcd(pow(a, (n - 1) // q, n) - 1, n) == 1 for q, _ in qs):
+            break
+    else:
+        raise SystemExit(f'no witness for {n}')
+    entries.append((n, a, qs))
+    done.add(n)
+
+
+def main() -> None:
+    entries: list[tuple[int, int, list[tuple[int, int]]]] = []
+    done: set[int] = set()
+    for n in NUMBERS:
+        certify(n, entries, done)
+    names = {P: 'p_prime : prime p', R: 'r_prime : prime r'}
+    theorems = '\n'.join(f'Theorem {names[n]}.\nProof. apply cert_in. vm_compute. tauto. Qed.\n' for n in sorted(NUMBERS, key=[P, R].index))
+    lines = [f'  Entry {n} {a} [{"; ".join(f"({q}, {e})" for q, e in qs)}]' for n, a, qs in entries]
+    with open(sys.argv[1], 'w') as f:
+        f.write(f'''(* Generated by proofs/bls12-381/tools/prime_cert.py: do not edit. *)
+
+(** * BLS12-381's p and r are prime (B1)
+
+    [CERT]: Pocklington certificates (N, a, the factors of N - 1), each factor 2 or proven by an earlier entry,
+    checked by [check_cert] ([Math/Prime.v]) by computation. *)
+
+From Stdlib Require Import ZArith List Znumtheory.
+From Common Require Import Math.Prime.
+From BLS12381 Require Import Base.Params.
+Import ListNotations. Open Scope Z_scope.
+
+Definition CERT : list entry := [
+{";\n".join(lines)}].
+
+Lemma cert_ok : check_cert [] CERT = true.
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma cert_in N : In N (map en CERT) -> prime N.
+Proof.
+  intros H. apply in_map_iff in H. destruct H as (c & <- & Hc). exact (check_cert_ok CERT cert_ok c Hc).
+Qed.
+
+{theorems}''')
+    print(f'wrote {sys.argv[1]}: {len(entries)} entries')
+
+
+if __name__ == '__main__':
+    main()

@@ -99,4 +99,6 @@ bls12-381/theories/Base/OnCurve.v
 #
 #
 # ---- BLS12381 track B (math): add your files on the lines just above the end marker
+bls12-381/theories/Math/BLS12381.v
+bls12-381/theories/Math/Primes.v
 # ---- end of track B

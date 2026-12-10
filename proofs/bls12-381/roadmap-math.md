@@ -11,12 +11,18 @@ prefix: `bls-math:`.
 
 ## Resume here
 
-- **Branch:** `feat/rocq-bls-math` (if the app gave this session another branch, write its name here).
-- **Stopped at:** not started. It needs G0 ticked in [roadmap.md](roadmap.md). Next: B1.
+- **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
+  `8153ecf`.
+- **Stopped at (2026-12-11):** B1 half done. `Math/BLS12381.v` is proven; `Math/Primes.v` proves `r_prime` only.
+  **Next: `p_prime`.** p − 1 = 2·3²·11·23·47·10177·859267·52437899·C, with C a 305-bit composite that trial
+  division, Pollard p − 1 (B1 = 3·10⁷) and 40 min of rho did not split; the certificate needs a factor of C of at
+  least 114 bits (D-B-02). Waiting on the user: install a factoring tool (PARI/GP: `brew install pari`, then
+  `echo 'factor(C)' | gp -q`), or another way. When a factor is known, add it to `KNOWN` and `P` to `NUMBERS` in
+  `tools/prime_cert.py`, then run `python3 tools/prime_cert.py theories/Math/Primes.v` and `cd .. && just bls::prove`.
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
-- **Libraries:** MathComp 2.6 (ssreflect, algebra, field; `ring`/`field` built in) is in the switch, as BN254 uses
-  it. Check with `rocq --version` and a one-line `From mathcomp Require Import ssralg.` file, and log the versions.
+- **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
+  the switch `CP.2025.08.0~9.0~2025.08` (D-G-10).
 
 ## Requests
 
@@ -49,8 +55,8 @@ against A's constant by computation.
 
 | BLS file | Copy from (BN254) | What changes | Status |
 | --- | --- | --- | --- |
-| `Math/BLS12381.v` | `Math/BN254.v` | x, p, r, h1, Λ, h from `Base.Params`; the step counts (63 D, 5 A) by computation | todo |
-| `Math/Primes.v`, `tools/prime_cert.py` | same names | certificates for p (381 bits) and r (255 bits); `Common.Math.Prime` unchanged | todo |
+| `Math/BLS12381.v` | `Math/BN254.v` | x, p, r, h1, Λ, h from `Base.Params`; the step counts (63 D, 5 A) by computation | proven |
+| `Math/Primes.v`, `tools/prime_cert.py` | same names | certificates for p (381 bits) and r (255 bits); `Common.Math.Prime` unchanged; partial N − 1 (D-B-02) | adapted (r only) |
 | `Math/Fields.v` | `Math/Fields.v` | ξ = 1 + u (was 9 + u); new exponents and Z-pair results for "ξ is not a cube" and "v is not a square"; card lemmas | todo |
 | `Math/Flat.v` | `Math/Flat.v` | M = w¹² − 2w⁶ + 2; phi: a0 + a1·u ↦ (a0 − a1) + a1·w⁶ | todo |
 | `Math/Curves.v` | `Math/Curves.v` | b = 4, b′ = 4ξ; the M-type untwist (x/w², y/w³); `on_g1_E`, `on_g2_E'` from `Base.OnCurve.on_g1`/`on_g2` (not `Main.SetupChecks`) | todo |
@@ -83,10 +89,13 @@ B6 and B7 are independent of each other.
 
 ### B1: Integers and primes (L2)
 
-- [ ] `Math/BLS12381.v` (copy `Math/BN254.v`): `Base.Params`'s p and r are the formulas in x; h1·r = p − x; Λ = p − x
+- [x] `Math/BLS12381.v` (copy `Math/BN254.v`): `Base.Params`'s p and r are the formulas in x; h1·r = p − x; Λ = p − x
   and r | Λ; |x|'s bits are 64, with 6 of them set, so `STEPS` has 63 D and 5 A (by computation).
 - [ ] `tools/prime_cert.py` (copy) and `Math/Primes.v` (generated once and committed, as in BN254): `p_prime`,
   `r_prime` through `Common.Math.Prime`'s certificate checker. Record the build time.
+  Done: `Math/BLS12381.v` (`p_of_x`, `r_of_x`, `h1_r`, `h1_r_p_x`, `r_div_lambda`, `h_exact`, `h_split`,
+  `x_abs_bits`, `ate_bits_val`, `steps_count'`). Half done: `Math/Primes.v` has `r_prime` (37 entries, under 1 s);
+  `p_prime` waits for a factor of p − 1 (see **Resume here**).
 
 ### B2: The tower is a field (L2)
 
@@ -165,8 +174,27 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
 
 ## Decisions
 
-- none yet (the decisions behind the split are D-G-01..D-G-09 in `roadmap.md`)
+The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain and branch are D-G-10..D-G-12.
+
+- D-B-01 (2026-12-11) **`Math/BLS12381.v` states the family's formulas as functions (`bls_p`, `bls_r`, `bls_t`) and
+  checks them at `BLS_X`, like BN254's `bn_p`, `bn_r`.** It adds what BLS needs and BN254 did not: `H1` (#E(F_p) =
+  h1·r, a cofactor now), `LAMBDA` with `r_div_lambda` (proved from `h1_r_p_x` by `ring`, not by computation), `H`
+  with `h_split` (easy and hard parts), and the bits of |x| (`ate_bits_val`). By: me.
+- D-B-02 (2026-12-11) **Certificates with a partial factorization of N − 1.** BN254's `prime_cert.py` factored N − 1
+  fully (trial division, then rho until done). For BLS12-381's p, p − 1 = (x − 1)·B with B = (x⁵ − x⁴ − x³ + x² +
+  x + 2)/3 (no quadratic or cubic factor over Z), and after the small primes a 305-bit composite C remains: rho
+  ran 4 min plus 6 × 40 min, Pollard p − 1 to B1 = 3·10⁷, and found nothing (so no factor of C below about 2⁵⁵).
+  `Common.Math.Prime.check_entry` needs only F | N − 1 and N < F², so the tool now stops at the primes it has, if
+  F² > N, and gives up with the sizes otherwise. p's F is 77 bits, 191 needed: a factor of C of at least 114 bits
+  is still needed. p + 1 = 2²·7·13²·q with q a 369-bit prime does not help (q would need its own certificate).
+  Options for p: (a) a factoring tool (PARI/GP's ECM and MPQS; a download, so the user's call); (b) a published
+  factorization (none found); (c) an elliptic-curve (ECPP) certificate and checker (much more work). Chose to ask
+  the user for (a). r − 1 = x²(x − 1)(x + 1) splits into small primes: `r_prime` is done. By: me; (a) waits on the
+  user.
 
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
+- 2026-12-11: B1 half done. `Math/BLS12381.v` and `Math/Primes.v` (`r_prime`) build in 20 s together with `Base/`.
+  `prime_cert.py` took 71 s until its trial division stopped re-testing primality at each divisor (0.7 s after).
+  Trap: `p_prime` needs a factor of a 305-bit cofactor of p − 1 (D-B-02).
