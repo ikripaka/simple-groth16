@@ -51,7 +51,7 @@ are, or G0 is not ticked in `roadmap.md`, stop and ask the user. Do not start a 
 ## Start of every session
 
 1. Load the Rocq switch: `eval $(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)`. Despite its name it
-   holds Rocq 9.1.1, Stdlib 9.0.0 and MathComp 2.6.0 (D-G-10). `make` must be GNU Make 4.3 or later (Homebrew's,
+   holds Rocq 9.3.0, Stdlib 9.2.0 and MathComp 2.6.0 (D-G-15). `make` must be GNU Make 4.3 or later (Homebrew's,
    with `/opt/homebrew/opt/make/libexec/gnubin` first on PATH): macOS's 3.81 fails on Rocq's makefiles.
 2. Run `git status` and `git log --oneline -5`. You must be on your branch, with a clean tree.
 3. Read your roadmap's **Resume here**, **Decisions** and the last 10 **Log** lines. Read the **Sync points** section of

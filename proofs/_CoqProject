@@ -2,6 +2,9 @@
 #   Common    curve- and protocol-independent: the Simplicity model, primality certificates, the group law
 #   BN254     the Groth16 verifier on BN254 (M0-M6a done, see groth16-bn254/roadmap.md)
 #   BLS12381  the verifiers on BLS12-381 (bls12-381/CLAUDE.md): Base/ (G0, frozen), then a block per track
+# Rocq 9.3 renames ssreflect's `rewrite` to `rw` and warns at every use; the proofs keep `rewrite`
+# (bls12-381/roadmap.md, D-G-15).
+-arg -w -arg -rewrite-rw
 -Q common/theories Common
 -Q groth16-bn254/theories BN254
 -Q bls12-381/theories BLS12381

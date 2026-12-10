@@ -284,6 +284,20 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   ownership table (each file one writer), the decision logs, the sync point S1 as a commit (B reads
   `Relations.v` in place). What changes: CLAUDE.md, **Which session are you?** and step 4; G1–G2 have nothing to
   merge, so the join starts from a build from clean. Supersedes D-G-06 (one worktree and branch per track).
+- D-G-15 (2026-12-11) **Rocq 9.3.0 with Stdlib 9.2.0 and MathComp 2.6.0; supersedes D-G-10** (Rocq 9.1.1, Stdlib 9.0.0).
+  On 2026-12-10 (18:07-18:12) an opam upgrade in the switch `CP.2025.08.0~9.0~2025.08` stopped halfway:
+  `rocq-runtime` was 9.3.0, with no `rocq-core`, Stdlib or MathComp, so nothing compiled ("File not found:
+  .../Init/Prelude.vo"). The cause was the pin `rocq-stdlib.9.0.0` (it needs Rocq < 9.2). Options: (a) go back to
+  9.1.0; (b) finish 9.3.0. Chose (b), the user's words: "can we install 9.3.0 and bind with it?", then "port the
+  proofs to 9.3 then". Removed the pins `rocq-stdlib` and `coq` (9.0.1) and installed `rocq-core.9.3.0`,
+  `rocq-stdlib.9.2.0`, `rocq-mathcomp-{ssreflect,algebra,field}.2.6.0` (with `rocq-elpi` 3.7.0,
+  `rocq-hierarchy-builder` 1.10.4, `rocq-micromega-plugin` 1.1.2). The port: one error. Stdlib 9.2 moved
+  `Logic/FinFun.v` to `Lists/Finite.v` (`Require Import FinFun` now finds `Vectors/FinFun.v`), so
+  `common/Math/Prime.v` imports `Finite`. Ssreflect's `rewrite` is renamed `rw` in 9.3 and warns at every use: the
+  proofs keep `rewrite` (BN254's text, and copies diff cleanly) and `_CoqProject` passes `-w -rewrite-rw`. The order
+  of `prove` (BN254 first) is D-G-11's. On `feat/rocq-bls-math` this was D-G-10, renumbered when that branch was
+  rebased onto `feat/rocq-proofs-bls`. By: the user.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -296,3 +310,5 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   merges that commit before B8.
 - 2026-12-10: Track A's branch merged into `feat/rocq-proofs-bls` (`e1c909a`, no conflicts); one branch from now on
   (D-G-14). The worktrees `../simple-groth16-bls-impl` and `../simple-groth16-bls-math` are left in place, unused.
+- 2026-12-11: Rocq 9.3.0 port (D-G-15). `just clean && just prove`: green in 5 min 29 s (340 s CPU); BN254's
+  `Check.v` report is unchanged (its only axiom is `Hasse.hasse`).
