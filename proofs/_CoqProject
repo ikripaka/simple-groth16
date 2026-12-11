@@ -149,4 +149,6 @@ bls12-381/theories/Math/GroupOrders.v
 bls12-381/theories/Math/G2.v
 bls12-381/theories/Algebra/Torus.v
 bls12-381/theories/Algebra/Residue.v
+bls12-381/theories/Algebra/Steps.v
+bls12-381/theories/Algebra/RootCount.v
 # ---- end of track B

@@ -13,14 +13,15 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B7 done (D-B-10). **Next: B8**, which needs **S1**, not published yet (A had not
-  started on 2026-12-11: A's **Resume here** says "Published for track B: nothing yet"). Until S1, only B8's parts
-  that do not read `Relations.v` can start: `Algebra/Steps.v`'s group-law half (one slope ⇒ `aff_add`/`aff_dbl` on
-  E′, T ≠ ±B from `additions_avoid_q` and `card_E'_odd`) and `RootCount.v`'s generic root bound. B7 gives B8:
-  `Algebra/Residue.v`'s `residue` (f^h = 1 ⇔ E(f) = c^Λ, c in T2), `lambda_split` (c^Λ = π(c)·c^|x|),
-  `final_conj`; `Algebra/Torus.v`'s `easy_aw` (E(a + w) = c(a)⁻¹), `cw_T2`, `compress`, `conj_hm` (conj on the
-  flat form is w ↦ −w). Exponents are `NZI.nz z` (sealed Z.to_nat, D-B-10). Run `cd proofs && just bls::prove`
-  first (6 min from clean).
+- **Stopped at (2026-12-11):** B7 done (D-B-10); B8's parts that do not read `Relations.v` done (D-B-11):
+  `Algebra/Steps.v` (`step_dbl`, `step_add`: a step's relation and next point are E′'s group law; `loop_end`: a
+  run of `STEPS` whose relations hold ends at [|x|]B; `steps_g2`: if that end is −ψ(B), [r]B = O) and
+  `Algebra/RootCount.v` (`root_count`, `bad_r_card`, any finite field). **Next: B8's rest, which needs S1**, not
+  published yet (A had not started on 2026-12-11: A's **Resume here** says "Published for track B: nothing yet").
+  With S1: `Param.v`, then instantiate `root_count` (F = F_p, M, `Relations`' list, a degree bound for
+  combine(r) − Q·M), map `Relations`' slope and end relations to `Steps.step_ok`/`last_pt` (values through phi,
+  psi2), lines via `Math/Lines.v`, then `Sound.v` with B7's `residue`, `lambda_split`, `final_conj`, `easy_aw`.
+  Exponents are `NZI.nz z` (sealed Z.to_nat, D-B-10). Run `cd proofs && just bls::prove` first (6 min from clean).
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -69,6 +70,7 @@ against A's constant by computation.
 | `Math/G2.v` | none (BN254's `psi_eigen` needed a cyclic E′) | ψ(Q) = [x]Q ⇒ [r]Q = O, from ψ² = −ρ (D-B-09) | proven |
 | (none) | `Math/Fp2.v` | not needed in B: it relates A's blocks to MathComp. If J1 needs it, the coordinator copies it into `Join/` | – |
 | `Algebra/Torus.v`, `Algebra/Residue.v` | none (BN254's M6b is open) | new: conj = π⁶ in the tower, T2, c(a) = (a + w)/(a − w), the residue theorem (D-B-10) | proven |
+| `Algebra/Steps.v`, `Algebra/RootCount.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` wait for S1 (D-B-11) | proven (generic part) |
 | other `Algebra/*.v`, `Spec/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
@@ -190,9 +192,20 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
 - [ ] `Algebra/RootCount.v` → `root_count`: if combine(relations)(z) = Q(z)·M(z) for z = SHA(r, Q), with r =
   SHA(transcript), then each relation holds in F_p[w]/M, or r or z is a bad challenge (a root of a nonzero
   polynomial of known degree). State the bad cases explicitly.
+  Generic part done (D-B-11): for any finite field, monic M and relations R_j, with combine(r) = Σ r^j R_j:
+  `root_count` (M | every R_j, or r ∈ `bad_r_set` (a root of a nonzero P_k(Y) = Σ_j (R_j mod M)_k Y^j), or z is
+  a root of the nonzero combine(r) − Q·M), `bad_r_card` (#`bad_r_set` ≤ size(M)·n), `card_roots`. Closed. Left:
+  instantiate with `Relations`' list and bound deg(combine(r) − Q·M) (needs S1).
 - [ ] `Algebra/Steps.v`: the slope relations say each step is the group law on E′ (one slope; T ≠ ±B by B6), and
   each line is `Math/Lines.v`'s line.
+  Group-law half done (D-B-11): `dbl_rel`/`dbl_next`, `add_rel`/`add_next` (the relations and next points of
+  `pairing.relations`, on F_p2 values), `step_dbl` (y ≠ 0), `step_add` (T ≠ B; x ≠ x_B follows), `no_2tors`,
+  `bmul_neq` ([k]B ≠ B if gcd(k − 1, h2·r) = 1), `loop_inv`, `loop_end` (`steps_ok B B ss` over `STEPS` ⇒ the end is
+  [|x|]B). Only `Hasse.hasse`. Left: `Relations`' slope relations ⇒ `steps_ok`, and the lines (needs S1).
 - [ ] `Algebra/G2.v`: the end relations give [|x|]B = −ψ(B), so B ∈ G2 (B6).
+  Done but for the link to `Relations` (D-B-11): `Steps.steps_g2` (end = −ψ(B) ⇒ [r]B = O), in `Steps.v`, not a
+  new `Algebra/G2.v` (its name would clash with `Math/G2.v`). Left: `Relations`' two end relations ⇒ the end
+  is −ψ(B) (needs S1).
 - [ ] `Algebra/Sound.v` → `relations_sound`: the relations as polynomial identities imply e(A, B) = e(α, β)·
   e(L, γ)·e(C, δ) (the product of Miller values is c′^Λ times the constants, then B7), modulo exactly the labelled
   axioms in `roadmap.md`.
@@ -289,6 +302,15 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   (Z.of_nat (nz z) = z for z ≥ 0), so no tactic can turn a 2000-bit exponent into a unary nat. `residue` is stated
   for f ≠ 0 (f = 0 has f^h = 0 ≠ 1 and E(0) undefined); B8 gets f ≠ 0 from the lines' constant terms. By: me.
 
+- D-B-11 (2026-12-11) **B8 before S1: generic parts first.** S1 is not published, so B8's parts that do not read
+  `Relations.v` go first, stated on plain values: `Steps.v` on F_p2 points (`step_ok`, the relations' own shapes:
+  2λy − 3x², λ(x_B − x) − (y_B − y), and the next points), `RootCount.v` for any finite field and any list of
+  relations. B8's rest only has to show that `Relations`' list at the flat ring gives these. The loop's scalar is
+  a `positive` and T = `bmul k B` (binary: a doubling is `xO`, an addition `Pos.succ`), so no unary nat appears;
+  `additions_avoid_q` takes the scalars before each addition from `GroupOrders.adds`. T ≠ −B needs no argument:
+  `step_add` gets x ≠ x_B from T ≠ B and the relation. G2 membership is `Steps.steps_g2`, not a file
+  `Algebra/G2.v`. By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -321,3 +343,12 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   crashed Rocq (exit 139): matching Z.of_nat (S _) reduced Z.to_nat r · Z.to_nat N2 to a unary nat, so `nz` is
   sealed. (4) `x != 0` with x = C12 a elaborates in `{poly %/ h12}`, not F12, and then does not unify with field
   lemmas: write `:> F12`. (5) `rewrite T2_exp in HT *` rewrote only HT. (6) `elim: 6` is refused: `move: 6%N => n`. Clean `just bls::prove`: 18 files, 6 min 10 s.
+- 2026-12-11: **Correction to B6.** B6's box says `GroupOrders.additions_avoid_q` is done, but it was not in the
+  committed `GroupOrders.v` (`cc98d95`): it was lost from the file before the commit, and the build did not need
+  it. Restored now in `GroupOrders.v` (`adds`, `kend`, `ADD_KS`, `kend_x`, `additions_avoid_q`, on positives).
+- 2026-12-11: B8's generic parts in 1 session (D-B-11). `Steps.v` and `RootCount.v` a few seconds each. Traps:
+  (1) `exact: oc_add H2n HP IH` failed on E′ but `@oc_add _ b2 H2n _ _ HP IH` worked (b is not inferred).
+  (2) `#[x]%g` on `pt b2` needs the curve's hypotheses for its group structure: take the order term from
+  `order_dvd_card`'s statement (`set d := (X in (X %| _)%N) in Hdc`). (3) `case: (boolP b)` replaces b in the
+  goal too (`~~ false`). (4) With a posed point, `rewrite /add` leaves the match: state the reduced `if` and prove
+  it by `[]`. (5) `cbn [..] in H1 H2 |- *.` was a syntax error here: one `cbn` per place. Clean `just bls::prove`: 20 files, 6 min 3 s.

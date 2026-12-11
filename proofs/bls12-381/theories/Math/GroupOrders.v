@@ -152,3 +152,40 @@ Proof.
 Qed.
 
 Lemma card_E'_odd : Z.odd (H2 * r) = true. Proof. by vm_compute. Qed.
+
+(** ** The loop's additions avoid T = B (B8 needs it)
+
+    The loop's scalar starts at 1; a doubling maps k to 2k, an addition of B maps k to k + 1 ([adds] lists the k
+    before each addition, [kend] is the last one, = |x|: [kend_x]).  At each addition gcd(k - 1, h2 r) = 1
+    ([additions_avoid_q]), so [k] B = B would make B's order divide k - 1 and #E' = h2 r: B = O. *)
+Local Open Scope Z_scope.
+
+Fixpoint adds (k : positive) (ss : list Base.Params.kind) : list positive :=
+  match ss with
+  | nil => nil
+  | Base.Params.KD :: s => adds (xO k) s
+  | Base.Params.KA :: s => k :: adds (Pos.succ k) s
+  end.
+
+Fixpoint kend (k : positive) (ss : list Base.Params.kind) : positive :=
+  match ss with
+  | nil => k
+  | Base.Params.KD :: s => kend (xO k) s
+  | Base.Params.KA :: s => kend (Pos.succ k) s
+  end.
+
+Definition ADD_KS : list positive := Eval vm_compute in adds 1 STEPS.
+
+Lemma ADD_KS_eq : adds 1 STEPS = ADD_KS. Proof. vm_compute. reflexivity. Qed.
+
+Lemma ADD_KS_val : ADD_KS = (2 :: 12 :: 104 :: 53760 :: 230901736800256 :: nil)%positive.
+Proof. reflexivity. Qed.
+
+Lemma kend_x : Zpos (kend 1 STEPS) = X_ABS. Proof. vm_compute. reflexivity. Qed.
+
+Theorem additions_avoid_q k : List.In k ADD_KS -> Z.gcd (Zpos k - 1) (H2 * r) = 1.
+Proof.
+  rewrite ADD_KS_val => H. cbn in H.
+  repeat (case: H => [<-|H]; first by vm_compute).
+  by case: H.
+Qed.
