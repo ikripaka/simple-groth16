@@ -15,15 +15,17 @@ certificate: Rocq checks it.
 from __future__ import annotations
 
 import math
+import os
 import random
+import subprocess
 import sys
 import time
 
 X = -0xD201000000010000
 R = X**4 - X**2 + 1
 P = (X - 1) ** 2 * R // 3 + X
-# the numbers to certify, with the theorems Primes.v states for them (r first: p waits for D-B-02's factor)
-NUMBERS = [R]
+# the numbers to certify; Primes.v states a theorem for each
+NUMBERS = [P, R]
 
 
 def probable_prime(n: int) -> bool:
@@ -50,8 +52,15 @@ def probable_prime(n: int) -> bool:
     return True
 
 
-# Prime factors found once by other means (none yet); division by them is tried first.
-KNOWN: list[int] = []
+# Prime factors found once by other means; division by them is tried first (D-B-02).  p - 1's 305-bit cofactor is
+# their product: PARI/GP 2.19.1, `factor(C)`, 0.9 s (ECM).
+KNOWN: list[int] = [
+    2584487767265781317813,
+    15778400344354997994418419698270088123916926905054652752758194827714659,
+    # the 197-bit cofactor of the second's q - 1, the same way
+    92691255082156974996979,
+    1125266252156850182658904441386709967,
+]
 
 RHO_SECONDS = 60.0
 
@@ -89,9 +98,31 @@ def rho(n: int, seconds: float = RHO_SECONDS) -> int | None:
     return None
 
 
+# PARI/GP, only to find factors rho cannot (set PARI_GP=/path/to/gp); each prime it finds is printed for KNOWN.
+GP = os.environ.get('PARI_GP')
+
+
+def pari_factor(n: int) -> int | None:
+    """A nontrivial factor of the composite n from PARI/GP's factor(), or None."""
+    res = subprocess.run([GP, '-q', '-f'], input=f'default(parisizemax, 4000000000)\nF = factor({n}); '
+                         'for(i = 1, #F~, print(F[i, 1]))\n', capture_output=True, text=True, check=True)
+    ps = [int(t) for t in res.stdout.split()]
+    for q in ps:
+        if probable_prime(q) and q not in KNOWN:
+            print(f'KNOWN += {q}', file=sys.stderr)
+    return next((q for q in ps if 1 < q < n), None)
+
+
 def factor(n: int, out: dict[int, int], rest: list[int]) -> None:
     """The prime factors of n into out; a composite part that rho cannot split into rest."""
-    for q in [*KNOWN, *range(2, 10**6)]:
+    for q in KNOWN:
+        while n % q == 0:
+            out[q] = out.get(q, 0) + 1
+            n //= q
+    if n == 1 or probable_prime(n):
+        out.update({n: out.get(n, 0) + 1} if n > 1 else {})
+        return
+    for q in range(2, 10**6):
         if n % q == 0:
             while n % q == 0:
                 out[q] = out.get(q, 0) + 1
@@ -106,6 +137,8 @@ def factor(n: int, out: dict[int, int], rest: list[int]) -> None:
         out[n] = out.get(n, 0) + 1
         return
     d = rho(n)
+    if d is None and GP:
+        d = pari_factor(n)
     if d is None:
         rest.append(n)
         return
