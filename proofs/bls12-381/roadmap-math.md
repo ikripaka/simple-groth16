@@ -13,10 +13,13 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B5 done. **Next: B6** (group orders, G2 membership) or B7 (the torus and the
-  residue witness); they are independent. B6 starts with `tools/group_data.py` and `prime_cert.py --cofactor`
-  (copy BN254's): the certificates for #E(F_p) = h1·r and #E′(F_p2) = h2·r. h2's primes need factoring: use
-  `PARI_GP=/opt/homebrew/bin/gp` as in D-B-03. Run `cd proofs && just bls::prove` first (about 2.5 min).
+- **Stopped at (2026-12-11):** B5 done; B6 planned (D-B-08), no B6 file yet. **Next: B6 step 1**, `card_E`
+  (G1 of order r, by a slope certificate as BN254's `GroupCerts.G1_cert`, then Hasse: r > 4√p, so h1·r is the
+  only multiple of r in the interval). Then step 2, `card_E'`: points of the prime orders r, 13, 23, 2713, 11953,
+  262069, q₄₀₃ (h₂ = 13²·23²·2713·11953·262069·q₄₀₃); their orders' product M = N/(13·23) > 4p + 1, so #E′ = N.
+  Then step 3, G2 membership (D-B-08). Start from BN254's `tools/group_data.py`, `GroupData.v`, `GroupCerts.v`,
+  `GroupOrders.v`. q₄₀₃ needs a certificate (`prime_cert.py`, with `PARI_GP` if q₄₀₃ − 1 is hard). Run
+  `cd proofs && just bls::prove` first (4.5 min from clean).
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -236,6 +239,17 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   through `psi2_eqp`. Likewise `-!mulrA` unfolded `w⁻¹ ^+ 6` into six factors: generalize the power to a variable
   first (`untwist_on_inv`). By: me.
 
+- D-B-08 (2026-12-11) **B6: E′(F_p2) is not cyclic, so G2 membership goes prime by prime with a ψ matrix on the
+  13- and 23-torsion.** PARI: h₁ = 3·11²·10177²·859267²·52437899², h₂ = 13²·23²·2713·11953·262069·q₄₀₃ (q₄₀₃ a
+  403-bit prime). Random points (`ref.py` arithmetic, 6 s) show E′(F_p2)'s 13- and 23-parts are ℤ/q × ℤ/q, not
+  ℤ/q² (BN254's E′ was cyclic: one point per prime, `psi_eigen`). Plan: (1) `card_E` from G1's order r and Hasse;
+  (2) `card_E'` from points of order r, 13, 23, 2713, 11953, 262069, q₄₀₃: M = N/(13·23) > 4p + 1 divides #E′,
+  so #E′ = N; (3) ψ(Q) = [x]Q ⇒ [r]Q = O: for q ∥ h₂ a point T_q with ψ(T_q) = [μ_q]T_q and μ_q ≢ x (mod q),
+  as BN254; for q = 13, 23 a basis T, T′ of E′[q] (T′ ∉ ⟨T⟩, checked for k < q), ψ's 2×2 matrix on it from slope
+  certificates, and det(ψ − x) ≢ 0 (mod q). Why x is never an eigenvalue: ψ² − (x + 1)ψ + p = 0 on E′, and
+  p − x ≢ 0 mod each q (residues 8, 9, 1857, 4824, 157187), but the matrices avoid proving that equation. Rejected:
+  proving ψ² − tψ + p = 0 in Rocq (more work than the matrices). By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -251,3 +265,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   chain re-associated past the target): state the step on the unfolded form, or rewrite summand by summand.
 - 2026-12-11: B5 done. `Frobenius.v` 15 s (`GAMMA` 5 s, twice), `Constants.v` 1 s. Traps: D-B-07 (two Rocq
   crashes, one rewrite that expanded a power). Debugging a crash: `rocq compile -time` shows the last command.
+- 2026-12-11: clean `just bls::prove`: 11 files, 4 min 29 s. B6 explored (D-B-08). PARI's `ellgroup(E, N)` takes
+  a prime, not the order (it failed), and `random(E)` over F_p2 ran over 10 min; Python with `ref.py` took 6 s.
