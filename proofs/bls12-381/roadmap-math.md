@@ -13,10 +13,14 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B6 done (D-B-09). **Next: B7**, `Algebra/Torus.v` then `Algebra/Residue.v` (no BN254
-  proof: follow BN254's M6b boxes, `../groth16-bn254/roadmap.md` § M6b). Work in `Flat.v`'s F_p[w]/M or the tower
-  (`Fields.F12`), whichever makes conj(f) = f^(p⁶) easy: π⁶(w) = −w is `Frobenius.frob_w6`. Λ = p − x and h are in
-  `Math/BLS12381.v`. B8 needs S1 (below). Run `cd proofs && just bls::prove` first (6 min from clean).
+- **Stopped at (2026-12-11):** B7 done (D-B-10). **Next: B8**, which needs **S1**, not published yet (A had not
+  started on 2026-12-11: A's **Resume here** says "Published for track B: nothing yet"). Until S1, only B8's parts
+  that do not read `Relations.v` can start: `Algebra/Steps.v`'s group-law half (one slope ⇒ `aff_add`/`aff_dbl` on
+  E′, T ≠ ±B from `additions_avoid_q` and `card_E'_odd`) and `RootCount.v`'s generic root bound. B7 gives B8:
+  `Algebra/Residue.v`'s `residue` (f^h = 1 ⇔ E(f) = c^Λ, c in T2), `lambda_split` (c^Λ = π(c)·c^|x|),
+  `final_conj`; `Algebra/Torus.v`'s `easy_aw` (E(a + w) = c(a)⁻¹), `cw_T2`, `compress`, `conj_hm` (conj on the
+  flat form is w ↦ −w). Exponents are `NZI.nz z` (sealed Z.to_nat, D-B-10). Run `cd proofs && just bls::prove`
+  first (6 min from clean).
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -64,7 +68,8 @@ against A's constant by computation.
 | `Math/CofactorPrimes.v`, `Math/GroupData.v`, `Math/GroupCerts.v`, `Math/GroupOrders.v`, `tools/group_data.py` | same names | #E(F_p) = h1·r (a cofactor now), #E′(F_p2) = h2·r from two twist points (r, q₄₀₃); no generator, no eigenvalue table (D-B-09) | proven |
 | `Math/G2.v` | none (BN254's `psi_eigen` needed a cyclic E′) | ψ(Q) = [x]Q ⇒ [r]Q = O, from ψ² = −ρ (D-B-09) | proven |
 | (none) | `Math/Fp2.v` | not needed in B: it relates A's blocks to MathComp. If J1 needs it, the coordinator copies it into `Join/` | – |
-| `Algebra/*.v`, `Spec/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
+| `Algebra/Torus.v`, `Algebra/Residue.v` | none (BN254's M6b is open) | new: conj = π⁶ in the tower, T2, c(a) = (a + w)/(a − w), the residue theorem (D-B-10) | proven |
+| other `Algebra/*.v`, `Spec/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
 `common/` is used as it is: `Math/Prime.v`, `Affine.v`, `GroupLaw.v` (any field, with 2, 3, b ≠ 0: true for b = 4
@@ -161,11 +166,20 @@ B6 and B7 are independent of each other.
 
 No BN254 proof to copy: follow the boxes of BN254's M6b.
 
-- [ ] `Algebra/Torus.v`: T2 = { f in F_p12 : conj(f)·f = 1 }, a subgroup; E(f) = conj(f)/f is in T2;
+- [x] `Algebra/Torus.v`: T2 = { f in F_p12 : conj(f)·f = 1 }, a subgroup; E(f) = conj(f)/f is in T2;
   E(a + w) = (a − w)/(a + w) for a in F_p6; a GT constant's T2 form a.
-- [ ] `Algebra/Residue.v`: r | Λ and gcd(Λ, (p⁶ + 1)/r) = 1 (by computation), and the theorem: f^h = 1 iff
+  Done (D-B-10): `conj` = π⁶ (`conj_exp`: f^(p⁶); `conjD`, `conjM`, `conjV`, `conjX`, `conj_conj`), `conj_C12`
+  (fixes F_p6), `conj_w`, `conj_hm` (flat form: r(w) ↦ r(−w)), `conj_fix` (fixed points = F_p6), `w_notF6`,
+  `aw_neq0`; `T2`, `T2_exp` (f^(p⁶+1) = 1), `T2_1`, `T2M`, `T2V`, `T2X`, `T2_inv` (f⁻¹ = conj f); `easy`, `easy_T2`;
+  `cw a` = (a + w)/(a − w), `cw_T2`, `easy_aw` (E(a + w) = (cw a)⁻¹); `compress` (g in T2, g ≠ 1 ⇒ g = cw a, a =
+  w(g + 1)/(g − 1)). All closed.
+- [x] `Algebra/Residue.v`: r | Λ and gcd(Λ, (p⁶ + 1)/r) = 1 (by computation), and the theorem: f^h = 1 iff
   E(f) = c′^Λ for some c′ in T2. The final exponentiation is 1 iff the Miller value's is (x < 0, so the pairing
   uses its conjugate).
+  Done (D-B-10): `p6_r` (p⁶ + 1 = r·N2), `H_N2` (h = (p⁶ − 1)·N2), `lambda_gcd`, `bezout` (LINV·Λ = 1 + KB·N2),
+  `lambda_h1`, `lambda_xabs`; `final_easy` (f^h = E(f)^N2), `residue` (f ≠ 0 ⇒ f^h = 1 ⇔ ∃ c, T2 c ∧ E(f) =
+  c^Λ), `GT_T2` (g^r = 1 ⇒ T2 g), `lambda_split` (c^Λ = π(c)·c^|x|), `final_conj` ((conj f)^n = 1 ⇔ f^n = 1).
+  All closed (`r | Λ` is B1's `r_div_lambda`).
 
 ### B8: Relations ⇒ pairing (L3; needs S1)
 
@@ -267,6 +281,14 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   (`additions_avoid_q`: the order of B divides h2·r). The converse of membership (G2 points pass) is not proven:
   soundness needs only this direction. By: me.
 
+- D-B-10 (2026-12-11) **B7: the torus in the tower, conj = π⁶.** `conj` is `iter 6` of MathComp's Frobenius on
+  `Fields.F12` (not a map on the flat form): it is a ring morphism for free (an iterate of one), it is f^(p⁶), and B5's `frob_w6`
+  gives conj(w) = −w; on the flat form it is r(w) ↦ r(−w) (`conj_hm`), the program's conjugation. Λ⁻¹ mod N2 is a
+  literal (`LINV`, from `ref.py`) checked by `bezout`, so no extended gcd is proven. The exponents are nat, as
+  MathComp's `^+` needs: `NZI.nz` is Z.to_nat sealed in a module (as `Fields.PNI` seals pn), with only `nz_id`
+  (Z.of_nat (nz z) = z for z ≥ 0), so no tactic can turn a 2000-bit exponent into a unary nat. `residue` is stated
+  for f ≠ 0 (f = 0 has f^h = 0 ≠ 1 and E(0) undefined); B8 gets f ≠ 0 from the lines' constant terms. By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -291,3 +313,11 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   (4) In a `ring_scope` file, `1` and `*` in a Z `Fixpoint` hung: open `Z_scope` for it. (5) A section drops
   hypotheses a theorem does not use, so the lemma's arguments shift: check `About` before applying it by position
   (a mismatch crashed Rocq). Clean `just bls::prove`: 16 files, 5 min 56 s.
+- 2026-12-11: B7 done in 1 session (D-B-10). `Torus.v` 21 s, `Residue.v` 10 s. Traps: (1) `rewrite` with a lemma
+  whose pattern is not fully given (`mulrACA` then `rewrite Hf`, `rewrite subr_eq0` closed by `by`) hung on
+  F_p12 (it tried to decide equalities by computing): give the arguments, or prove the step for any field or
+  commutative ring (`mul_one4`, `subr1_neq0`) and `exact:` it. (2) `field` closes a side condition only in its
+  own normal form: give g − 1 ≠ 0 as `g + intmul 1 (Negz 0) != 0` (`compress_id2`). (3) `rewrite Nat2Z.inj_succ`
+  crashed Rocq (exit 139): matching Z.of_nat (S _) reduced Z.to_nat r · Z.to_nat N2 to a unary nat, so `nz` is
+  sealed. (4) `x != 0` with x = C12 a elaborates in `{poly %/ h12}`, not F12, and then does not unify with field
+  lemmas: write `:> F12`. (5) `rewrite T2_exp in HT *` rewrote only HT. (6) `elim: 6` is refused: `move: 6%N => n`. Clean `just bls::prove`: 18 files, 6 min 10 s.
