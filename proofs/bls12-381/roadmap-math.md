@@ -13,12 +13,9 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B1 half done. `Math/BLS12381.v` is proven; `Math/Primes.v` proves `r_prime` only.
-  **Next: `p_prime`.** p − 1 = 2·3²·11·23·47·10177·859267·52437899·C, with C a 305-bit composite that trial
-  division, Pollard p − 1 (B1 = 3·10⁷) and 40 min of rho did not split; the certificate needs a factor of C of at
-  least 114 bits (D-B-02). Waiting on the user: install a factoring tool (PARI/GP: `brew install pari`, then
-  `echo 'factor(C)' | gp -q`), or another way. When a factor is known, add it to `KNOWN` and `P` to `NUMBERS` in
-  `tools/prime_cert.py`, then run `python3 tools/prime_cert.py theories/Math/Primes.v` and `cd .. && just bls::prove`.
+- **Stopped at (2026-12-11):** B1 done. **Next: B2**, `Math/Fields.v` (copy BN254's): F_p as `'F_pn` with `PNI`,
+  `pn_prime` from `Math/Primes.p_prime`, `neg1_not_square`, then ξ = 1 + u not a cube and v not a square (Z-pair
+  powers through `Base.Params.f2pow`), the card lemmas. Run `cd proofs && just bls::prove` first (about 2 min).
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -56,7 +53,7 @@ against A's constant by computation.
 | BLS file | Copy from (BN254) | What changes | Status |
 | --- | --- | --- | --- |
 | `Math/BLS12381.v` | `Math/BN254.v` | x, p, r, h1, Λ, h from `Base.Params`; the step counts (63 D, 5 A) by computation | proven |
-| `Math/Primes.v`, `tools/prime_cert.py` | same names | certificates for p (381 bits) and r (255 bits); `Common.Math.Prime` unchanged; partial N − 1 (D-B-02) | adapted (r only) |
+| `Math/Primes.v`, `tools/prime_cert.py` | same names | certificates for p (381 bits) and r (255 bits); `Common.Math.Prime` unchanged; `KNOWN` factors, partial N − 1, PARI fallback (D-B-02, D-B-03) | proven |
 | `Math/Fields.v` | `Math/Fields.v` | ξ = 1 + u (was 9 + u); new exponents and Z-pair results for "ξ is not a cube" and "v is not a square"; card lemmas | todo |
 | `Math/Flat.v` | `Math/Flat.v` | M = w¹² − 2w⁶ + 2; phi: a0 + a1·u ↦ (a0 − a1) + a1·w⁶ | todo |
 | `Math/Curves.v` | `Math/Curves.v` | b = 4, b′ = 4ξ; the M-type untwist (x/w², y/w³); `on_g1_E`, `on_g2_E'` from `Base.OnCurve.on_g1`/`on_g2` (not `Main.SetupChecks`) | todo |
@@ -91,11 +88,11 @@ B6 and B7 are independent of each other.
 
 - [x] `Math/BLS12381.v` (copy `Math/BN254.v`): `Base.Params`'s p and r are the formulas in x; h1·r = p − x; Λ = p − x
   and r | Λ; |x|'s bits are 64, with 6 of them set, so `STEPS` has 63 D and 5 A (by computation).
-- [ ] `tools/prime_cert.py` (copy) and `Math/Primes.v` (generated once and committed, as in BN254): `p_prime`,
+- [x] `tools/prime_cert.py` (copy) and `Math/Primes.v` (generated once and committed, as in BN254): `p_prime`,
   `r_prime` through `Common.Math.Prime`'s certificate checker. Record the build time.
   Done: `Math/BLS12381.v` (`p_of_x`, `r_of_x`, `h1_r`, `h1_r_p_x`, `r_div_lambda`, `h_exact`, `h_split`,
-  `x_abs_bits`, `ate_bits_val`, `steps_count'`). Half done: `Math/Primes.v` has `r_prime` (37 entries, under 1 s);
-  `p_prime` waits for a factor of p − 1 (see **Resume here**).
+  `x_abs_bits`, `ate_bits_val`, `steps_count'`); `Math/Primes.v` (`p_prime`, `r_prime`: 81 entries, 77 s, of
+  which 38 s `vm_compute` and 38 s `Qed`).
 
 ### B2: The tower is a field (L2)
 
@@ -192,9 +189,20 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   the user for (a). r − 1 = x²(x − 1)(x + 1) splits into small primes: `r_prime` is done. By: me; (a) waits on the
   user.
 
+- D-B-03 (2026-12-11) **p − 1's cofactor factored with PARI/GP; its primes are constants of `prime_cert.py`.** The
+  user approved the install (2026-12-11): "Yes, install PARI". `brew install pari` (2.19.1). `factor(C)` took 0.9 s
+  (ECM): C = q₇₂·q₂₃₄. q₂₃₄'s own certificate needed q₂₃₄ − 1, which left a 197-bit cofactor; PARI split it too
+  (a 77-bit and a 120-bit prime). The four primes are in `KNOWN`, so the tool runs without PARI (0.3 s) and writes
+  the same file; `PARI_GP=/path/to/gp` turns on the fallback for new numbers and prints what to add to `KNOWN`.
+  Rocq checks the whole chain: PARI is not trusted. Supersedes the open part of D-B-02. Correction to D-B-02: the
+  six rho runs ran about 73 min each, not 40, and found nothing. By: the user (the install), me (the rest).
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
 - 2026-12-11: B1 half done. `Math/BLS12381.v` and `Math/Primes.v` (`r_prime`) build in 20 s together with `Base/`.
   `prime_cert.py` took 71 s until its trial division stopped re-testing primality at each divisor (0.7 s after).
   Trap: `p_prime` needs a factor of a 305-bit cofactor of p − 1 (D-B-02).
+- 2026-12-11: B1 done in 1 session (`p_prime` with PARI, D-B-03). `Math/Primes.v` 77 s. Traps: in this shell `gp` is
+  an alias for `git push` (it ran once, failed for want of an upstream, pushed nothing): call
+  `/opt/homebrew/bin/gp`. Put `default(parisizemax, ...)` on its own input line, or gp prints nothing else.
