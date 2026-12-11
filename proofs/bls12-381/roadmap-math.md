@@ -13,9 +13,9 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B2 done. **Next: B3**, `Math/Flat.v` (copy BN254's): M = w¹² − 2w⁶ + 2 is 0 in
-  F_p12 (w⁶ = ξ = 1 + u), `to_flat` a bijective ring morphism, `from_tower`, `to_flat_phi`. Run
-  `cd proofs && just bls::prove` first (about 2 min: `Primes.v` 77 s, `Fields.v` 39 s).
+- **Stopped at (2026-12-11):** B3 done. **Next: B4**, `Math/Curves.v` and `Math/Lines.v` (copy BN254's): b = 4,
+  b′ = 4ξ, the M-type untwist (x, y) ↦ (x/w², y/w³) (BN254's D-type is (x·w², y·w³)), and the line times w³. Run
+  `cd proofs && just bls::prove` first (about 2 min).
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -55,7 +55,7 @@ against A's constant by computation.
 | `Math/BLS12381.v` | `Math/BN254.v` | x, p, r, h1, Λ, h from `Base.Params`; the step counts (63 D, 5 A) by computation | proven |
 | `Math/Primes.v`, `tools/prime_cert.py` | same names | certificates for p (381 bits) and r (255 bits); `Common.Math.Prime` unchanged; `KNOWN` factors, partial N − 1, PARI fallback (D-B-02, D-B-03) | proven |
 | `Math/Fields.v` | `Math/Fields.v` | ξ = 1 + u (was 9 + u); new exponents and Z-pair results for "ξ is not a cube" and "v is not a square"; card lemmas | proven |
-| `Math/Flat.v` | `Math/Flat.v` | M = w¹² − 2w⁶ + 2; phi: a0 + a1·u ↦ (a0 − a1) + a1·w⁶ | todo |
+| `Math/Flat.v` | `Math/Flat.v` | M = w¹² − 2w⁶ + 2; phi: a0 + a1·u ↦ (a0 − a1) + a1·w⁶ | proven |
 | `Math/Curves.v` | `Math/Curves.v` | b = 4, b′ = 4ξ; the M-type untwist (x/w², y/w³); `on_g1_E`, `on_g2_E'` from `Base.OnCurve.on_g1`/`on_g2` (not `Main.SetupChecks`) | todo |
 | `Math/Lines.v` | `Math/Lines.v` | the M-type line times w³ | todo |
 | `Math/Frobenius.v` | `Math/Frobenius.v` | γ = ξ^((p−1)/6) with ξ = 1 + u; `FROB_W` from `Base.Params`; π⁶(w) = −w; untwist ∘ ψ = π ∘ untwist for the M-type map | todo |
@@ -105,8 +105,10 @@ B6 and B7 are independent of each other.
 
 ### B3: The flat form (L2)
 
-- [ ] `Math/Flat.v` (copy): M(w) = 0 in F_p12, since w⁶ = ξ = 1 + u gives (w⁶ − 1)² + 1 = u² + 1 = 0; `to_flat` is
+- [x] `Math/Flat.v` (copy): M(w) = 0 in F_p12, since w⁶ = ξ = 1 + u gives (w⁶ − 1)² + 1 = u² + 1 = 0; `to_flat` is
   a ring morphism, and is bijective; `from_tower` is `poly.from_tower`; `to_flat_phi`.
+  Done: `Math/Flat.v` (`M_root`, `to_flatD`, `to_flatM`, `to_flat1`, `to_flatX`, `from_towerK`, `to_flat_phi`,
+  `to_flat_bij`, `to_flatK`; `phi_p` and `from_tower` are `poly.phi` and `poly.from_tower`). Closed.
 
 ### B4: Curves and lines, M-type (L2)
 
@@ -200,6 +202,10 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   Rocq checks the whole chain: PARI is not trusted. Supersedes the open part of D-B-02. Correction to D-B-02: the
   six rho runs ran about 73 min each, not 40, and found nothing. By: the user (the install), me (the rest).
 
+- D-B-04 (2026-12-11) **`Flat.v`'s two small identities by `ring` (MathComp 2.6's `ring_tactic`), not by rewrites.**
+  BN254's `quad_id` and `lin_id` are rewrite chains specific to 9, 18 and 82. With 1, 2 and 2 those chains do not
+  apply, and `ring` proves both in one line; the rest of the file is BN254's, with 9 replaced by 1. By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -210,3 +216,4 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   an alias for `git push` (it ran once, failed for want of an upstream, pushed nothing): call
   `/opt/homebrew/bin/gp`. Put `default(parisizemax, ...)` on its own input line, or gp prints nothing else.
 - 2026-12-11: B2 done in part of a session (BN254's file worked unchanged but for imports and ξ). `Fields.v` 39 s.
+- 2026-12-11: B3 done (compiled on the first try). `Flat.v` under 5 s.
