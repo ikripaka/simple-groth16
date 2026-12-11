@@ -13,13 +13,10 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B5 done; B6 planned (D-B-08), no B6 file yet. **Next: B6 step 1**, `card_E`
-  (G1 of order r, by a slope certificate as BN254's `GroupCerts.G1_cert`, then Hasse: r > 4√p, so h1·r is the
-  only multiple of r in the interval). Then step 2, `card_E'`: points of the prime orders r, 13, 23, 2713, 11953,
-  262069, q₄₀₃ (h₂ = 13²·23²·2713·11953·262069·q₄₀₃); their orders' product M = N/(13·23) > 4p + 1, so #E′ = N.
-  Then step 3, G2 membership (D-B-08). Start from BN254's `tools/group_data.py`, `GroupData.v`, `GroupCerts.v`,
-  `GroupOrders.v`. q₄₀₃ needs a certificate (`prime_cert.py`, with `PARI_GP` if q₄₀₃ − 1 is hard). Run
-  `cd proofs && just bls::prove` first (4.5 min from clean).
+- **Stopped at (2026-12-11):** B6 done (D-B-09). **Next: B7**, `Algebra/Torus.v` then `Algebra/Residue.v` (no BN254
+  proof: follow BN254's M6b boxes, `../groth16-bn254/roadmap.md` § M6b). Work in `Flat.v`'s F_p[w]/M or the tower
+  (`Fields.F12`), whichever makes conj(f) = f^(p⁶) easy: π⁶(w) = −w is `Frobenius.frob_w6`. Λ = p − x and h are in
+  `Math/BLS12381.v`. B8 needs S1 (below). Run `cd proofs && just bls::prove` first (6 min from clean).
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -64,7 +61,8 @@ against A's constant by computation.
 | `Math/Lines.v` | `Math/Lines.v` | the M-type line times w³ | proven |
 | `Math/Frobenius.v` | `Math/Frobenius.v` | γ = ξ^((p−1)/6) with ξ = 1 + u; `FROB_W` from `Base.Params`; π⁶(w) = −w; untwist ∘ ψ = π ∘ untwist for the M-type map | proven |
 | `Math/Constants.v` | `Math/Constants.v` | only the constants BLS uses (no κ, no T6); defined here, not imported from `Main.Final` | proven |
-| `Math/CofactorPrimes.v`, `Math/GroupData.v`, `Math/GroupCerts.v`, `Math/GroupOrders.v`, `tools/group_data.py` | same names | #E(F_p) = h1·r (a cofactor now), #E′(F_p2) = h2·r; the generators; ψ = [x] on G2 | todo |
+| `Math/CofactorPrimes.v`, `Math/GroupData.v`, `Math/GroupCerts.v`, `Math/GroupOrders.v`, `tools/group_data.py` | same names | #E(F_p) = h1·r (a cofactor now), #E′(F_p2) = h2·r from two twist points (r, q₄₀₃); no generator, no eigenvalue table (D-B-09) | proven |
+| `Math/G2.v` | none (BN254's `psi_eigen` needed a cyclic E′) | ψ(Q) = [x]Q ⇒ [r]Q = O, from ψ² = −ρ (D-B-09) | proven |
 | (none) | `Math/Fp2.v` | not needed in B: it relates A's blocks to MathComp. If J1 needs it, the coordinator copies it into `Join/` | – |
 | `Algebra/*.v`, `Spec/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
@@ -140,13 +138,24 @@ B6 and B7 are independent of each other.
 
 ### B6: Group orders, G2 membership (L2)
 
-- [ ] `tools/group_data.py`, `prime_cert.py --cofactor` (copy); `Math/CofactorPrimes.v`, `Math/GroupData.v`,
+- [x] `tools/group_data.py`, `prime_cert.py --cofactor` (copy); `Math/CofactorPrimes.v`, `Math/GroupData.v`,
   `Math/GroupCerts.v`: the certificates for E(F_p) (order h1·r) and E′(F_p2) (order h2·r).
-- [ ] `Math/GroupOrders.v` (copy): `card_E` (#E(F_p) = h1·r), `card_E'` (#E′(F_p2) = h2·r), from Hasse plus the
+  Done: `CofactorPrimes.v` (`q403_prime`, 83 entries; q₄₀₃ − 1 needed two PARI factors, now in `KNOWN`);
+  `GroupData.v` (G1 and [r]G1's slopes; `T0` = G2's generator and [r]T0's slopes; `T1` of order q₄₀₃);
+  `GroupCerts.v` (`G1_cert`, `T0_order`, `T1_order`, by `vm_cast_no_check`). Two twist points, not one per
+  prime (D-B-09).
+- [x] `Math/GroupOrders.v` (copy): `card_E` (#E(F_p) = h1·r), `card_E'` (#E′(F_p2) = h2·r), from Hasse plus the
   generators; the twist has odd order, so no 2-torsion.
-- [ ] G2 membership: on E′(F_p2), ψ(Q) = [x]Q iff Q has order dividing r. Prove it prime by prime of h2, including the
+  Done: `card_E`, `card_E'` (h2 = 13²·23²·2713·11953·262069·q₄₀₃ as `H2`), `card_E'_odd`, `hasse_unique` (one
+  multiple of n in Hasse's interval when n > 4√q). Both rest on `Hasse.hasse` only.
+- [x] G2 membership: on E′(F_p2), ψ(Q) = [x]Q iff Q has order dividing r. Prove it prime by prime of h2, including the
   13² and 23² parts. So the loop's end check [|x|]B = −ψ(B) gives B ∈ G2.
-- [ ] `additions_avoid_q` by computation: at each addition T ≠ ±B, so the slope relation determines the slope.
+  Done (D-B-09, not prime by prime): `Math/G2.v`, `g2_member` ([|x|]Q = −ψ(Q) ⇒ [r]Q = O) and `g2_member_bmul`
+  (the same with `bmul`), from ψ² = −ρ and Q + ρQ + ρ²Q = O; closed (no Hasse). Only the direction the verifier
+  needs: the converse (G2 points pass) is not proven.
+- [x] `additions_avoid_q` by computation: at each addition T ≠ ±B, so the slope relation determines the slope.
+  Done: `GroupOrders.additions_avoid_q` (gcd(k − 1, h2·r) = 1 at each of the 5 additions, `ADD_KS`) and
+  `step_ks_end` (the loop ends at k = |x|). T = −B needs y_B = 0, ruled out by `card_E'_odd`.
 
 ### B7: The torus and the residue witness (L3)
 
@@ -248,7 +257,15 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   as BN254; for q = 13, 23 a basis T, T′ of E′[q] (T′ ∉ ⟨T⟩, checked for k < q), ψ's 2×2 matrix on it from slope
   certificates, and det(ψ − x) ≢ 0 (mod q). Why x is never an eigenvalue: ψ² − (x + 1)ψ + p = 0 on E′, and
   p − x ≢ 0 mod each q (residues 8, 9, 1857, 4824, 157187), but the matrices avoid proving that equation. Rejected:
-  proving ψ² − tψ + p = 0 in Rocq (more work than the matrices). By: me.
+  proving ψ² − tψ + p = 0 in Rocq (more work than the matrices). By: me. **Superseded by D-B-09** (steps 2, 3).
+
+- D-B-09 (2026-12-11) **B6: G2 membership from ψ² = −ρ, and #E′ from two points.** Supersedes D-B-08's steps 2 and
+  3. ρ(x, y) = (ωx, y) is `scale` by ω² (an automorphism of E′), Q + ρQ + ρ²Q = O (the three points lie on
+  y = y_Q), and ψ² = −ρ (B5's `psi_psi`). So [|x|]Q = −ψ(Q) gives ρQ = −[x²]Q, ρ²Q = [x⁴]Q and [x⁴ − x² + 1]Q =
+  [r]Q = O, with no group order, no 13/23 matrices, no eigenvalues (`Math/G2.v`, `endo_order` for any such pair).
+  For #E′: points of order r and q₄₀₃ suffice, as r·q₄₀₃ ≈ 2⁶⁵⁸ > 4p (`hasse_unique`); #E′ is still needed by B8
+  (`additions_avoid_q`: the order of B divides h2·r). The converse of membership (G2 points pass) is not proven:
+  soundness needs only this direction. By: me.
 
 ## Log
 
@@ -267,3 +284,10 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   crashes, one rewrite that expanded a power). Debugging a crash: `rocq compile -time` shows the last command.
 - 2026-12-11: clean `just bls::prove`: 11 files, 4 min 29 s. B6 explored (D-B-08). PARI's `ellgroup(E, N)` takes
   a prime, not the order (it failed), and `random(E)` over F_p2 ran over 10 min; Python with `ref.py` took 6 s.
+- 2026-12-11: B6 done in 1 session (D-B-09). `GroupCerts.v` about 100 s (the slope checks at `Qed`), `GroupOrders.v`
+  3 s, `G2.v` 4 s. Traps: (1) `nia` on the Hasse inequality ran for minutes: `hasse_unique` by hand. (2) Unifying
+  `phi ?x` with a constant point (`on_g1_E _ _`) hung: give the coordinates (`G1x`, `G1y`). (3) `ring` with the
+  constant `om2` as an atom does not end: state the identity on a variable (`cube_id`, `sq_id`, `chord_flat`).
+  (4) In a `ring_scope` file, `1` and `*` in a Z `Fixpoint` hung: open `Z_scope` for it. (5) A section drops
+  hypotheses a theorem does not use, so the lemma's arguments shift: check `About` before applying it by position
+  (a mismatch crashed Rocq). Clean `just bls::prove`: 16 files, 5 min 56 s.

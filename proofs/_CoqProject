@@ -142,4 +142,9 @@ bls12-381/theories/Math/Curves.v
 bls12-381/theories/Math/Lines.v
 bls12-381/theories/Math/Frobenius.v
 bls12-381/theories/Math/Constants.v
+bls12-381/theories/Math/CofactorPrimes.v
+bls12-381/theories/Math/GroupData.v
+bls12-381/theories/Math/GroupCerts.v
+bls12-381/theories/Math/GroupOrders.v
+bls12-381/theories/Math/G2.v
 # ---- end of track B
