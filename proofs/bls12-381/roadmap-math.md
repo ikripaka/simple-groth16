@@ -13,10 +13,10 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B4 done. **Next: B5**, `Math/Frobenius.v` (copy BN254's): π^n(w) = t_n from
-  `Base.Params.FROB_W` (t_1 only there: compute t_2, t_3 here), π⁶ is w ↦ −w, ψ = `g2_frobenius` with `PSI_X`,
-  `PSI_Y` (M-type: inverses, D-G-12), untwist ∘ ψ = π ∘ untwist; then `Math/Constants.v`. Run
-  `cd proofs && just bls::prove` first (about 2 min).
+- **Stopped at (2026-12-11):** B5 done. **Next: B6** (group orders, G2 membership) or B7 (the torus and the
+  residue witness); they are independent. B6 starts with `tools/group_data.py` and `prime_cert.py --cofactor`
+  (copy BN254's): the certificates for #E(F_p) = h1·r and #E′(F_p2) = h2·r. h2's primes need factoring: use
+  `PARI_GP=/opt/homebrew/bin/gp` as in D-B-03. Run `cd proofs && just bls::prove` first (about 2.5 min).
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -59,8 +59,8 @@ against A's constant by computation.
 | `Math/Flat.v` | `Math/Flat.v` | M = w¹² − 2w⁶ + 2; phi: a0 + a1·u ↦ (a0 − a1) + a1·w⁶ | proven |
 | `Math/Curves.v` | `Math/Curves.v` | b = 4, b′ = 4ξ; the M-type untwist (x/w², y/w³); `on_g1_E`, `on_g2_E'` from `Base.OnCurve.on_g1`/`on_g2` (not `Main.SetupChecks`) | proven |
 | `Math/Lines.v` | `Math/Lines.v` | the M-type line times w³ | proven |
-| `Math/Frobenius.v` | `Math/Frobenius.v` | γ = ξ^((p−1)/6) with ξ = 1 + u; `FROB_W` from `Base.Params`; π⁶(w) = −w; untwist ∘ ψ = π ∘ untwist for the M-type map | todo |
-| `Math/Constants.v` | `Math/Constants.v` | only the constants BLS uses (no κ, no T6); defined here, not imported from `Main.Final` | todo |
+| `Math/Frobenius.v` | `Math/Frobenius.v` | γ = ξ^((p−1)/6) with ξ = 1 + u; `FROB_W` from `Base.Params`; π⁶(w) = −w; untwist ∘ ψ = π ∘ untwist for the M-type map | proven |
+| `Math/Constants.v` | `Math/Constants.v` | only the constants BLS uses (no κ, no T6); defined here, not imported from `Main.Final` | proven |
 | `Math/CofactorPrimes.v`, `Math/GroupData.v`, `Math/GroupCerts.v`, `Math/GroupOrders.v`, `tools/group_data.py` | same names | #E(F_p) = h1·r (a cofactor now), #E′(F_p2) = h2·r; the generators; ψ = [x] on G2 | todo |
 | (none) | `Math/Fp2.v` | not needed in B: it relates A's blocks to MathComp. If J1 needs it, the coordinator copies it into `Join/` | – |
 | `Algebra/*.v`, `Spec/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
@@ -124,11 +124,16 @@ B6 and B7 are independent of each other.
 
 ### B5: Frobenius, ψ, constants (L2)
 
-- [ ] `Math/Frobenius.v` (copy): π^n(w) = t_n (`FROB_W`); π⁶(w) = −w, so π⁶ is the conjugation w ↦ −w; ψ =
+- [x] `Math/Frobenius.v` (copy): π^n(w) = t_n (`FROB_W`); π⁶(w) = −w, so π⁶ is the conjugation w ↦ −w; ψ =
   `g2_frobenius` (`FROB1_2`, `FROB1_3` from `Base.Params`); untwist ∘ ψ = π ∘ untwist; ψ maps E′ to E′ and keeps
   the group law.
-- [ ] `Math/Constants.v` (copy): whatever constants of the end and the windows BLS uses, each checked against its
+- [x] `Math/Constants.v` (copy): whatever constants of the end and the windows BLS uses, each checked against its
   definition. Log any constant that must equal one in A's files (J1 checks the pair).
+  Done: `Math/Frobenius.v` (`Fr_w`, `iter_Fr_w`, `frob_w1`, `frob_w2`, `frob_w3`, `frob_w6`, `iter_Fr_hm`,
+  `frob_tw`, `psi_g2`, `fr2_gam`, `fr3_gam`, `untwist_psi`, `untwist_inj`, `psi_on`, `psi_add`, `psi_dbl`,
+  `psi_psi`); `Math/Constants.v` (`two_neq0`, `two2_neq0`, `four2_neq0`, `b2_neq0`, `omega_cube`, `omega_neq1`,
+  `om2_phi`). All closed (D-B-06, D-B-07). Constants that A's files also define: `OMEGA_PSI` (if A's final
+  uses ψ²'s ω) and t_2, t_3 (`FROB_WN`); J1 checks such pairs.
 
 ### B6: Group orders, G2 membership (L2)
 
@@ -217,6 +222,20 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   "the flat form's terms": these are in F_p12, which `Flat.to_flat` maps the flat ring onto (w ↦ w12), so B8 moves
   them across with `to_flat_bij`. By: me.
 
+- D-B-06 (2026-12-11) **B5 follows the M-type twist, and drops what BLS12-381 does not use.** ψ multiplies by
+  `PSI_X` = γ⁻², `PSI_Y` = γ⁻³, so `fr2_gam`, `fr3_gam` say fr_k·γ^k = 1 (BN254: fr_k = γ^k), and `Fr_scale` is
+  about w⁻ᵏ. t₂, t₃ are constants of `Frobenius.v` (`FROB_WN`), since `Base.Params.FROB_W` holds t₁ only. ω =
+  N(`PSI_X`) is `OMEGA_PSI` there (BN254 took `Main.Final.OMEGA`). Dropped: ψ³ and `FROB3_*` (BLS12-381's loop has
+  no Frobenius additions), 3/2 and κ (the BLS relations do not use them: the tangent relation is 2λy − 3x²).
+  Added in `Constants.v`: 2, 4 ≠ 0 in F_p2 and b′ ≠ 0 (for B6). By: me.
+- D-B-07 (2026-12-11) **No rewrite or `congr` whose pattern holds `psi2` of constant Z pairs.** In `Frobenius.v` a
+  rewrite with `psi2_mul GAMMA GAMMA`, or with `psi2_one` next to a hypothesis proved by `vm_compute`, crashed Rocq
+  (segmentation fault, stack): keyed matching tries the other products in the goal up to conversion, and that
+  computes in F_p2 with 381-bit numbers. BN254's `congr (_ * emb _)` in `frob_w2` did the same here. Fix: state the
+  step for variables (`psi2_sq_one`, `psi2_cube_one`) and `apply` it, or check the pair equation by `vm_compute`
+  through `psi2_eqp`. Likewise `-!mulrA` unfolded `w⁻¹ ^+ 6` into six factors: generalize the power to a variable
+  first (`untwist_on_inv`). By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -230,3 +249,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-11: B3 done (compiled on the first try). `Flat.v` under 5 s.
 - 2026-12-11: B4 done. Two rewrites needed reshaping (`rmorphXn` would not fold `emb _ ^+ n` back; a `-!mulrA`
   chain re-associated past the target): state the step on the unfolded form, or rewrite summand by summand.
+- 2026-12-11: B5 done. `Frobenius.v` 15 s (`GAMMA` 5 s, twice), `Constants.v` 1 s. Traps: D-B-07 (two Rocq
+  crashes, one rewrite that expanded a power). Debugging a crash: `rocq compile -time` shows the last command.
