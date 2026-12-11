@@ -103,4 +103,6 @@ bls12-381/theories/Math/BLS12381.v
 bls12-381/theories/Math/Primes.v
 bls12-381/theories/Math/Fields.v
 bls12-381/theories/Math/Flat.v
+bls12-381/theories/Math/Curves.v
+bls12-381/theories/Math/Lines.v
 # ---- end of track B
