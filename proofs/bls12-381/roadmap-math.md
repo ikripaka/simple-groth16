@@ -13,8 +13,9 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B3 done. **Next: B4**, `Math/Curves.v` and `Math/Lines.v` (copy BN254's): b = 4,
-  b′ = 4ξ, the M-type untwist (x, y) ↦ (x/w², y/w³) (BN254's D-type is (x·w², y·w³)), and the line times w³. Run
+- **Stopped at (2026-12-11):** B4 done. **Next: B5**, `Math/Frobenius.v` (copy BN254's): π^n(w) = t_n from
+  `Base.Params.FROB_W` (t_1 only there: compute t_2, t_3 here), π⁶ is w ↦ −w, ψ = `g2_frobenius` with `PSI_X`,
+  `PSI_Y` (M-type: inverses, D-G-12), untwist ∘ ψ = π ∘ untwist; then `Math/Constants.v`. Run
   `cd proofs && just bls::prove` first (about 2 min).
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
@@ -56,8 +57,8 @@ against A's constant by computation.
 | `Math/Primes.v`, `tools/prime_cert.py` | same names | certificates for p (381 bits) and r (255 bits); `Common.Math.Prime` unchanged; `KNOWN` factors, partial N − 1, PARI fallback (D-B-02, D-B-03) | proven |
 | `Math/Fields.v` | `Math/Fields.v` | ξ = 1 + u (was 9 + u); new exponents and Z-pair results for "ξ is not a cube" and "v is not a square"; card lemmas | proven |
 | `Math/Flat.v` | `Math/Flat.v` | M = w¹² − 2w⁶ + 2; phi: a0 + a1·u ↦ (a0 − a1) + a1·w⁶ | proven |
-| `Math/Curves.v` | `Math/Curves.v` | b = 4, b′ = 4ξ; the M-type untwist (x/w², y/w³); `on_g1_E`, `on_g2_E'` from `Base.OnCurve.on_g1`/`on_g2` (not `Main.SetupChecks`) | todo |
-| `Math/Lines.v` | `Math/Lines.v` | the M-type line times w³ | todo |
+| `Math/Curves.v` | `Math/Curves.v` | b = 4, b′ = 4ξ; the M-type untwist (x/w², y/w³); `on_g1_E`, `on_g2_E'` from `Base.OnCurve.on_g1`/`on_g2` (not `Main.SetupChecks`) | proven |
+| `Math/Lines.v` | `Math/Lines.v` | the M-type line times w³ | proven |
 | `Math/Frobenius.v` | `Math/Frobenius.v` | γ = ξ^((p−1)/6) with ξ = 1 + u; `FROB_W` from `Base.Params`; π⁶(w) = −w; untwist ∘ ψ = π ∘ untwist for the M-type map | todo |
 | `Math/Constants.v` | `Math/Constants.v` | only the constants BLS uses (no κ, no T6); defined here, not imported from `Main.Final` | todo |
 | `Math/CofactorPrimes.v`, `Math/GroupData.v`, `Math/GroupCerts.v`, `Math/GroupOrders.v`, `tools/group_data.py` | same names | #E(F_p) = h1·r (a cofactor now), #E′(F_p2) = h2·r; the generators; ψ = [x] on G2 | todo |
@@ -112,12 +113,14 @@ B6 and B7 are independent of each other.
 
 ### B4: Curves and lines, M-type (L2)
 
-- [ ] `Math/Curves.v` (copy): `on_g1_E`, `on_g2_E'` (from `Base.OnCurve`); `b2_xi`: b′ = 4ξ; the untwist
+- [x] `Math/Curves.v` (copy): `on_g1_E`, `on_g2_E'` (from `Base.OnCurve`); `b2_xi`: b′ = 4ξ; the untwist
   (x, y) ↦ (x/w², y/w³) maps E′(F_p2) into E(F_p12) (w⁶ = ξ), and it commutes with the affine formulas (`scale_*`,
   `untwist_add`, `untwist_dbl`).
-- [ ] `Math/Lines.v` (copy): the untwisted line at P equals yP − λ·xP/w + (λ·xT − yT)/w³; times w³ it is
+- [x] `Math/Lines.v` (copy): the untwisted line at P equals yP − λ·xP/w + (λ·xT − yT)/w³; times w³ it is
   `Relations`' line yP·w³ + c3·xP·w² + c4. State it in the flat form's terms, so that B8 can use it without
   `Relations.v`.
+  Done: `Math/Curves.v` (`on_g1_E`, `on_g2_E'`, `b2_xi`, `w6_xi`, `untwist_on`, `untwist_add`, `untwist_dbl`);
+  `Math/Lines.v` (`line_untwist`, `line_untwist_w3`, `line_chord`, `line_tangent`). All closed (D-B-05).
 
 ### B5: Frobenius, ψ, constants (L2)
 
@@ -206,6 +209,14 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   BN254's `quad_id` and `lin_id` are rewrite chains specific to 9, 18 and 82. With 1, 2 and 2 those chains do not
   apply, and `ring` proves both in one line; the rest of the file is BN254's, with 9 replaced by 1. By: me.
 
+- D-B-05 (2026-12-11) **The M-type untwist is `scale w12^-1`; the lines are stated in F_p12 with w12, times w³.**
+  `Common.Math.Affine.scale w` is (x·w², y·w³), BN254's D-type untwist; (x/w², y/w³) is the same map with w⁻¹, so
+  `scale_add`, `scale_dbl`, `scale_add_l`, `line_scale` apply unchanged (needing only w⁻¹ ≠ 0), and nothing in
+  `common/` changes. `line_untwist` is the 1/w form (yP − λ·xP/w + (λ·xT − yT)/w³); `line_untwist_w3`,
+  `line_chord`, `line_tangent` give it times w³, `pairing.scaled_line`'s yP·w³ + c3·xP·w² + c4. The box asked for
+  "the flat form's terms": these are in F_p12, which `Flat.to_flat` maps the flat ring onto (w ↦ w12), so B8 moves
+  them across with `to_flat_bij`. By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -217,3 +228,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `/opt/homebrew/bin/gp`. Put `default(parisizemax, ...)` on its own input line, or gp prints nothing else.
 - 2026-12-11: B2 done in part of a session (BN254's file worked unchanged but for imports and ξ). `Fields.v` 39 s.
 - 2026-12-11: B3 done (compiled on the first try). `Flat.v` under 5 s.
+- 2026-12-11: B4 done. Two rewrites needed reshaping (`rmorphXn` would not fold `emb _ ^+ n` back; a `-!mulrA`
+  chain re-associated past the target): state the step on the unfolded form, or rewrite summand by summand.
