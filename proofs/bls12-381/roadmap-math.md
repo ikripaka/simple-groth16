@@ -20,11 +20,25 @@ prefix: `bls-math:`.
   the text is the library's: `gadd_mc`, `gbmul_mc`, `gline_mc`, `gpow_mc`, `untwist_mc`, `final_mc`), `Spec/ZInst.v`
   (a Z tower to run it), `tools/keys2rocq.py` (`gen-math` writes `Generated/KeysFixture.v`), `Spec/RunFixture.v`
   (`just bls::run-spec`, out of `prove`). B8 (D-B-13): `Algebra/MillerSpec.v`, `miller_link` (the program's product
-  of scaled lines along a valid run = the spec's Miller value · w^(3c)). **Next:** with S1: B8's rest as before
-  (`Param.v`, instantiate `root_count`, `Relations`' slope and end relations → `Steps.steps_ok`/`last_pt`, its
-  Miller value → `pmiller`, then `Sound.v`). Without S1: e(−P, Q) = e(P, Q)⁻¹ (needs conj on lines: ℓ(−P) =
-  −conj(ℓ(P)) for untwisted T, then B7's T2), so that `verify` gives the equation e(A, B) = e(α, β)·e(L, γ)·
-  e(C, δ); and B9's second box (`Keys/Constants.v`). Run `cd proofs && just bls::prove` first.
+  of scaled lines along a valid run = the spec's Miller value · w^(3c)), commit `fbfb451`.
+  **Stopped in the middle of** `Algebra/PairNeg.v` (committed as a draft, **not in `_CoqProject`**, not built):
+  e(−P, Q) = e(P, Q)⁻¹ for every P, Q (`e_neg`), so that `verify`'s product form gives the equation e(A, B) =
+  e(α, β)·e(L, γ)·e(C, δ). The plan is in its header: untwisted points are `twisted` (conj fixes x, negates y),
+  `gadd` keeps that, a chord/tangent line at −P is −conj of the line at P (vertical: +conj), so the Miller value
+  at −P is ±conj of the one at P, (±1)^h = 1 by `Residue.final_easy`, and conj e = e⁻¹ (T2). It failed at
+  `untwist_tw` (line ~48): `rewrite !conjM` also unfolded w⁻¹^+2 into a product; give `conjM` its arguments
+  (`(conjM (emb q.1))`, `(conjM (emb q.2))`) and then `!conjX`. The rest of the file was never checked. To
+  resume: add `bls12-381/theories/Algebra/PairNeg.v` after `MillerSpec.v` in track B's block of `_CoqProject`,
+  build it (`make -f Makefile.rocq bls12-381/theories/Algebra/PairNeg.vo` after `rocq makefile -f _CoqProject -o
+  Makefile.rocq`), fix lemma by lemma, then remove the DRAFT line from its header.
+  **The fixture run is not confirmed:** `just bls::run-spec` ran 19 min (the old file computed each case twice:
+  tactic and `Qed`) and was stopped with no result. `Spec/RunFixture.v` now uses `vm_cast_no_check` (once per
+  case); expect about 10 min per case. Run it once (`cd proofs && just bls::run-spec`, in the background) and log
+  the times; if it disagrees with `EXPECT`, the spec or `ZInst.v` has a bug. B9's first box stays unticked until
+  it passes.
+  **Then:** with S1: B8's rest (`Param.v`, instantiate `root_count`, `Relations`' slope and end relations →
+  `Steps.steps_ok`/`last_pt`, its Miller value → `MillerSpec.pmiller`, then `Sound.v`). Without S1: B9's second
+  box (`Keys/Constants.v`). Run `cd proofs && just bls::prove` first.
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -396,4 +410,8 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   (another `kind` with a `KD` of 3 arguments). (4) `case:` on `Some a = Some b` of F_p2 points normalised the
   terms: `f_equal (fun o => if o is Some x then x else _)`. (5) `exprM` rewrote w^(3c) as (w³)^c: give its
   arguments. (6) `rewrite lemma; last ...`: a rewrite's side condition can be the first goal.
+- 2026-12-11 (second session, end): stopped by the user. `MillerSpec.v` committed (`fbfb451`). `PairNeg.v` is a
+  draft outside the build (see **Resume here**). `just bls::run-spec` stopped after 19 min with no result: the
+  fixture run is still to do. (7) `rewrite !conjM` unfolds `x ^+ 2` into `x * x` by conversion: give the
+  arguments.
 
