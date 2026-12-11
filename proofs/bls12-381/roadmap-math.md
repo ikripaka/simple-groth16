@@ -13,15 +13,18 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B7 done (D-B-10); B8's parts that do not read `Relations.v` done (D-B-11):
-  `Algebra/Steps.v` (`step_dbl`, `step_add`: a step's relation and next point are E′'s group law; `loop_end`: a
-  run of `STEPS` whose relations hold ends at [|x|]B; `steps_g2`: if that end is −ψ(B), [r]B = O) and
-  `Algebra/RootCount.v` (`root_count`, `bad_r_card`, any finite field). **Next: B8's rest, which needs S1**, not
-  published yet (A had not started on 2026-12-11: A's **Resume here** says "Published for track B: nothing yet").
-  With S1: `Param.v`, then instantiate `root_count` (F = F_p, M, `Relations`' list, a degree bound for
-  combine(r) − Q·M), map `Relations`' slope and end relations to `Steps.step_ok`/`last_pt` (values through phi,
-  psi2), lines via `Math/Lines.v`, then `Sound.v` with B7's `residue`, `lambda_split`, `final_conj`, `easy_aw`.
-  Exponents are `NZI.nz z` (sealed Z.to_nat, D-B-10). Run `cd proofs && just bls::prove` first (6 min from clean).
+- **Stopped at (2026-12-11, second session):** S1 still not published (A's branch is at G0, A not started), so
+  this session did the parts of B8 and B9 that do not read `Relations.v`. B9's spec (D-B-12): `Spec/BLS12381.v`
+  (group law, lines, Miller loop over `STEPS`, e(P, Q) = f^(−h), over a record of field operations `fops`),
+  `Spec/Groth16.v` (`verify`, `ref.groth16_verify` in product form), `Spec/Instance.v` (MathComp's F, F2, F12:
+  the text is the library's: `gadd_mc`, `gbmul_mc`, `gline_mc`, `gpow_mc`, `untwist_mc`, `final_mc`), `Spec/ZInst.v`
+  (a Z tower to run it), `tools/keys2rocq.py` (`gen-math` writes `Generated/KeysFixture.v`), `Spec/RunFixture.v`
+  (`just bls::run-spec`, out of `prove`). B8 (D-B-13): `Algebra/MillerSpec.v`, `miller_link` (the program's product
+  of scaled lines along a valid run = the spec's Miller value · w^(3c)). **Next:** with S1: B8's rest as before
+  (`Param.v`, instantiate `root_count`, `Relations`' slope and end relations → `Steps.steps_ok`/`last_pt`, its
+  Miller value → `pmiller`, then `Sound.v`). Without S1: e(−P, Q) = e(P, Q)⁻¹ (needs conj on lines: ℓ(−P) =
+  −conj(ℓ(P)) for untwisted T, then B7's T2), so that `verify` gives the equation e(A, B) = e(α, β)·e(L, γ)·
+  e(C, δ); and B9's second box (`Keys/Constants.v`). Run `cd proofs && just bls::prove` first.
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -70,8 +73,9 @@ against A's constant by computation.
 | `Math/G2.v` | none (BN254's `psi_eigen` needed a cyclic E′) | ψ(Q) = [x]Q ⇒ [r]Q = O, from ψ² = −ρ (D-B-09) | proven |
 | (none) | `Math/Fp2.v` | not needed in B: it relates A's blocks to MathComp. If J1 needs it, the coordinator copies it into `Join/` | – |
 | `Algebra/Torus.v`, `Algebra/Residue.v` | none (BN254's M6b is open) | new: conj = π⁶ in the tower, T2, c(a) = (a + w)/(a − w), the residue theorem (D-B-10) | proven |
-| `Algebra/Steps.v`, `Algebra/RootCount.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` wait for S1 (D-B-11) | proven (generic part) |
-| other `Algebra/*.v`, `Spec/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
+| `Algebra/Steps.v`, `Algebra/RootCount.v`, `Algebra/MillerSpec.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` wait for S1 (D-B-11) | proven (generic part) |
+| `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/ZInst.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | adapted (spec written; the fixture run is in the Log) |
+| other `Algebra/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
 `common/` is used as it is: `Math/Prime.v`, `Affine.v`, `GroupLaw.v` (any field, with 2, 3, b ≠ 0: true for b = 4
@@ -206,6 +210,11 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
   Done but for the link to `Relations` (D-B-11): `Steps.steps_g2` (end = −ψ(B) ⇒ [r]B = O), in `Steps.v`, not a
   new `Algebra/G2.v` (its name would clash with `Math/G2.v`). Left: `Relations`' two end relations ⇒ the end
   is −ψ(B) (needs S1).
+- [ ] `Algebra/MillerSpec.v`: the spec's Miller loop (B9's `Spec/BLS12381.v`) is the program's product of scaled
+  lines. Generic part done (D-B-13): `pmiller` (f² ℓ at a doubling, f ℓ at an addition, ℓ = `sline`, the line times
+  w³ with the step's slope), `miller_link` (if `steps_ok B B ss` over `STEPS`: `pmiller P B ss` = the spec's
+  f_{|x|,B′}(P) · w^(3c), c = `wc STEPS 0`, the same for every pair, and the spec's loop ends at the untwisted
+  end of the run). Only `Hasse.hasse`. Left: `Relations`' Miller value is `pmiller` (needs S1).
 - [ ] `Algebra/Sound.v` → `relations_sound`: the relations as polynomial identities imply e(A, B) = e(α, β)·
   e(L, γ)·e(C, δ) (the product of Miller values is c′^Λ times the constants, then B7), modulo exactly the labelled
   axioms in `roadmap.md`.
@@ -311,6 +320,33 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `step_add` gets x ≠ x_B from T ≠ B and the relation. G2 membership is `Steps.steps_g2`, not a file
   `Algebra/G2.v`. By: me.
 
+- D-B-12 (2026-12-11) **B9's spec: written once over a record of field operations, MathComp's for the theorems,
+  Z's to run it.** `Spec/BLS12381.v` states the group law, the chord-tangent line (vertical at T = −R), the Miller
+  loop over `STEPS` on E(F_p12) (P lifted, Q untwisted) and e(P, Q) = f_{|x|,Q′}(P)^(−h) over `fops K` (0, 1, +, −,
+  ·, opposite, inverse, equality test), not over a MathComp `fieldType`: MathComp's 'F_p is ordinals over unary
+  nat and cannot compute at 381 bits. The vertical line at [|x|]Q is dropped (its value is in F_p6, killed by h),
+  and 1/f, not conj(f), is the x < 0 correction (equal after h). `Spec/Groth16.v` is `ref.groth16_verify`: A, C on
+  E, B on E′ with [r]B = O, the inputs' count and range, L = IC_0 + Σ[a_i]IC_i, and e(−A, B)·e(α, β)·e(L, γ)·
+  e(C, δ) = 1 with one final exponentiation. `Spec/Instance.v` instantiates it with F, F2, F12 (`tower_mc`) and
+  proves the text is the library's (`gadd_mc` = `GroupLaw.add`, `gbmul_mc` = `bmul`, `gline_mc`, `gpow_mc` = ^+,
+  `untwist_mc` = `Curves.untwist`, `on_E_mc`, `final_mc` with h through the sealed `NZI.nz`). `Spec/ZInst.v` is a
+  Z tower (no proofs but test lemmas): Euclid for F_p's inverse, Karatsuba, Barrett reduction (2.7 times faster
+  than `Z.modulo`, which divides bit by bit; with it an F_p12 product is 50 ms in `vm_compute`, of which the 54 Z
+  products are most). `native_compute` is off in this switch (`COQ_NATIVE_COMPILER_DEFAULT=no`) and `bignums` is
+  not installed: both would be downloads, so not used. `tools/keys2rocq.py` writes the fixture (`Generated/
+  KeysFixture.v`, from `gen-math`) and runs `ref.groth16_verify` for the expected results; `Spec/RunFixture.v`
+  (out of `prove`: `just bls::run-spec`) checks one passing and one failing case. Not proven: that `tower_Z` is
+  F_p12 (the run is a test of the spec's text, not part of the theorem). By: me.
+
+- D-B-13 (2026-12-11) **The spec's loop against the program's lines, before S1.** `Algebra/MillerSpec.v` runs the
+  spec's `mloop` on `tower_mc` (F_p12 points: P lifted, B untwisted) beside the program's product `pmiller` over
+  `Steps.step`s, and proves them equal up to w^(3c) with c = `wc STEPS 0` (2c + 1 per doubling, c + 1 per
+  addition). c is a nat term that nothing computes (it is about 2⁶⁴): `Sound.v` needs only that the four pairs
+  share it, so their factors make (w⁶)^(2c) = ξ^(2c), in F_p2, which h kills. The spec's case at each step is
+  the program's: the tangent (y ≠ 0 by `no_2tors`) or the chord (T ≠ B, from `additions_avoid_q` as in
+  `loop_inv`), so the spec's vertical-line and O cases never arise. `ring` failed on `w ^+ (3 * c)` (symbolic
+  exponent): rewrite the powers apart, then `ring` on atoms in a `comNzRingType`. By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -352,3 +388,12 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `order_dvd_card`'s statement (`set d := (X in (X %| _)%N) in Hdc`). (3) `case: (boolP b)` replaces b in the
   goal too (`~~ false`). (4) With a posed point, `rewrite /add` leaves the match: state the reduced `if` and prove
   it by `[]`. (5) `cbn [..] in H1 H2 |- *.` was a syntax error here: one `cbn` per place. Clean `just bls::prove`: 20 files, 6 min 3 s.
+- 2026-12-11 (second session): S1 not published, so B9's spec and B8's `MillerSpec.v` (D-B-12, D-B-13). `Spec/*.v`
+  and `MillerSpec.v` a few seconds each. Z in `vm_compute`: a 381-bit product about 1.3 ms, `mod p` about 6 ms
+  (bit by bit); with Barrett and Karatsuba an F_p12 product is 50 ms, an inverse 0.26 s. Traps: (1) a Record's
+  constructor takes its type parameter explicitly (`@FOps K ...`, `@Tower F F2 F12 ...`). (2) `gpt` defined inside
+  a `Context (o : fops K)` section does not take o. (3) `Base.Params.KD` must be qualified next to MathComp
+  (another `kind` with a `KD` of 3 arguments). (4) `case:` on `Some a = Some b` of F_p2 points normalised the
+  terms: `f_equal (fun o => if o is Some x then x else _)`. (5) `exprM` rewrote w^(3c) as (w³)^c: give its
+  arguments. (6) `rewrite lemma; last ...`: a rewrite's side condition can be the first goal.
+
