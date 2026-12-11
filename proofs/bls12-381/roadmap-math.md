@@ -13,9 +13,9 @@ prefix: `bls-math:`.
 
 - **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
   `8153ecf`.
-- **Stopped at (2026-12-11):** B1 done. **Next: B2**, `Math/Fields.v` (copy BN254's): F_p as `'F_pn` with `PNI`,
-  `pn_prime` from `Math/Primes.p_prime`, `neg1_not_square`, then ξ = 1 + u not a cube and v not a square (Z-pair
-  powers through `Base.Params.f2pow`), the card lemmas. Run `cd proofs && just bls::prove` first (about 2 min).
+- **Stopped at (2026-12-11):** B2 done. **Next: B3**, `Math/Flat.v` (copy BN254's): M = w¹² − 2w⁶ + 2 is 0 in
+  F_p12 (w⁶ = ξ = 1 + u), `to_flat` a bijective ring morphism, `from_tower`, `to_flat_phi`. Run
+  `cd proofs && just bls::prove` first (about 2 min: `Primes.v` 77 s, `Fields.v` 39 s).
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -54,7 +54,7 @@ against A's constant by computation.
 | --- | --- | --- | --- |
 | `Math/BLS12381.v` | `Math/BN254.v` | x, p, r, h1, Λ, h from `Base.Params`; the step counts (63 D, 5 A) by computation | proven |
 | `Math/Primes.v`, `tools/prime_cert.py` | same names | certificates for p (381 bits) and r (255 bits); `Common.Math.Prime` unchanged; `KNOWN` factors, partial N − 1, PARI fallback (D-B-02, D-B-03) | proven |
-| `Math/Fields.v` | `Math/Fields.v` | ξ = 1 + u (was 9 + u); new exponents and Z-pair results for "ξ is not a cube" and "v is not a square"; card lemmas | todo |
+| `Math/Fields.v` | `Math/Fields.v` | ξ = 1 + u (was 9 + u); new exponents and Z-pair results for "ξ is not a cube" and "v is not a square"; card lemmas | proven |
 | `Math/Flat.v` | `Math/Flat.v` | M = w¹² − 2w⁶ + 2; phi: a0 + a1·u ↦ (a0 − a1) + a1·w⁶ | todo |
 | `Math/Curves.v` | `Math/Curves.v` | b = 4, b′ = 4ξ; the M-type untwist (x/w², y/w³); `on_g1_E`, `on_g2_E'` from `Base.OnCurve.on_g1`/`on_g2` (not `Main.SetupChecks`) | todo |
 | `Math/Lines.v` | `Math/Lines.v` | the M-type line times w³ | todo |
@@ -96,9 +96,12 @@ B6 and B7 are independent of each other.
 
 ### B2: The tower is a field (L2)
 
-- [ ] `Math/Fields.v` (copy): F_p as `'F_pn` with pn sealed (`PNI`); `neg1_not_square` (p ≡ 3 mod 4); the F_p2
+- [x] `Math/Fields.v` (copy): F_p as `'F_pn` with pn sealed (`PNI`); `neg1_not_square` (p ≡ 3 mod 4); the F_p2
   morphism `psi2` from `Base.Params`' Z pairs; ξ = 1 + u is not a cube (ξ^((p²−1)/3) ≠ 1, computed on Z pairs); v
   is not a square; `h6_mi`, `h12_mi`, `card_F2`, `card_F6`, `card_F12`. Copy BN254's traps (unary `Pos.to_nat`).
+  Done: `Math/Fields.v` (`pn_prime`, `neg1_not_square`, `psi2_mul`, `psi2_pow`, `psi2_inj`, `xi2_not_cube`,
+  `v6_not_square`, `h2_mi`, `h6_mi`, `h12_mi`, `card_F2`, `card_F6`, `card_F12`). The diff against BN254 is the
+  imports and ξ: `XI` is `Base.Params.XI`, so the file defines none. `Print Assumptions h12_mi`: closed.
 
 ### B3: The flat form (L2)
 
@@ -206,3 +209,4 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-11: B1 done in 1 session (`p_prime` with PARI, D-B-03). `Math/Primes.v` 77 s. Traps: in this shell `gp` is
   an alias for `git push` (it ran once, failed for want of an upstream, pushed nothing): call
   `/opt/homebrew/bin/gp`. Put `default(parisizemax, ...)` on its own input line, or gp prints nothing else.
+- 2026-12-11: B2 done in part of a session (BN254's file worked unchanged but for imports and ξ). `Fields.v` 39 s.
