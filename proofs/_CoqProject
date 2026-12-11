@@ -105,4 +105,6 @@ bls12-381/theories/Math/Fields.v
 bls12-381/theories/Math/Flat.v
 bls12-381/theories/Math/Curves.v
 bls12-381/theories/Math/Lines.v
+bls12-381/theories/Math/Frobenius.v
+bls12-381/theories/Math/Constants.v
 # ---- end of track B
