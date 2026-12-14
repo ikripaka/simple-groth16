@@ -101,3 +101,9 @@ gen-math:
 # Run the spec (Spec/BLS12381.v, Spec/Groth16.v) on the fixture's proofs, on Z: Spec/RunFixture.v, not in prove.
 run-spec: prove
     cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Spec/RunFixture.v
+
+# Check the key's constants (Keys/Constants.v) as main has them, on Z: Keys/RunKeys.v, not in prove.
+check-keys: prove
+    {{ python }} tools/keys2rocq.py {{ fixture }} theories/Generated/KeysFixture.v --constants theories/Generated/KeysConst.v
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Generated/KeysConst.v
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Keys/RunKeys.v

@@ -29,11 +29,19 @@ prefix: `bls-math:`.
   on the key's constants (`(vrun vs · (a_τ + w))^h = (f_αβ · f_Lγ)^h`), it gives [r]B = O, e(A, B) ≠ 0 and e(A, B) =
   e(α, β)·e(L, γ)·e(C, δ). Only `Hasse.hasse`.
   **Fixture run:** passed, both cases (`run_pass`, `run_fail`; 20 min each).
-  **Next:** with S1: `Param.v`, instantiate `root_count`, then map `Relations`' list at the flat ring to
-  `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`; committed values substituted → `drun`; the
-  last relation → conj(X) = X); `Sound.v` is then a composition. Without S1: B9's second box, `Keys/Constants.v`:
-  δ's lines are a run with `steps_ok` from δ, and the constants' hypothesis of `core_sound` for every input (it needs
-  bilinearity for L = Σ [a_i] IC_i, labelled axiom 3: state it first and check the form with the coordinator).
+  Fourth part (2026-12-14): `Spec/Morph.v`, `Spec/ZMorph.v` (D-B-16: `verify_Z`, the Z tower is F_p12), then B9's
+  second box (D-B-17): `Keys/Lines.v` (`lines_sound`), `Keys/Windows.v` (`constants_sound`), `Keys/Constants.v`
+  (`keys_ok`, `keys_sound`, `delta_sound`: closed), `Keys/Hex.v`, `tools/keys2rocq.py --constants`, and
+  `Keys/RunKeys.v` (`just bls::check-keys`, out of `prove`).
+  **Runs:** started, not finished when this was written: `Keys/RunKeys.v` (the whole key) and the second half of
+  `Spec/RunFixture.v` as a theorem (its `run_pass` is done, 1249 s). See the Log for the results; if there are
+  none, run `just bls::check-keys` (and `just bls::run-spec`, 40 min).
+  **Next:** everything left in B8 and B9 reads S1. With S1: `Param.v`, instantiate `root_count`, then map
+  `Relations`' list at the flat ring to `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`;
+  committed values substituted → `drun`; the last relation → conj(X) = X); the constants' hypothesis is
+  `keys_sound`, δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
+  (`vs_size`, `Windows.vs_neq0`) and w + a_τ is `end_of x (top_of c)`. `Sound.v` is then a composition, and
+  `CheckMath.v` its `Print Assumptions`. Open: R-B-01 (the form of bilinearity).
   Run `cd proofs && just bls::prove` first.
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
@@ -44,7 +52,11 @@ prefix: `bls-math:`.
 
 To the coordinator or track A. Each one gets an ID (R-B-nn), a date and its status (open, answered, dropped).
 
-- none
+- R-B-01 (2026-12-14, open; coordinator and user) **The form of labelled axiom 3.** `Keys/Constants.v` needs
+  bilinearity only as `bilin_at vk ic0 ic1 x`: e(IC_0 + [x] IC_1, γ) = e(IC_0, γ) · e(IC_1, γ)^x, for the key's
+  points and the public input. It is a hypothesis of `keys_sound`, no axiom is declared. Proposal: keep it as an
+  explicit hypothesis of the end theorem (weaker than an axiom for all P, Q). Proving it needs the pairing's
+  bilinearity, i.e. divisors or Weil reciprocity, which neither MathComp nor this project has.
 
 ## Facts to rely on (from `groth/bls12_381/ref.py`, `poly.py`, `pairing.py`)
 
@@ -241,9 +253,11 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
   (`run_pass`), with the other transaction's input it fails (`run_fail`), as `ref.groth16_verify`. The run is on
   `tower_Z`, which `Spec/ZMorph.v` proves to be F_p12 (`verify_Z`, D-B-16), so it is about the MathComp spec
   (`fixture_passes`, `fixture_fails`, `fixture_equation`).
-- [ ] `tools/keys2rocq.py` and `Keys/Constants.v`: a checker, proven sound, for the key's constants that `main`
+- [x] `tools/keys2rocq.py` and `Keys/Constants.v`: a checker, proven sound, for the key's constants that `main`
   uses: δ's fixed lines (`pairing.fixed_lines`), the (α, β) value, the window constants (T2 form of e(IC_i, γ)
   products), and the τ table. Here they are checked against the key. J2 checks that `main`'s constants are these.
+  Done (D-B-17), except the result of the full run (Log): `keys_ok`, sound by `keys_sound` (the constants' equation
+  for every x < 2^255, given `bilin_at`, R-B-01) and `delta_sound`; `Keys/RunKeys.v` runs it on the fixture's key.
 - [ ] `CheckMath.v`: `Print Assumptions` of `root_count`, `relations_sound` and the key checker lists exactly the
   labelled axioms. **Track B done:** tell the coordinator in **Resume here**.
 
@@ -388,6 +402,15 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   neither Barrett's bound nor Euclid's algorithm has to be proven. The norms of the inverses are nonzero by
   `xi2_not_cube`, `v6_not_square` and `neg1_not_square`. By: me.
 
+- D-B-17 (2026-12-14) **The key's constants: a checker on the Z tower, cheap because h kills F_p6.** (a) Raising each
+  of the 8064 table entries to h would take days (5 min each). Instead a window's entries are checked against their
+  neighbours: (a_d − w)(a_0 − w) = s (a_(d+1) − w) with s in F_p6*, one equation in F_p6 (two products), and s^h = 1;
+  the first entry against b1 (`gt_constants` of IC_1, compressed) by squarings; only b1 and the end's table need an
+  exponentiation by h. (b) The checker takes any `kconst`, so J2 can pass main's own constants. (c) The tables are
+  hexadecimal digits, one definition per window (`Keys/Hex.v`): as Z numerals in one list, 10 min and 10 GB did not
+  finish; now 48 s, 5 GB. Not chosen: recomputing the tables in Rocq (about 12 min, and it would not show main's
+  values). (d) One public input, as the fixture; more inputs need `Windows.v` with one G per input. By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -456,4 +479,9 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   goal full of `f2mulk` unfolded both: make the operations `Opaque` once their lemmas are proven. (14) coefficient
   and size arguments on F_p2[X], F_p6[X] take a minute each: prove them over any `nzRingType` (`poly3_inj`,
   `size3`). (15) `rmorphD` rewrites a − b into f a + f (−b), so give `rmorphN`, not `rmorphB`, with it.
+- 2026-12-14: `Keys/{Lines,Windows,Constants,Hex}.v` done (D-B-17), each under 15 s. On the fixture's key: δ's lines,
+  the layout and the first window are accepted; a swapped entry, a wrong last entry, γ for δ and shifted lines are
+  rejected. Traps: (16) `Torus.conj` hides the constructor `conj`: write `Logic.conj`. (17) `nz (_ * _)` as a
+  pattern unfolds H when the goal has `nz H`: use `congr1` with the full term. (18) `//` on a goal with `psi12` of a
+  list computes in F_p12.
 
