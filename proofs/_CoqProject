@@ -161,5 +161,7 @@ bls12-381/theories/Algebra/Core.v
 bls12-381/theories/Spec/ZInst.v
 bls12-381/theories/Spec/Morph.v
 bls12-381/theories/Spec/ZMorph.v
+bls12-381/theories/Keys/Lines.v
+bls12-381/theories/Keys/Windows.v
 bls12-381/theories/Generated/KeysFixture.v
 # ---- end of track B
