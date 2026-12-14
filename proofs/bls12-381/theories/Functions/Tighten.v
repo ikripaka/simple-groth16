@@ -20,6 +20,12 @@ Proof. destruct v; cbn [matches]; try contradiction. intros [H1 H2]. eauto. Qed.
 Lemma matches_pair_intro rho a b A B : matches rho a A -> matches rho b B -> matches rho (VPair a b) (APair A B).
 Proof. intros H1 H2. split; assumption. Qed.
 
+(** Split a pair's [matches] through these lemmas, never by [destruct] or [cbn [matches]] on it: then the parts'
+    types keep the constant [matches], and the kernel does not compare the unfolded fixpoint with it at [Qed]
+    (100 s against 0.006 s for [StepOk.run_keep], D-A-17). *)
+Lemma matches_pair rho a b A B : matches rho (VPair a b) (APair A B) -> matches rho a A /\ matches rho b B.
+Proof. exact (fun H => H). Qed.
+
 (** The checks of a run [He : eval w (compile ir) v = Some r] succeeded: one hypothesis per check term. *)
 Ltac checks_of He :=
   let H := fresh "Hk" in

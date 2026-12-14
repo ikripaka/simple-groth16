@@ -15,7 +15,7 @@ From Stdlib Require Import ZArith List Lia.
 From Common Require Import Simplicity.Value Simplicity.Term Simplicity.Layout.
 From BLS12381 Require Import Base.Params Base.Zp Arith.Constants Arith.Dot Cert.IR Pairing.Bounds.
 From BLS12381 Require Import Pairing.Relations Pairing.Bridge.
-From BLS12381 Require Import Generated.Functions Functions.StepD.
+From BLS12381 Require Import Generated.Functions Functions.Tighten Functions.StepD.
 From BLS12381 Require Import Generated.MainLoop Main.Bodies.
 Import ListNotations.
 Open Scope Z_scope.
@@ -47,8 +47,8 @@ Section Steps.
   Lemma run_keep se so s se' so' s' run :
     matches (sval z r2 se so s v) run step_run -> matches (sval z r2 se' so' s' v) run step_run.
   Proof.
-    intros H. unfold step_run in *. destruct run as [| | | ra rc]; try contradiction. destruct H as [Ha Hc].
-    split; (eapply matches_weaken; [eassumption|]); wk; reflexivity.
+    intros H. unfold step_run in *. apply matches_pair_inv in H as (ra & rc & -> & Ha & Hc).
+    apply matches_pair_intro; (eapply matches_weaken; [eassumption|]); wk; reflexivity.
   Qed.
 
   (** [n7159]: a doubling that commits nothing. *)
@@ -65,18 +65,20 @@ Section Steps.
       matches (sval z r2 (se * r2 + rel) so (fst st') v) (VPair r1 so_v) step_state.
   Proof.
     intros Hc Hw Hst Hrun Hlam Hd Hb st'.
-    unfold step_state in Hst. cbn [matches] in Hst. destruct Hst as [Hcore Hso].
-    unfold step_run in Hrun. cbn [matches] in Hrun. destruct Hrun as [Hra _].
+    unfold step_state in Hst. apply matches_pair in Hst as [Hcore Hso].
+    unfold step_run in Hrun. apply matches_pair in Hrun as [Hra _].
     destruct (body_d_ _ _ _ _ _ _ _ _ _ _ Hb) as [r1 [h' [E [Hh ->]]]].
     set (rho := stepd_val z r2 se s v lines k).
     assert (Hin : matches rho (VPair (VPair (VPair core ra) lam) d) stepd_raw).
-    { unfold stepd_raw. cbn [matches]. refine (conj (conj (conj _ _) Hlam) Hd).
+    { unfold stepd_raw. apply matches_pair_intro; [apply matches_pair_intro; [apply matches_pair_intro |] |].
       - eapply matches_weaken; [exact Hcore|]. wk. all: reflexivity.
-      - eapply matches_weaken; [exact Hra|]. wk. all: reflexivity. }
+      - eapply matches_weaken; [exact Hra|]. wk. all: reflexivity.
+      - exact Hlam.
+      - exact Hd. }
     pose proof (STEP_D__spec w rho _ _ Hin E) as HR.
     destruct (stepd_step z r2 v lines commit cp k s rels se Hc Hw) as [rel [Hrels HF]].
     exists rel, r1, h'. split; [exact Hrels|]. split; [exact Hh|]. split; [reflexivity|].
-    unfold step_state. cbn [matches]. split.
+    unfold step_state. apply matches_pair_intro.
     - eapply matches_weaken; [exact HR|]. unfold stepd_state. wk.
       all: etransitivity; [apply (Forall2_eqp_nth _ _ HF) | reflexivity].
     - eapply matches_weaken; [exact Hso|]. wk. all: reflexivity.

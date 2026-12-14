@@ -17,14 +17,9 @@ prefix: `bls-impl:`.
   `stepdg_step`, `stepdge_step` (closed, 6 s). Their valuations `stepX_val` list the inputs in the bodies'
   order; the window product is a hypothesis (`wfold … = D g_D`, D-A-16); the last step also gives f(−z) = fe −
   fo (`rconj_full` of `lfl`). `Main/StepOk.v` (box 3's second half) is started: `sval`, `step_run`,
-  `run_keep`, `step_d_ok` (the shared body `n7159`, `STEP_D_`, keeps the state under `sval`), closed, but the
-  file takes 147 s (2.2 GB): **first find why**. `rocq compile -time`: every tactic is fast; the time is the
-  kernel at `Qed`: `run_keep` 98 s, `step_d_ok` 49 s. Tried without effect (2026-12-14): making `wk`'s
-  `reflexivity` goals syntactic (`cbv [sval stepd_val run_any …]` first) and `Z.le_refl` in place of `lia` for
-  `b <= b`. Next suspects: the casts of `wk`'s `cbv [els balanced …]` and of `eapply matches_weaken` (the kernel
-  may unfold `KB`, `R2B`, `RAW`, `folded` — computed bounds — when it checks them; in `Functions/` the same
-  `cbv` runs on closed `aval`s only); test by `Print Assumptions`-free bisection: a lemma with `run_keep`'s
-  statement for one element, and `Opaque`/`Strategy` on the bounds, or `vm_cast_no_check`-free `change`. Then
+  `run_keep`, `step_d_ok` (the shared body `n7159`, `STEP_D_`, keeps the state under `sval`), closed; each
+  `Qed` under 0.01 s since D-A-17 (it was 147 s). **Next:** split and build `matches` of pairs only through
+  `matches_pair`, `matches_pair_inv`, `matches_pair_intro` (D-A-17), and
   add `step_dc_ok` (`n11830`, `body_dc`, `STEP_D_spec`, `stepdc_step`) and `step_a_ok` (`n11822`, `body_a`,
   `STEP_A_spec`, `stepa_step` with g_D = cp, windows []), as BN254's `StepOk.v`. The steps with own bodies
   (1, 8, 18, 63, 65, 67: windows) need the loop's text between the calls (`Main/Loop.v`,
@@ -109,7 +104,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Functions/Tighten.v` | (none: BN254's `Cert/Guards.v` did this in the checker) | the tactic `tighten`: a body's 2^384 checks give its input's tighter bounds (D-A-14) | proven |
 | `Pairing/Bridge.v` | `Pairing/Bridge.v` | each body's spec is one `Relations.step` at z | proven (no `gfac`/`wmul`: D-A-16) |
 | `Main/Steps.v`, `Main/Loop.v`, `Main/Bodies.v`, `tools/loop2rocq.py` | same names | 68 steps; kinds from `Base.Params.STEPS`; commits from `COMMIT` | proven |
-| `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | `StepOk.v` adapted (`step_d_ok` proven; slow, 147 s) |
+| `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | `StepOk.v` adapted (`step_d_ok` proven) |
 | `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | todo |
 | (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v`, `Functions/Words.v` | not needed: no Frobenius additions, no T6. `Words.v` only if `main` selects table entries by bits (check in A8) | – |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | todo |
@@ -279,8 +274,7 @@ This milestone edits `../common/`, which A owns for this purpose only.
 - [ ] `Pairing/Bridge.v` and `Main/StepOk.v` (copy): each step keeps `linv`, and with it the transcript.
   Progress: `Bridge.v` done: `stepd_step`, `stepdc_step`, `stepa_step`, `stepdg_step`, `stepdge_step` (closed,
   6 s), with `run_any`, `run_commit`, `line_words`, `at_z`, `wfold`, `stepX_val`. `Main/StepOk.v` started:
-  `sval`, `step_run`, `run_keep`, `step_d_ok` (closed, but 147 s: see Resume here). To do: `step_dc_ok`,
-  `step_a_ok`.
+  `sval`, `step_run`, `run_keep`, `step_d_ok` (closed; fast since D-A-17). To do: `step_dc_ok`, `step_a_ok`.
 - [ ] `Main/LoopInv.v` (copy): `loop_inv`, `shared_step_ok`.
 - [ ] Windows (copy `Main/Windows.v`, `WinStep.v`, `WinSteps.v`, `WinLoop.v`, simplified): the factor a − w of each
   window at its step; check whether τ and the tables are selected by bits (if so, copy `Functions/Words.v`).
@@ -455,6 +449,15 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   is `wfold`'s product (from `AZ_spec` and the products between the calls). `stepa_step` covers both the
   additions without windows (g_D = cp) and with them. Rejected: copying `gfac` (its N/D pairs and the odd count
   rule have no BLS counterpart).
+- D-A-17 (2026-12-14) **A `matches` of a pair is split and built only through lemmas stated over abstract shapes
+  (`Tighten.matches_pair`, `matches_pair_inv`, `matches_pair_intro`), never by `destruct`, `cbn [matches]` or
+  `split` on it.** `Main/StepOk.v` took 147 s, all of it the kernel at `Qed` (`run_keep` 98 s, `step_d_ok` 49 s;
+  every tactic was fast). Found by bisection in scratch files: each weakening alone checks in 0 s; neither the
+  `Section`, nor `destruct run; try contradiction`, nor `wk`'s `reflexivity`/`lia` steps matter; splitting the
+  hypothesis `matches rho (VPair ra rc) step_run` with `destruct` does. Its parts then have, for the kernel,
+  types with the `matches` fixpoint unfolded, and their later uses against the constant `matches` make the
+  kernel unfold and compare large terms. Through `matches_pair_inv`: 0.006 s. Tried before without effect:
+  syntactic `reflexivity` goals in `wk`, `Z.le_refl` for `b <= b`.
 
 ## Log
 
@@ -507,3 +510,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: A8 box 3, second half started: `Main/StepOk.v` (`run_keep`, `step_d_ok`, closed) compiles in 147 s,
   2.2 GB: the kernel at `Qed` (`run_keep` 98 s, `step_d_ok` 49 s); two fixes tried without effect (Resume
   here). `just bls::prove` 31 files. Session ended 18:12 (the user's window: 18:20).
+- 2026-12-14: `StepOk.v`'s slow `Qed` found and fixed (D-A-17): 147 s → under 0.1 s. The bisection took about 10
+  minutes in scratch files (each slow variant 100 s). `just bls::prove` 31 files.
