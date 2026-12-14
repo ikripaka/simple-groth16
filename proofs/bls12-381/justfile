@@ -60,6 +60,8 @@ main_loop := 'n25176'
 cores := 'A_HZ,D_HZ,E_HZ,A_HN,D_HN,E_HN,A_NZ,D_NZ,E_NZ,A_NN,D_NN,E_NN,F,FOLD1,FOLD2,FOLD3'
 # The functions whose block IR tools/ir2rocq.py writes (theories/Generated/IRFuncs.v).
 ir_functions := 'STEP_D_,STEP_D,STEP_A,STEP_DG,STEP_DGE,AZ,QCHUNK'
+# The loop's steps with bodies of their own (windows), whose bodies' IR tools/ir2rocq.py writes (theories/Generated/IRLoop.v).
+ir_loop := 'n11814,n15906,n19996,n21780,n23478,n25176'
 
 # The translators keep an unchanged file, so only what changed is rebuilt.
 # Write track A's generated files into theories/Generated (Main*.v, Witness*.v, Rel*.v, Samples*.v).
@@ -74,6 +76,7 @@ gen-impl: main
     {{ python }} tools/cores.py {{ out }}/cores.simpl
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/cores.simpl {{ gen }}/Cores.v --only {{ cores }} --outside BLS12381.Generated.Functions DIGIT4
     {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRFuncs.v {{ ir_functions }}
+    {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRLoop.v {{ ir_loop }} --loop
     {{ python }} tools/rel2rocq.py {{ fixture }} {{ gen }}/RelTest.v
     {{ python }} tools/fp_mul.py {{ out }}/fp_mul.simpl
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/fp_mul.simpl {{ gen }}/FpMul.v

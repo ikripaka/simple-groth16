@@ -121,6 +121,7 @@ bls12-381/theories/Functions/Words.v
 bls12-381/theories/Pairing/Bridge.v
 bls12-381/theories/Main/StepOk.v
 bls12-381/theories/Main/LoopInv.v
+bls12-381/theories/Generated/IRLoop.v
 bls12-381/theories/Main/Windows.v
 # ---- end of track A
 #

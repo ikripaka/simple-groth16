@@ -101,26 +101,25 @@ Proof. unfold eword. cbn [fst snd]. rewrite !Z.land_ones by lia. split; apply Z.
 
 (** ** One window: [AZ] on the selected entry and (z, z^2, z^4, .., z^10)
 
-    The window's environment: ((X, zs), base), X the input's word. [q] is the byte's path in X (5 steps). *)
-
-Definition wenv (X : Z) (zs base : value) : value := VPair (VPair (encode 8 X) zs) base.
+    The window runs on its environment env: X (the input's word) at the path px, zs = (z, z^2, z^4, .., z^10) at
+    pz.  At an addition env = ((X, zs), c_p): px = [false; false], pz = [false; true]; at a doubling with
+    windows env = (X, zs): px = [false], pz = [true].  [q] is the byte's path in X (5 steps). *)
 
 (** The digit: X from the byte at the path q down; its low 8 bits select the entry. *)
 Definition wdig (X : Z) (q : list bool) : Z := X / modulus 3 ^ low q.
 
-Definition wsel_t (q : list bool) (tbl : term) : term :=
-  Comp (Comp (at_path ([false; false] ++ q) Iden) DIGIT8) tbl.
+Definition wsel_t (px q : list bool) (tbl : term) : term := Comp (Comp (at_path (px ++ q) Iden) DIGIT8) tbl.
 
-Definition wcall (q : list bool) (tbl : term) : term := Comp (Pair (wsel_t q tbl) (Take (Drop Iden))) AZ.
+Definition wcall (px pz q : list bool) (tbl : term) : term := Comp (Pair (wsel_t px q tbl) (at_path pz Iden)) AZ.
 
-Lemma wsel w q tbl X zs base :
-  length q = 5%nat -> tab_ok6 8 tbl = true ->
-  eval w (wsel_t q tbl) (wenv X zs base) =
+Lemma wsel w px q tbl env X :
+  get_path px env = Some (encode 8 X) -> length q = 5%nat -> tab_ok6 8 tbl = true ->
+  eval w (wsel_t px q tbl) env =
     Some (ent_val (fst (tleaf6 8 tbl (wdig X q))) (snd (tleaf6 8 tbl (wdig X q)))).
 Proof.
-  intros Hq Ht.
-  assert (Hg : get_path ([false; false] ++ q) (wenv X zs base) = Some (encode 3 (wdig X q))).
-  { rewrite get_path_app. cbn [get_path wenv].
+  intros Hx Hq Ht.
+  assert (Hg : get_path (px ++ q) env = Some (encode 3 (wdig X q))).
+  { rewrite get_path_app, Hx.
     replace (encode 8 X) with (encode (length q + 3) X) by (rewrite Hq; reflexivity). apply get_path_word. }
   unfold wsel_t. cbn [eval]. rewrite eval_at_path, Hg. cbn [eval]. rewrite DIGIT8_eval. apply tab_eval6, Ht.
 Qed.
@@ -158,16 +157,17 @@ Proof.
   all: unfold azv; cbn [pden]; subst e; cbn [nth map app]; apply fe2_mod.
 Qed.
 
-(** One window: if [wcall] succeeds, its result is an element within [GB] whose value in F_q is [wval]. *)
-Theorem wcall_ok w q tbl X zs zv base r :
-  length q = 5%nat -> tab_ok6 8 tbl = true -> length zv = 6%nat ->
+(** One window: if [wcall] succeeds, its result is an element within [azb] whose value in F_q is [wval]. *)
+Theorem wcall_ok w px pz q tbl env X zs zv r :
+  get_path px env = Some (encode 8 X) -> get_path pz env = Some zs ->
+  length q = 5%nat -> tab_ok6 8 tbl = true ->
   matches (fun i => nth (i - 6) zv 0) zs (els [KB; KB; KB; KB; KB; KB] 6) ->
-  eval w (wcall q tbl) (wenv X zs base) = Some r ->
-  matches (fun _ => wval (ent (fst (tleaf6 8 tbl (wdig X q))) (snd (tleaf6 8 tbl (wdig X q)))) zv) r (els [GB] 0).
+  eval w (wcall px pz q tbl) env = Some r ->
+  matches (fun _ => wval (ent (fst (tleaf6 8 tbl (wdig X q))) (snd (tleaf6 8 tbl (wdig X q)))) zv) r (els [azb] 0).
 Proof.
-  intros Hq Ht Hz Hzs H.
+  intros Hx Hz Hq Ht Hzs H.
   set (c1 := fst (tleaf6 8 tbl (wdig X q))). set (c2 := snd (tleaf6 8 tbl (wdig X q))).
-  unfold wcall in H. cbn [eval] in H. rewrite (wsel w q tbl X zs base Hq Ht) in H.
+  unfold wcall in H. cbn [eval] in H. rewrite (wsel w px q tbl env X Hx Hq Ht), eval_at_path, Hz in H.
   fold c1 c2 in H. cbn [eval] in H.
   assert (Hin : matches (azv (ent c1 c2) zv) (VPair (ent_val c1 c2) zs) az_in).
   { unfold az_in. apply matches_pair_intro.
@@ -179,5 +179,6 @@ Proof.
   pose proof (AZ_spec w _ _ _ Hin H) as HR.
   eapply matches_weaken; [exact HR|].
   cbv [az_state els balanced bal_fuel combine seq map length firstn skipn Nat.div2 fst snd Nat.add weaken_ok].
-  repeat match goal with |- _ /\ _ => split end; try lia. cbn [pden]. unfold wval. reflexivity.
+  repeat match goal with |- _ /\ _ => split end; try lia.
+  cbn [pden]. unfold wval. reflexivity.
 Qed.

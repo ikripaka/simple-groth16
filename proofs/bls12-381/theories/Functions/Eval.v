@@ -29,7 +29,14 @@ Definition az_spec (v : nat -> Z) : list Z :=
   [v 0%nat + v 1%nat * v 7%nat + v 2%nat * v 8%nat + v 3%nat * v 9%nat + v 4%nat * v 10%nat
    + v 5%nat * v 11%nat - v 6%nat].
 
-Definition az_state : aval := els [GB] 0.
+(** The bound of a(z) − z: [AZ]'s own ([pairing.py: az_b]); it is below [GB], which the products of the
+    window factors read it with. *)
+Definition azb : Z * Z := Eval vm_compute in match az_out with AElem b0 b1 _ => (b0, b1) | _ => (0, 0) end.
+
+Lemma azb_GB : fst azb <= fst GB /\ snd azb <= snd GB.
+Proof. split; vm_compute; congruence. Qed.
+
+Definition az_state : aval := els [azb] 0.
 
 Section Spec.
   Add Ring Zp : Zp_ring (setoid eqp_equiv Zp_ext, morphism Zp_morph, constants [Zcst]).

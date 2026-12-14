@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """The block IR (theories/Cert/IR.v) of functions of a BLS12-381 program, as a Rocq module.
 
-    ir2rocq.py verification_key.json Module.v NAME,NAME,...
+    ir2rocq.py verification_key.json Module.v NAME,NAME,... [--loop]
 
 It generates the program as `groth16_snarkjs.py program <key> --values 1` does, recording the parameters of every
 sum of products (fp.Fp._dot: its terms, the cut of each, the products left out, the column offsets, the values
 added, the fold) and of every sum without products (fp.Fp._lin's word path) by the text it writes.  Then it reads
 each named function's text: a part whose text is a recorded block becomes BDot / BLin, pairs, comps, projections
 and the unit become the structural blocks, a constant element becomes BKonst, and anything else BAny (the term
-itself).  The module defines ir_<NAME> : blk for each function.
+itself).  The module defines ir_<NAME> : blk for each function.  With --loop the names are steps of the loop
+(theories/Generated/MainLoop.v, `comp (pair prev leaf) body`): the module defines ir_<NAME> for the body alone
+(Main/Steps.v's body_of), and imports that module too.
 
 The IR is not trusted: theories/ proves `compile ir_<NAME> = <NAME>` by conversion, so a wrong IR only makes that
 check fail (D-A-11).  An unchanged module is not rewritten.
@@ -227,7 +229,7 @@ class Emitter:
         return f'(BAny {rocq(e)})'
 
 
-def main(key: str, out: str, names: list[str]) -> None:
+def main(key: str, out: str, names: list[str], loop: bool = False) -> None:
     vk = SJ.groth16_key(SJ.load(key))
     text, g, _ = V.Groth16.compile(vk, 1)
     defs = {name: expr for name, expr, _ in g.fp.be.em.defs}
@@ -237,13 +239,18 @@ def main(key: str, out: str, names: list[str]) -> None:
         '',
         'From Stdlib Require Import ZArith List.',
         'From Common Require Import Simplicity.Jets Simplicity.Term.',
-        'From BLS12381 Require Import Arith.Dot Cert.IR Generated.Functions.',
+        'From BLS12381 Require Import Arith.Dot Cert.IR Generated.Functions'
+        + (' Generated.MainLoop.' if loop else '.'),
         'Import ListNotations.',
         'Open Scope Z_scope.',
         '',
     ]
     for name in names:
-        lines.append(f'Definition ir_{name} : blk := {em.emit(em.tree(name))}.')
+        tree = em.tree(name)
+        if loop:
+            assert tree[0] == 'comp', f'{name} is not a step of the loop'
+            tree = tree[2]
+        lines.append(f'Definition ir_{name} : blk := {em.emit(tree)}.')
         lines.append('')
     t = '\n'.join(lines)
     if os.path.exists(out) and open(out).read() == t:
@@ -254,6 +261,7 @@ def main(key: str, out: str, names: list[str]) -> None:
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4:
+    args = [a for a in sys.argv[1:] if a != '--loop']
+    if len(args) != 3:
         sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2], sys.argv[3].split(','))
+    main(args[0], args[1], args[2].split(','), loop='--loop' in sys.argv[1:])
