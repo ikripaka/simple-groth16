@@ -32,6 +32,9 @@ prefix: `bls-impl:`.
   `WinStep.v` 56 s. `Main/WinVal.v`: `wval_reven` (a window's value is reven a − z at z, for `ent_a` the
   entry's values and `zvals z` = z, z^2, z^4, .., z^10), `wfold_mul`, `wfold_gd` (`Bridge.wfold` from D·c is
   D·c·Π ws: the hypothesis of `stepa_step`, c = c_p, and `stepdg_step`, c = D), `wprod_map`, closed.
+  `Main/WinSteps.v`: `body1`, `body8`, `body18`, `body63`, `body65`, `body67` (a run of an own body is its
+  WIN, its δ constants, its step function's call, `sha_leaf` and the run kept; generated from the text, each
+  `bodyN_shape` by `reflexivity`), closed.
   **Next:** (2) each own body's decomposition (as
   `Bodies.body_a`, by `split_runs`) and its `step_ok` (as `StepOk.step_a_ok` with g_D from (1), and
   `stepa_step` / `stepdg_step` / `stepdge_step` with `wfold`'s hypothesis: Π wval ≡ Π (reven a − z) at the
@@ -300,7 +303,8 @@ This milestone edits `../common/`, which A owns for this purpose only.
   `wcall_ok` (one window, closed); `Main/WinProd.v` (the 6 PRODs through `acheck`, closed); `tools/ir2rocq.py
   --loop`, `Generated/IRLoop.v`; `Main/WinStep.v` (`win1_ok` … `win67_ok`: each own body's g_D, closed). To
   do: the own bodies' decompositions and `step_ok` (with `vwin` from `values_of`, box 6), step 67. The
-  values' algebra: `Main/WinVal.v` (`wval_reven`, `wfold_gd`, closed).
+  values' algebra: `Main/WinVal.v` (`wval_reven`, `wfold_gd`, closed); the bodies' decompositions:
+  `Main/WinSteps.v` (`body1` … `body67`, closed).
 - [ ] `Main/Values.v` (copy): `LINES` (δ's fixed lines; the constants are checked against the key in J2),
   `values_of`, `main_loop_ok`.
 
@@ -564,3 +568,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: A8 box 5: `win8_ok`, `win18_ok`, `win63_ok`, `win65_ok`, `win67_ok` (generated from the text by a
   Python parse, at the first try); `WinStep.v` 56 s. `just bls::prove` 37 files.
 - 2026-12-14: A8 box 5: `Main/WinVal.v` (`wval_reven`, `wfold_gd`, 0.1 s). Trap: no `fold_left_map` in Stdlib 9.0.
+- 2026-12-14: A8 box 5: `Main/WinSteps.v` (the 6 own bodies' decompositions, generated, at the first try, 0.1 s).
+  `just bls::prove` 39 files.

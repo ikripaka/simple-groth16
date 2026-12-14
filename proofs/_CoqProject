@@ -126,6 +126,7 @@ bls12-381/theories/Main/Windows.v
 bls12-381/theories/Main/WinProd.v
 bls12-381/theories/Main/WinStep.v
 bls12-381/theories/Main/WinVal.v
+bls12-381/theories/Main/WinSteps.v
 # ---- end of track A
 #
 #
