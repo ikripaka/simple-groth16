@@ -123,6 +123,7 @@ bls12-381/theories/Main/StepOk.v
 bls12-381/theories/Main/LoopInv.v
 bls12-381/theories/Generated/IRLoop.v
 bls12-381/theories/Main/Windows.v
+bls12-381/theories/Main/WinProd.v
 # ---- end of track A
 #
 #
