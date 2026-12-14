@@ -228,3 +228,48 @@ Section Fold.
       unfold fold2, fadd, sadd, FA, FB. reflexivity.
   Qed.
 End Fold.
+
+(** ** The 2^384 check (A5's checks)
+
+    [PairingCheck.topz]: an element's second word X1 is below 2^128, so the element is below 2^384.  The text is
+    [is_zero_64] on the two top quarters of X1, joined by [and_1], then [verify].  [P] selects X1 from the input
+    (a path of [Take]/[Drop]). The lemmas are the pilot's ([Examples/FpMulCorrect.v]), for any path. *)
+
+Lemma is_zero_64_any y : jet_sem IsZero64 (encode 6 y) = Some (bit (y mod 2 ^ 64 =? 0)).
+Proof. cbn [jet_sem]. unfold word_op1. rewrite decode_encode. reflexivity. Qed.
+
+Lemma topz_bits x : 0 <= x < 2 ^ 256 ->
+  ((x / modulus 7 / modulus 6) mod 2 ^ 64 =? 0) && ((x / modulus 7) mod 2 ^ 64 =? 0) = (x <? 2 ^ 128).
+Proof.
+  intros Hx. change (modulus 7) with (2 ^ 128). change (modulus 6) with (2 ^ 64).
+  pose proof (Z.div_mod x (2 ^ 128) ltac:(lia)). pose proof (Z.mod_pos_bound x (2 ^ 128) ltac:(lia)).
+  assert (Hy : 0 <= x / 2 ^ 128 < 2 ^ 128) by (split; [apply Z.div_pos | apply Z.div_lt_upper_bound]; lia).
+  set (y := x / 2 ^ 128) in *.
+  assert (Hy2 : 0 <= y / 2 ^ 64 < 2 ^ 64) by (split; [apply Z.div_pos | apply Z.div_lt_upper_bound]; lia).
+  rewrite (Z.mod_small (y / 2 ^ 64)) by lia.
+  pose proof (Z.div_mod y (2 ^ 64) ltac:(lia)). pose proof (Z.mod_pos_bound y (2 ^ 64) ltac:(lia)).
+  destruct (y / 2 ^ 64 =? 0) eqn:E1, (y mod 2 ^ 64 =? 0) eqn:E2, (x <? 2 ^ 128) eqn:E3; cbn [andb]; try reflexivity;
+    rewrite ?Z.eqb_eq, ?Z.eqb_neq, ?Z.ltb_lt, ?Z.ltb_ge in *; lia.
+Qed.
+
+Definition topz_t (P : term -> term) : term :=
+  Comp (Comp (Pair (Comp (P (Take (Take Iden))) (Jet IsZero64)) (Comp (P (Take (Drop Iden))) (Jet IsZero64)))
+             (Jet And1)) (Jet Verify).
+
+Lemma topz_eval w P v X1 :
+  0 <= X1 < 2 ^ 256 -> (forall t, eval w (P t) v = eval w t (encode 8 X1)) ->
+  eval w (topz_t P) v = if X1 <? 2 ^ 128 then Some VUnit else None.
+Proof.
+  intros HX HP. unfold topz_t. cbn [eval]. rewrite !HP.
+  rewrite (encode_S 7 X1), (encode_S 6 (X1 / modulus 7)). cbn [eval].
+  rewrite !is_zero_64_any, and_1_bits, verify_bit, topz_bits by assumption. reflexivity.
+Qed.
+
+(** A successful check: the word is below 2^128. *)
+Lemma topz_ok w P v X1 u :
+  0 <= X1 < 2 ^ 256 -> (forall t, eval w (P t) v = eval w t (encode 8 X1)) ->
+  eval w (topz_t P) v = Some u -> X1 < 2 ^ 128.
+Proof.
+  intros HX HP H. rewrite (topz_eval w P v X1 HX HP) in H.
+  destruct (X1 <? 2 ^ 128) eqn:E; [apply Z.ltb_lt; exact E | discriminate].
+Qed.

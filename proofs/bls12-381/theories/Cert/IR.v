@@ -622,3 +622,45 @@ Proof.
   - eapply lcheck_sound; eassumption.
   - injection Hc as <-. exact I.
 Qed.
+
+(** ** From the checker's result to a spec *)
+
+Corollary cert_sound rho w ir F A R v r :
+  compile ir = F -> acheck ir A = Some R -> matches rho v A -> eval w F v = Some r -> matches rho r R.
+Proof. intros <- Hc Hm He. exact (acheck_sound rho w ir A R v r Hc Hm He). Qed.
+
+(** [weaken_ok rho rho' A B]: B has A's shape, each bound at least A's, and each element's value in F_q, under
+    rho, is B's under rho'. *)
+Fixpoint weaken_ok (rho rho' : nat -> Z) (A B : aval) : Prop :=
+  match A, B with
+  | AElem b0 b1 f, AElem c0 c1 g => b0 <= c0 /\ b1 <= c1 /\ pden rho f mod q = pden rho' g mod q
+  | APair a1 a2, APair b1 b2 => weaken_ok rho rho' a1 b1 /\ weaken_ok rho rho' a2 b2
+  | AUnit, AUnit => True
+  | _, AAny => True
+  | _, _ => False
+  end.
+
+Lemma matches_weaken rho rho' : forall A B r,
+  matches rho r A -> weaken_ok rho rho' A B -> matches rho' r B.
+Proof.
+  induction A as [b0 b1 f | a1 IH1 a2 IH2 | |]; intros B r Hm Hw; destruct B as [c0 c1 g | e1 e2 | |];
+    cbn [weaken_ok] in Hw; try contradiction; try exact I.
+  - destruct Hw as (H0 & H1 & Hf). destruct Hm as (X0 & X1 & -> & HX0 & HX1 & W0 & W1 & HXf).
+    exists X0, X1. repeat split; try lia. all: rewrite HXf; exact Hf.
+  - destruct r; cbn [matches] in Hm |- *; try contradiction. destruct Hm, Hw.
+    split; [eapply IH1 | eapply IH2]; eassumption.
+  - exact Hm.
+Qed.
+
+(** A balanced tree of elements of the given bounds, the variables v0, v0 + 1, ... *)
+Definition els (bs : list (Z * Z)) (v0 : nat) : aval :=
+  balanced APair AUnit (map (fun ib => AElem (fst (snd ib)) (snd (snd ib)) (PVar (v0 + fst ib))) (combine (seq 0 (length bs)) bs)).
+
+(** A body that begins with checks, [BComp (BPair a X) Y]: if it succeeds, so did [a] (A8: the 2^384 checks). *)
+Lemma eval_first w a X Y v r :
+  eval w (compile (BComp (BPair a X) Y)) v = Some r -> exists u, eval w (compile a) v = Some u.
+Proof. cbn [compile eval]. destruct (eval w (compile a) v); [eauto | discriminate]. Qed.
+
+Lemma eval_pair_some w s u v r :
+  eval w (Pair s u) v = Some r -> (exists c, eval w s v = Some c) /\ (exists c, eval w u v = Some c).
+Proof. cbn [eval]. destruct (eval w s v), (eval w u v); try discriminate. eauto. Qed.
