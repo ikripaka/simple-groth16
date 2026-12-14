@@ -2,16 +2,17 @@
 
     New.  [tower_Z]: F_p as Z in [0, p), F_p2 as Base.Params' pairs (c0 + c1 u, u^2 = -1), F_p6 = F_p2[v]/(v^3 - xi)
     and F_p12 = F_p6[w]/(w^2 - v) as triples and pairs, the tower of [ref.py] and of [Math/Fields.v].  Inverses:
-    F_p by the extended Euclidean algorithm (with fuel; [zinv] is checked by its use: a wrong inverse would make
-    the run disagree with [ref.py]), then the usual norm formulas up the tower.  Equality is equality of the
-    reduced representatives.
+    F_p by the extended Euclidean algorithm, then the usual norm formulas up the tower.  Equality is equality of
+    the reduced representatives.
 
-    Nothing here is proven: it is the program that runs the spec's text ([Spec.BLS12381], [Spec.Groth16]) on the
-    fixture.  The theorems use [Spec/Instance.v]'s MathComp fields. *)
+    [Spec/ZMorph.v] proves that this is the tower of [Spec/Instance.v], so what is computed here holds on F_p12.
+    To keep that proof short, the two steps that would need an argument of their own check their result and fall
+    back to a slow, plainly correct one: [zred] (Barrett's quotient) to Z.modulo, [zinv] (Euclid) to a^(p-2). *)
 
 From Stdlib Require Import ZArith List.
 From BLS12381 Require Import Base.Params Spec.BLS12381.
 Import ListNotations.
+Open Scope bool_scope.
 Open Scope Z_scope.
 
 (** ** F_p *)
@@ -22,8 +23,9 @@ Open Scope Z_scope.
 Definition MU : Z := Eval vm_compute in 2 ^ 768 / p.
 Definition zsubp (r : Z) : Z := if r <? p then r else r - p.
 Definition bred (x : Z) : Z := zsubp (zsubp (zsubp (x - Z.shiftr (Z.shiftr x 379 * MU) 389 * p))).
-Definition zred (a : Z) : Z :=
+Definition zred1 (a : Z) : Z :=
   if a <? 0 then (let r := bred (- a) in if r =? 0 then 0 else p - r) else bred a.
+Definition zred (a : Z) : Z := let r := zred1 a in if (0 <=? r) && (r <? p) then r else a mod p.
 
 Lemma zred_test :
   forallb (fun x => zred x =? x mod p)
@@ -39,7 +41,21 @@ Fixpoint egcd (fuel : nat) (r0 r1 s0 s1 : Z) : Z * Z :=
              let q := r0 / r1 in egcd n r1 (r0 - q * r1) s1 (s0 - q * s1)
   end.
 
-Definition zinv (a : Z) : Z := zred (snd (egcd 800 (zred a) p 1 0)).
+Fixpoint zpow (a : Z) (k : positive) : Z :=
+  match k with
+  | xH => zred a
+  | xO k' => let y := zpow a k' in zred (y * y)
+  | xI k' => let y := zpow a k' in zred (a * zred (y * y))
+  end.
+Definition PM2 : positive := Eval vm_compute in Z.to_pos (p - 2).
+
+Definition zinv (a : Z) : Z :=
+  let n := zred (snd (egcd 800 (zred a) p 1 0)) in if zred (n * a) =? 1 then n else zpow a PM2.
+
+(** Euclid's result is the one used (the fallback is for 0). *)
+Lemma zinv_test :
+  forallb (fun a => zred (snd (egcd 800 (zred a) p 1 0) * a) =? 1) [1; 2; p - 1; 12345; fst PSI_Y; snd PSI_X] = true.
+Proof. vm_compute. reflexivity. Qed.
 
 (** On reduced values: one comparison instead of a division (Z.modulo divides bit by bit, as slow as a product). *)
 Definition zadd (a b : Z) : Z := let s := a + b in if s <? p then s else s - p.

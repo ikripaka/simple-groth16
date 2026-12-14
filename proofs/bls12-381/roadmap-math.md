@@ -84,7 +84,7 @@ against A's constant by computation.
 | (none) | `Math/Fp2.v` | not needed in B: it relates A's blocks to MathComp. If J1 needs it, the coordinator copies it into `Join/` | – |
 | `Algebra/Torus.v`, `Algebra/Residue.v` | none (BN254's M6b is open) | new: conj = π⁶ in the tower, T2, c(a) = (a + w)/(a − w), the residue theorem (D-B-10) | proven |
 | `Algebra/Steps.v`, `Algebra/RootCount.v`, `Algebra/MillerSpec.v`, `Algebra/Core.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` wait for S1 (D-B-11) | proven (generic part) |
-| `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/Equation.v`, `Algebra/PairNeg.v`, `Spec/ZInst.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | adapted (spec written; the fixture run is in the Log) |
+| `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/Equation.v`, `Algebra/PairNeg.v`, `Spec/ZInst.v`, `Spec/Morph.v`, `Spec/ZMorph.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | adapted (spec written; the fixture run is in the Log) |
 | other `Algebra/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
@@ -239,7 +239,8 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
   Done (D-B-12, D-B-14): `verify` and its MathComp reading `verify_equation`; `Spec/RunFixture.v` (`just
   bls::run-spec`, 40 min, out of `prove`) runs it on the fixture: the proof with its public input passes
   (`run_pass`), with the other transaction's input it fails (`run_fail`), as `ref.groth16_verify`. The run is on
-  `tower_Z`, which is not proven to be F_p12.
+  `tower_Z`, which `Spec/ZMorph.v` proves to be F_p12 (`verify_Z`, D-B-16), so it is about the MathComp spec
+  (`fixture_passes`, `fixture_fails`, `fixture_equation`).
 - [ ] `tools/keys2rocq.py` and `Keys/Constants.v`: a checker, proven sound, for the key's constants that `main`
   uses: δ's fixed lines (`pairing.fixed_lines`), the (α, β) value, the window constants (T2 form of e(IC_i, γ)
   products), and the τ table. Here they are checked against the key. J2 checks that `main`'s constants are these.
@@ -378,6 +379,15 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   the prover's side. X ≠ 0 is needed (0 is fixed by conj too) and comes from `sline_neq0` (y ≠ 0: `no_2tors1`,
   #E(F_p) odd). The constants enter as one equation after h, the interface between B8 and B9's keys. By: me.
 
+- D-B-16 (2026-12-14) **The Z tower is proven to be F_p12, before the keys' checker.** B9's second box computes about
+  8000 table entries in F_p12; that is a proof only if the computing tower is F_p12 (D-B-12 left it as a test).
+  `Spec/Morph.v`: any morphism of the operations records carries every function of the spec, up to `verify`
+  (`verify_mor`; plain Rocq, no algebra). `Spec/ZMorph.v`: `phi`, `psi2`, `psi6`, `psi12` are such morphisms on
+  reduced representatives (`tower_Z_mor`), so `verify tower_Z = verify tower_mc` (`verify_Z`, closed). Two steps of
+  `ZInst.v` now check their result and fall back to a slow one (`zred` to `Z.modulo`, `zinv` to a^(p−2)), so that
+  neither Barrett's bound nor Euclid's algorithm has to be proven. The norms of the inverses are nonzero by
+  `xi2_not_cube`, `v6_not_square` and `neg1_not_square`. By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -441,4 +451,9 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `Curves.untwist` (`^+ 2`) do not unify by conversion in reasonable time: rewrite with `untwist_mc` (`miller_mloop`).
 - 2026-12-14: `just bls::run-spec` finished: `run_pass` 1197 s, `run_fail` 1196 s, both as `EXPECT`. B9's first box
   ticked.
+- 2026-12-14: `Spec/Morph.v` (under 1 s) and `Spec/ZMorph.v` (25 s) done (D-B-16). Traps: (12) `try apply r_1` on a
+  goal with the Miller loop made unification run it: no speculative `apply` there. (13) looking for `f2add _ _` in a
+  goal full of `f2mulk` unfolded both: make the operations `Opaque` once their lemmas are proven. (14) coefficient
+  and size arguments on F_p2[X], F_p6[X] take a minute each: prove them over any `nzRingType` (`poly3_inj`,
+  `size3`). (15) `rmorphD` rewrites a − b into f a + f (−b), so give `rmorphN`, not `rmorphB`, with it.
 
