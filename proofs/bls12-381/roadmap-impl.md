@@ -18,10 +18,13 @@ prefix: `bls-impl:`.
   order; the window product is a hypothesis (`wfold … = D g_D`, D-A-16); the last step also gives f(−z) = fe −
   fo (`rconj_full` of `lfl`). `Main/StepOk.v` (box 3's second half) is started: `sval`, `step_run`,
   `run_keep`, `step_d_ok` (the shared body `n7159`, `STEP_D_`, keeps the state under `sval`), closed, but the
-  file takes 147 s (2.2 GB) for this one lemma: **first find why** (`rocq compile -time` on it; suspects: the
-  `reflexivity` steps after `wk`, which compare `mod q` with `mod p` and `nth` of `sval` with the bridge's lists
-  that mention `fst st'`, so the unifier may unfold `step`; or `cbn [matches]` on `step_state`). Fix it (e.g.
-  `change`/`Forall2_eqp_nth` stated with `q`, `clearbody st'`, or `set` the step's state before `wk`), then
+  file takes 147 s (2.2 GB): **first find why**. `rocq compile -time`: every tactic is fast; the time is the
+  kernel at `Qed`: `run_keep` 98 s, `step_d_ok` 49 s. Tried without effect (2026-12-14): making `wk`'s
+  `reflexivity` goals syntactic (`cbv [sval stepd_val run_any …]` first) and `Z.le_refl` in place of `lia` for
+  `b <= b`. Next suspects: the casts of `wk`'s `cbv [els balanced …]` and of `eapply matches_weaken` (the kernel
+  may unfold `KB`, `R2B`, `RAW`, `folded` — computed bounds — when it checks them; in `Functions/` the same
+  `cbv` runs on closed `aval`s only); test by `Print Assumptions`-free bisection: a lemma with `run_keep`'s
+  statement for one element, and `Opaque`/`Strategy` on the bounds, or `vm_cast_no_check`-free `change`. Then
   add `step_dc_ok` (`n11830`, `body_dc`, `STEP_D_spec`, `stepdc_step`) and `step_a_ok` (`n11822`, `body_a`,
   `STEP_A_spec`, `stepa_step` with g_D = cp, windows []), as BN254's `StepOk.v`. The steps with own bodies
   (1, 8, 18, 63, 65, 67: windows) need the loop's text between the calls (`Main/Loop.v`,
@@ -502,5 +505,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   Trap: rewrite the step's hypotheses (`nth i (vf v) [] = [..]`) only after unfolding the valuation too, or
   the spec's side keeps `nth i (vf v) []` and `ring` fails. The user extended the session to 18:20.
 - 2026-12-14: A8 box 3, second half started: `Main/StepOk.v` (`run_keep`, `step_d_ok`, closed) compiles in 147 s,
-  2.2 GB: too slow for one lemma, cause not yet found (Resume here). `just bls::prove` 31 files. Session ended
-  about 18:15 (the user's window: 18:20).
+  2.2 GB: the kernel at `Qed` (`run_keep` 98 s, `step_d_ok` 49 s); two fixes tried without effect (Resume
+  here). `just bls::prove` 31 files. Session ended 18:12 (the user's window: 18:20).
