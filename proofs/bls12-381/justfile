@@ -107,3 +107,8 @@ check-keys: prove
     {{ python }} tools/keys2rocq.py {{ fixture }} theories/Generated/KeysFixture.v --constants theories/Generated/KeysConst.v
     cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Generated/KeysConst.v
     cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Keys/RunKeys.v
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Keys/FixtureKeys.v
+
+# Test the bilinearity hypothesis (Spec/Bilinear.v) on two sums of the key's points: Keys/BilinearTest.v, not in prove.
+test-bilinear: prove
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Keys/BilinearTest.v

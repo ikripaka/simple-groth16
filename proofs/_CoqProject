@@ -165,5 +165,7 @@ bls12-381/theories/Keys/Lines.v
 bls12-381/theories/Keys/Windows.v
 bls12-381/theories/Keys/Constants.v
 bls12-381/theories/Keys/Hex.v
+bls12-381/theories/Spec/Bilinear.v
+bls12-381/theories/Keys/Bilinear.v
 bls12-381/theories/Generated/KeysFixture.v
 # ---- end of track B

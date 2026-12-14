@@ -38,9 +38,9 @@ prefix: `bls-math:`.
   **Next:** everything left in B8 and B9 reads S1. With S1: `Param.v`, instantiate `root_count`, then map
   `Relations`' list at the flat ring to `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`;
   committed values substituted → `drun`; the last relation → conj(X) = X); the constants' hypothesis is
-  `keys_sound`, δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
+  `Keys/Bilinear.v`'s `keys_sound_bilinear` (from the general `bilinear_l`, D-B-18), δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
   (`vs_size`, `Windows.vs_neq0`) and w + a_τ is `end_of x (top_of c)`. `Sound.v` is then a composition, and
-  `CheckMath.v` its `Print Assumptions`. Open: R-B-01 (the form of bilinearity).
+  `CheckMath.v` its `Print Assumptions`. `Sound.v`'s theorem takes `bilinear_l` as a hypothesis (R-B-01, answered).
   Run `cd proofs && just bls::prove` first.
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
@@ -51,7 +51,8 @@ prefix: `bls-math:`.
 
 To the coordinator or track A. Each one gets an ID (R-B-nn), a date and its status (open, answered, dropped).
 
-- R-B-01 (2026-12-14, open; coordinator and user) **The form of labelled axiom 3.** `Keys/Constants.v` needs
+- R-B-01 (2026-12-14, answered by the user the same day: the general statement on G1 × G2, as a hypothesis,
+  D-B-18; for the coordinator: axiom 3 in `roadmap.md` is then a hypothesis of the end theorem, not an `Axiom`) **The form of labelled axiom 3.** `Keys/Constants.v` needs
   bilinearity only as `bilin_at vk ic0 ic1 x`: e(IC_0 + [x] IC_1, γ) = e(IC_0, γ) · e(IC_1, γ)^x, for the key's
   points and the public input. It is a hypothesis of `keys_sound`, no axiom is declared. Proposal: keep it as an
   explicit hypothesis of the end theorem (weaker than an axiom for all P, Q). Proving it needs the pairing's
@@ -256,7 +257,8 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
   uses: δ's fixed lines (`pairing.fixed_lines`), the (α, β) value, the window constants (T2 form of e(IC_i, γ)
   products), and the τ table. Here they are checked against the key. J2 checks that `main`'s constants are these.
   Done (D-B-17): `keys_ok`, sound by `keys_sound` (the constants' equation
-  for every x < 2^255, given `bilin_at`, R-B-01) and `delta_sound`; `Keys/RunKeys.v` runs it on the fixture's key: accepted.
+  for every x < 2^255, given `bilin_at`, which `Keys/Bilinear.v` derives from
+  `bilinear_l`: `keys_sound_bilinear`, D-B-18) and `delta_sound`; `Keys/RunKeys.v` runs it on the fixture's key: accepted.
 - [ ] `CheckMath.v`: `Print Assumptions` of `root_count`, `relations_sound` and the key checker lists exactly the
   labelled axioms. **Track B done:** tell the coordinator in **Resume here**.
 
@@ -410,6 +412,15 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   finish; now 48 s, 5 GB. Not chosen: recomputing the tables in Rocq (about 12 min, and it would not show main's
   values). (d) One public input, as the fixture; more inputs need `Windows.v` with one G per input. By: me.
 
+- D-B-18 (2026-12-14) **Bilinearity: the general statement on G1 × G2, as a hypothesis.** Asked whether to switch to
+  the general G1 × G2 statement, as a hypothesis of the final theorem; the user: "yes, switch to the general
+  statement". `Spec/Bilinear.v`: `bilinear_l`, e(P1 + P2, Q) = e(P1, Q)·e(P2, Q) for all P1, P2 in G1 and Q in G2
+  (the spec's own tests); it names no key, table or input. `bilinear_mul` gives e(P0 + [x]P, Q) = e(P0, Q)·e(P, Q)^x.
+  Restricted to G1, where it is the textbook theorem. Not an `Axiom`: a wrong axiom would make the development
+  inconsistent, a wrong hypothesis only makes the theorem that has it empty. Consequence: the key's IC points must
+  be in G1 and γ in G2 (`chk_points`, 7 min). `Keys/Constants.v` keeps `bilin_at` as its interface, so that
+  RunKeys.v (37 min) stays valid; `Keys/Bilinear.v` derives it. By: me (user agreed).
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -489,4 +500,9 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: `Keys/RunKeys.v` finished, exit 0, 37 min 31 s: `run_quick` 677 s (all 8064 entries), `run_b1` 713 s,
   `run_top` 857 s. `fixture_constants` (for every x < 2^255, given `bilin_at`) and `fixture_delta` are closed.
   B9's second box is done.
+- 2026-12-14: `Spec/Bilinear.v`, `Keys/Bilinear.v` done (D-B-18), each under 5 s; `Keys/FixtureKeys.v`: `run_points`
+  419 s, `fixture_constants_all` (every x < 2^255, from `bilinear_l` only) closed. The statement itself: 12 cases
+  hold with `ref.py` (random points, P1 = P2, P1 = −P2). `Keys/BilinearTest.v` (`just bls::test-bilinear`) computes an
+  addition and a doubling with the spec's pairing; started, not finished when this was written. Trap: (19) state
+  facts about `[r] P` over any two towers: on the concrete ones unification runs it.
 
