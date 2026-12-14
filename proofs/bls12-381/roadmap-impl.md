@@ -11,24 +11,17 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at:** A8 boxes 1 and 2 done (2026-12-14): every function of the loop has a closed spec:
-  `STEP_D__spec`, `STEP_D_spec` (`Functions/StepD.v`), `STEP_A_spec` (`StepA.v`), `STEP_DG_spec`, `STEP_DGE_spec`
-  (`StepDG.v`), `AZ_spec` (`Eval.v`), `QCHUNK_spec` (`QChunk.v`). Each: on an input matching `stepX_raw` (the
-  witness elements only 256-bit words; `AZ` has no checks, its input `az_in` needs a's second words below 2^128,
-  the caller's to show: table constants by computation), a successful run returns values within the bounds,
-  in F_q `stepX_spec`. **Next: A8 box 3**, `Pairing/Bridge.v` and `Main/StepOk.v` (copy BN254's): each
-  `stepX_spec`, at the valuation the loop gives (the state, the run values at z, λ, f, the lines of `LINES`
-  and the window factors), is one `Relations.step` over `num_ring z` (BN254: `stepd_step`, `stepdc_step`,
-  `stepa_step`, with `run_any`, `run_commit`, `at_z`, `line_words`, `gfac`). Read BN254's `Bridge.v` (191
-  lines) and `Pairing/Relations.v`'s `step` first. Already checked by hand (2026-12-14): B's line in `step` is
-  `line (vP v) (−λ) m`, m = λx − y, whose even part at z is m − λ xP z^2 = `eb` = λ (nxpz2 + x) − y with
-  nxpz2 = −xP z^2; δ's line with d = (c3.0, c3.1, c4.0, c4.1) (`Prover.data`: c3 then c4, each (c0, c1)) is
-  `ec` = d0 xcz2 + d1 xcz2ζ + d3 ζ + d2 = φ(c4) + φ(c3) xC z^2, φ(a) = a0 + a1 (z^6 − 1); the window factors
-  of `step` (`fold_left … (reven a − X)`) are `STEP_DG`'s g_D = Π (a(z) − z) (`AZ_spec`; their product is
-  computed outside the body, in the loop's text: A8 box 5); `STEP_A`'s g_D is cp = a_c(z) + z. The relations
-  list of `step` (rel, D − f) are summed into se and so by Horner's rule in r2: that is A10's `Horner.v`, so
-  box 3 states the step's values (x', y', D or f) and its relations, and the specs' se', so' as
-  se r2 + rel, so r2 + (D − f). Check: `cd proofs && just bls::prove` (`bls12-381: built 29 files`).
+- **Stopped at:** A8 boxes 1 and 2 done, box 3 half (2026-12-14). Every function of the loop has a closed spec
+  (`Functions/StepD.v`, `StepA.v`, `StepDG.v`, `Eval.v`, `QChunk.v`), and `Pairing/Bridge.v` proves each step
+  body's spec is one `Relations.step` over `num_ring z`: `stepd_step`, `stepdc_step`, `stepa_step`,
+  `stepdg_step`, `stepdge_step` (closed, 6 s). Their valuations `stepX_val` list the inputs in the bodies'
+  order; the window product is a hypothesis (`wfold … = D g_D`, D-A-16); the last step also gives f(−z) = fe −
+  fo (`rconj_full` of `lfl`). **Next: box 3's second half, `Main/StepOk.v`** (copy BN254's, 234 lines: `sval`,
+  `restv`, `Forall2_eqp_nth`, `fe_eqp`, then each step keeps `linv`): it ties the step specs' `matches` (values
+  in F_q of the words, `fe2`) to the bridge's `eqp` lists, for the loop's actual words. Read BN254's
+  `Main/StepOk.v` and `Main/LoopInv.v` first; BN254's `n1501_neg` (a negation cut out of the loop's text) has
+  no counterpart until the loop's text between the calls is read (`Main/Loop.v`, `Generated/MainSteps.v`).
+  Then box 4 (`LoopInv.v`). Check: `cd proofs && just bls::prove` (`bls12-381: built 30 files`).
 - **Published for track B:** Pairing/Relations.v at c47f2f3
 - **Waiting on:** nothing. Track A needs nothing from track B.
 
@@ -106,7 +99,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Functions/Eval.v`, `Functions/QChunk.v` | same names | `az_body` (a(z)) and `qchunk_body` | proven (written anew on `StepA.v`'s pattern, not copied: the bodies differ) |
 | `Functions/StepD.v`, `Functions/StepA.v` | same names | the doubling and addition bodies (commit / takes g / last variants) | proven (`STEP_DG`, `STEP_DGE` in `StepDG.v`, D-A-15) |
 | `Functions/Tighten.v` | (none: BN254's `Cert/Guards.v` did this in the checker) | the tactic `tighten`: a body's 2^384 checks give its input's tighter bounds (D-A-14) | proven |
-| `Pairing/Bridge.v` | `Pairing/Bridge.v` | each body's spec is one `Relations.step` at z | todo |
+| `Pairing/Bridge.v` | `Pairing/Bridge.v` | each body's spec is one `Relations.step` at z | proven (no `gfac`/`wmul`: D-A-16) |
 | `Main/Steps.v`, `Main/Loop.v`, `Main/Bodies.v`, `tools/loop2rocq.py` | same names | 68 steps; kinds from `Base.Params.STEPS`; commits from `COMMIT` | proven |
 | `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | todo |
 | `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | todo |
@@ -276,6 +269,8 @@ This milestone edits `../common/`, which A owns for this purpose only.
   Done: `AZ_spec` (a(z) − z, `az_in` → `GB`; no checks), `QCHUNK_spec` (qz z^8 + q_0 + .. + q_7 z^7 → `bqz`; 8
   checks, `qchunk_tighten`), closed; 2.4 s and 3.6 s.
 - [ ] `Pairing/Bridge.v` and `Main/StepOk.v` (copy): each step keeps `linv`, and with it the transcript.
+  Progress: `Bridge.v` done: `stepd_step`, `stepdc_step`, `stepa_step`, `stepdg_step`, `stepdge_step` (closed,
+  6 s), with `run_any`, `run_commit`, `line_words`, `at_z`, `wfold`, `stepX_val`. To do: `Main/StepOk.v`.
 - [ ] `Main/LoopInv.v` (copy): `loop_inv`, `shared_step_ok`.
 - [ ] Windows (copy `Main/Windows.v`, `WinStep.v`, `WinSteps.v`, `WinLoop.v`, simplified): the factor a − w of each
   window at its step; check whether τ and the tables are selected by bits (if so, copy `Functions/Words.v`).
@@ -442,6 +437,14 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   and odd parts at z. As in BN254, the link to `Relations.step` (`num_ring z`, the lines from `LINES`) is
   `Pairing/Bridge.v`'s, not the body files'. `STEP_A` always commits (`COMMIT` commits every addition) and
   takes (xB, yB, g_D): one variant only.
+- D-A-16 (2026-12-14) **The bridge takes a step's window product as a hypothesis, `wfold z wins D0 ≡ D0' · g_D`,
+  instead of computing g_D inside the lemma (BN254's `gfac`, `wmul`, `wfold_start`).** In BLS12-381 the factors
+  are a − w (one value each, `AZ`), not pairs (N, D) with an odd/even w rule, and the program multiplies them
+  into g_D in the loop's text before the call (`win_factors`), at additions starting from cp. So the bridge
+  states what the body needs (D·g_D, or D²·g_D at a doubling) and the loop's proof (box 4/5) shows that its g_D
+  is `wfold`'s product (from `AZ_spec` and the products between the calls). `stepa_step` covers both the
+  additions without windows (g_D = cp) and with them. Rejected: copying `gfac` (its N/D pairs and the odd count
+  rule have no BLS counterpart).
 
 ## Log
 
@@ -488,4 +491,6 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   Sessions for A8 box 1: under 1.
 - 2026-12-14: A8 box 2 done: `AZ_spec` (`Eval.v` 2.4 s), `QCHUNK_spec` (`QChunk.v` 3.6 s), closed, at the first try.
   `just bls::prove` 29 files.
-- 2026-12-14: session stopped at 17:45 at the user's request (work until about 18:10); box 3 not started.
+- 2026-12-14: A8 box 3, first half: `Pairing/Bridge.v` (5 lemmas, closed, 6 s, 0.7 GB). `just bls::prove` 30 files.
+  Trap: rewrite the step's hypotheses (`nth i (vf v) [] = [..]`) only after unfolding the valuation too, or
+  the spec's side keeps `nth i (vf v) []` and `ring` fails. The user extended the session to 18:20.
