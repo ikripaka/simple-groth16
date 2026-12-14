@@ -35,15 +35,19 @@ prefix: `bls-math:`.
   `Keys/RunKeys.v` (`just bls::check-keys`, out of `prove`).
   **Runs:** both passed (Log): `Spec/RunFixture.v` as a theorem on MathComp's fields, and `Keys/RunKeys.v` on the
   fixture's whole key (`fixture_keys_ok`, `fixture_constants`, `fixture_delta`).
-  **Next:** everything left in B8 and B9 reads S1. With S1: `Param.v`, instantiate `root_count`, then map
+  **Next:** everything left in B8 and B9 reads S1 (published, see below). After the merge: `Param.v`, instantiate `root_count`, then map
   `Relations`' list at the flat ring to `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`;
   committed values substituted → `drun`; the last relation → conj(X) = X); the constants' hypothesis is
   `Keys/Bilinear.v`'s `keys_sound_bilinear` (from the general `bilinear_l`, D-B-18), δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
   (`vs_size`, `Windows.vs_neq0`) and w + a_τ is `end_of x (top_of c)`. `Sound.v` is then a composition, and
   `CheckMath.v` its `Print Assumptions`. `Sound.v`'s theorem takes `bilinear_l` as a hypothesis (R-B-01, answered).
   Run `cd proofs && just bls::prove` first.
-- **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
-  **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
+- **S1 (A's `Pairing/Relations.v`): published at `c47f2f3`** on `local_origin/feat/rocq-proofs-bls`, the one branch for
+  all work since D-G-14 (2026-12-10). Correction (2026-12-14): the sessions here said "S1 not published, A not
+  started" because they looked only at `feat/rocq-bls-impl`, which D-G-14 retired. A is at A6 (`a2d726f`).
+  **Next: merge that branch here.** A dry run conflicts in `_CoqProject`, the two justfiles, `roadmap.md` and
+  `Base/{Params,Zp,OnCurve}.v`. `Base/` was written twice (G0 on each branch) and differs, also in names (x is `x`
+  there, `BLS_X` here: D-G-12): which version stays is the coordinator's and user's call. Settle those first. Then B8's open boxes.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
   the switch `CP.2025.08.0~9.0~2025.08` (D-G-10).
 
@@ -95,9 +99,10 @@ against A's constant by computation.
 | `Math/G2.v` | none (BN254's `psi_eigen` needed a cyclic E′) | ψ(Q) = [x]Q ⇒ [r]Q = O, from ψ² = −ρ (D-B-09) | proven |
 | (none) | `Math/Fp2.v` | not needed in B: it relates A's blocks to MathComp. If J1 needs it, the coordinator copies it into `Join/` | – |
 | `Algebra/Torus.v`, `Algebra/Residue.v` | none (BN254's M6b is open) | new: conj = π⁶ in the tower, T2, c(a) = (a + w)/(a − w), the residue theorem (D-B-10) | proven |
-| `Algebra/Steps.v`, `Algebra/RootCount.v`, `Algebra/MillerSpec.v`, `Algebra/Core.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` wait for S1 (D-B-11) | proven (generic part) |
-| `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/Equation.v`, `Algebra/PairNeg.v`, `Spec/ZInst.v`, `Spec/Morph.v`, `Spec/ZMorph.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | adapted (spec written; the fixture run is in the Log) |
-| other `Algebra/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
+| `Algebra/Steps.v`, `Algebra/RootCount.v`, `Algebra/MillerSpec.v`, `Algebra/Core.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` need S1 merged (D-B-11) | proven (generic part) |
+| `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/Equation.v`, `Algebra/PairNeg.v`, `Spec/ZInst.v`, `Spec/Morph.v`, `Spec/ZMorph.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | proven |
+| `Spec/Bilinear.v`, `Keys/*.v` | none (BN254's M7a is open) | new: the key's constants and their checker, bilinearity as a hypothesis (D-B-17, D-B-18) | proven |
+| `Algebra/Param.v`, `Algebra/Sound.v` | none (BN254's M6b is open) | write new, over `Relations.v` | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
 `common/` is used as it is: `Math/Prime.v`, `Affine.v`, `GroupLaw.v` (any field, with 2, 3, b ≠ 0: true for b = 4
@@ -105,17 +110,17 @@ and b′ = 4ξ), `PointGroup.v`, `Hasse.v` (the labelled axiom), `GroupModel.v`.
 
 ## Milestones
 
-| # | Milestone | Level | Needs | Size (sessions) |
-| --- | --- | --- | --- | --- |
-| B1 | Integers and primes | L2 | G0 | 1 |
-| B2 | The tower is a field | L2 | B1 | 2–3 |
-| B3 | The flat form | L2 | B2 | 1–2 |
-| B4 | Curves and lines (M-type) | L2 | B3 | 1–2 |
-| B5 | Frobenius, ψ, constants | L2 | B4 | 2 |
-| B6 | Group orders, G2 membership | L2 | B5 | 3–4 |
-| B7 | The torus and the residue witness | L3 | B5 | 3–5 |
-| B8 | Relations ⇒ pairing (`root_count`, `relations_sound`) | L3 | B6, B7, **S1** | 4–8 |
-| B9 | Spec, Groth16 Verify, the key's constants | L4 | B8 | 3–4 |
+| # | Milestone | Level | Needs | Size (sessions) | Status (2026-12-14) |
+| --- | --- | --- | --- | --- | --- |
+| B1 | Integers and primes | L2 | G0 | 1 | done |
+| B2 | The tower is a field | L2 | B1 | 2–3 | done |
+| B3 | The flat form | L2 | B2 | 1–2 | done |
+| B4 | Curves and lines (M-type) | L2 | B3 | 1–2 | done |
+| B5 | Frobenius, ψ, constants | L2 | B4 | 2 | done |
+| B6 | Group orders, G2 membership | L2 | B5 | 3–4 | done |
+| B7 | The torus and the residue witness | L3 | B5 | 3–5 | done |
+| B8 | Relations ⇒ pairing (`root_count`, `relations_sound`) | L3 | B6, B7, **S1** | 4–8 | in progress: 5 of 12 boxes |
+| B9 | Spec, Groth16 Verify, the key's constants | L4 | B8 | 3–4 | in progress: 2 of 3 boxes |
 
 B6 and B7 are independent of each other.
 
@@ -188,7 +193,7 @@ B6 and B7 are independent of each other.
   needs: the converse (G2 points pass) is not proven.
 - [x] `additions_avoid_q` by computation: at each addition T ≠ ±B, so the slope relation determines the slope.
   Done: `GroupOrders.additions_avoid_q` (gcd(k − 1, h2·r) = 1 at each of the 5 additions, `ADD_KS`) and
-  `step_ks_end` (the loop ends at k = |x|). T = −B needs y_B = 0, ruled out by `card_E'_odd`.
+  `kend_x` (the loop ends at k = |x|). T = −B needs y_B = 0, ruled out by `card_E'_odd`.
 
 ### B7: The torus and the residue witness (L3)
 
@@ -211,37 +216,42 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
 
 ### B8: Relations ⇒ pairing (L3; needs S1)
 
-- [ ] **Merge S1:** `git merge <hash>` of `feat/rocq-bls-impl` at the commit A published. Log the hash. From then on,
+Boxes that had a part without `Relations` are split (2026-12-14): the part done is ticked, the link to `Relations`
+is its own open box.
+
+- [ ] **Merge S1:** published by A at `c47f2f3`, on `local_origin/feat/rocq-proofs-bls` (the one branch since D-G-14),
+  not merged here yet. Log the hash. From then on,
   read A's files and never edit them.
 - [ ] `Algebra/Param.v`: `Relations`' relations over `num_ring z` are the relations over the flat polynomial ring,
   evaluated at z.
-- [ ] `Algebra/RootCount.v` → `root_count`: if combine(relations)(z) = Q(z)·M(z) for z = SHA(r, Q), with r =
-  SHA(transcript), then each relation holds in F_p[w]/M, or r or z is a bad challenge (a root of a nonzero
-  polynomial of known degree). State the bad cases explicitly.
-  Generic part done (D-B-11): for any finite field, monic M and relations R_j, with combine(r) = Σ r^j R_j:
-  `root_count` (M | every R_j, or r ∈ `bad_r_set` (a root of a nonzero P_k(Y) = Σ_j (R_j mod M)_k Y^j), or z is
-  a root of the nonzero combine(r) − Q·M), `bad_r_card` (#`bad_r_set` ≤ size(M)·n), `card_roots`. Closed. Left:
-  instantiate with `Relations`' list and bound deg(combine(r) − Q·M) (needs S1).
-- [ ] `Algebra/Steps.v`: the slope relations say each step is the group law on E′ (one slope; T ≠ ±B by B6), and
-  each line is `Math/Lines.v`'s line.
-  Group-law half done (D-B-11): `dbl_rel`/`dbl_next`, `add_rel`/`add_next` (the relations and next points of
+- [x] `Algebra/RootCount.v` → `root_count`, for any relations: if combine(relations)(z) = Q(z)·M(z), then M divides
+  each relation, or r or z is a bad challenge (a root of a nonzero polynomial of known degree), stated explicitly.
+  Done (D-B-11): for any finite field, monic M and relations R_j, with combine(r) = Σ r^j R_j: `root_count` (M |
+  every R_j, or r ∈ `bad_r_set` (a root of a nonzero P_k(Y) = Σ_j (R_j mod M)_k Y^j), or z is a root of the nonzero
+  combine(r) − Q·M), `bad_r_card` (#`bad_r_set` ≤ size(M)·n), `card_roots`. Closed.
+- [ ] `root_count` for the program: with `Relations`' list, r = SHA(transcript), z = SHA(r, Q), and a bound on
+  deg(combine(r) − Q·M).
+- [x] `Algebra/Steps.v`: the slope relations say each step is the group law on E′ (one slope; T ≠ ±B by B6).
+  Done (D-B-11): `dbl_rel`/`dbl_next`, `add_rel`/`add_next` (the relations and next points of
   `pairing.relations`, on F_p2 values), `step_dbl` (y ≠ 0), `step_add` (T ≠ B; x ≠ x_B follows), `no_2tors`,
   `bmul_neq` ([k]B ≠ B if gcd(k − 1, h2·r) = 1), `loop_inv`, `loop_end` (`steps_ok B B ss` over `STEPS` ⇒ the end is
-  [|x|]B). Only `Hasse.hasse`. Left: `Relations`' slope relations ⇒ `steps_ok`, and the lines (needs S1).
-- [ ] `Algebra/G2.v`: the end relations give [|x|]B = −ψ(B), so B ∈ G2 (B6).
-  Done but for the link to `Relations` (D-B-11): `Steps.steps_g2` (end = −ψ(B) ⇒ [r]B = O), in `Steps.v`, not a
-  new `Algebra/G2.v` (its name would clash with `Math/G2.v`). Left: `Relations`' two end relations ⇒ the end
-  is −ψ(B) (needs S1).
-- [ ] `Algebra/MillerSpec.v`: the spec's Miller loop (B9's `Spec/BLS12381.v`) is the program's product of scaled
-  lines. Generic part done (D-B-13): `pmiller` (f² ℓ at a doubling, f ℓ at an addition, ℓ = `sline`, the line times
-  w³ with the step's slope), `miller_link` (if `steps_ok B B ss` over `STEPS`: `pmiller P B ss` = the spec's
-  f_{|x|,B′}(P) · w^(3c), c = `wc STEPS 0`, the same for every pair, and the spec's loop ends at the untwisted
-  end of the run). Only `Hasse.hasse`. Left: `Relations`' Miller value is `pmiller` (needs S1).
-- [ ] `Algebra/Sound.v` → `relations_sound`: the relations as polynomial identities imply e(A, B) = e(α, β)·
-  e(L, γ)·e(C, δ) (the product of Miller values is c′^Λ times the constants, then B7), modulo exactly the labelled
-  axioms in `roadmap.md`.
-  Core done before S1 (D-B-15): `Algebra/Core.v`, `core_sound` (above). Left: `Relations` ⇒ its hypotheses, and the
-  constants' hypothesis (B9's keys).
+  [|x|]B). Only `Hasse.hasse`.
+- [ ] `Relations`' slope relations ⇒ `steps_ok`, and its lines are `sline` (`Math/Lines.v`'s).
+- [x] G2 from the loop's end: the end = −ψ(B) ⇒ [r]B = O. Done (D-B-11): `Steps.steps_g2` (in `Steps.v`, not a new
+  `Algebra/G2.v`: its name would clash with `Math/G2.v`). Only `Hasse.hasse`.
+- [ ] `Relations`' two end relations ⇒ the end is −ψ(B).
+- [x] `Algebra/MillerSpec.v`: the spec's Miller loop (B9's `Spec/BLS12381.v`) is the program's product of scaled
+  lines. Done (D-B-13): `pmiller` (f² ℓ at a doubling, f ℓ at an addition, ℓ = `sline`, the line times w³ with the
+  step's slope), `miller_link` (if `steps_ok B B ss` over `STEPS`: `pmiller P B ss` = the spec's f_{|x|,B′}(P) ·
+  w^(3c), c = `wc STEPS 0`, the same for every pair, and the spec's loop ends at the untwisted end of the run). Only
+  `Hasse.hasse`.
+- [ ] `Relations`' Miller value (its committed values and the last relation) is `Core.drun`, and conj(X) = X.
+- [x] `Algebra/Core.v` → `core_sound`: on F_p12 values, valid steps for B and δ, the end −ψ(B), conj(X) = X and the
+  constants' equation give [r]B = O, e(A, B) ≠ 0 and e(A, B) = e(α, β)·e(L, γ)·e(C, δ). Done (D-B-15). Only
+  `Hasse.hasse`.
+- [ ] `Algebra/Sound.v` → `relations_sound`: the same from `Relations`' relations as polynomial identities, with the
+  constants from `Keys/Bilinear.v` and `bilinear_l` as a hypothesis (D-B-18), modulo exactly the labelled axioms in
+  `roadmap.md`.
 
 ### B9: Spec, Groth16 Verify, the key's constants (L4)
 
@@ -507,4 +517,7 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   facts about `[r] P` over any two towers: on the concrete ones unification runs it.
 - 2026-12-14: `Keys/BilinearTest.v` finished, exit 0, 28 min 40 s: `test_add` (IC_0 + IC_1) 856 s, `test_dbl`
   (2 IC_1) 862 s, both with γ. No run is open.
+- 2026-12-14: checklist reviewed. Every lemma and file named in a ticked box exists (`step_ks_end` was a wrong name
+  for `kend_x`), `just bls::prove` exit 0, nothing `Admitted`; only `Hasse.hasse` where a box says so. B8's mixed
+  boxes split: 5 parts ticked, 7 open. Found S1 published (**Resume here**).
 
