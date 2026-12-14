@@ -16,12 +16,17 @@ prefix: `bls-impl:`.
   body's spec is one `Relations.step` over `num_ring z`: `stepd_step`, `stepdc_step`, `stepa_step`,
   `stepdg_step`, `stepdge_step` (closed, 6 s). Their valuations `stepX_val` list the inputs in the bodies'
   order; the window product is a hypothesis (`wfold … = D g_D`, D-A-16); the last step also gives f(−z) = fe −
-  fo (`rconj_full` of `lfl`). **Next: box 3's second half, `Main/StepOk.v`** (copy BN254's, 234 lines: `sval`,
-  `restv`, `Forall2_eqp_nth`, `fe_eqp`, then each step keeps `linv`): it ties the step specs' `matches` (values
-  in F_q of the words, `fe2`) to the bridge's `eqp` lists, for the loop's actual words. Read BN254's
-  `Main/StepOk.v` and `Main/LoopInv.v` first; BN254's `n1501_neg` (a negation cut out of the loop's text) has
-  no counterpart until the loop's text between the calls is read (`Main/Loop.v`, `Generated/MainSteps.v`).
-  Then box 4 (`LoopInv.v`). Check: `cd proofs && just bls::prove` (`bls12-381: built 30 files`).
+  fo (`rconj_full` of `lfl`). `Main/StepOk.v` (box 3's second half) is started: `sval`, `step_run`,
+  `run_keep`, `step_d_ok` (the shared body `n7159`, `STEP_D_`, keeps the state under `sval`), closed, but the
+  file takes 147 s (2.2 GB) for this one lemma: **first find why** (`rocq compile -time` on it; suspects: the
+  `reflexivity` steps after `wk`, which compare `mod q` with `mod p` and `nth` of `sval` with the bridge's lists
+  that mention `fst st'`, so the unifier may unfold `step`; or `cbn [matches]` on `step_state`). Fix it (e.g.
+  `change`/`Forall2_eqp_nth` stated with `q`, `clearbody st'`, or `set` the step's state before `wk`), then
+  add `step_dc_ok` (`n11830`, `body_dc`, `STEP_D_spec`, `stepdc_step`) and `step_a_ok` (`n11822`, `body_a`,
+  `STEP_A_spec`, `stepa_step` with g_D = cp, windows []), as BN254's `StepOk.v`. The steps with own bodies
+  (1, 8, 18, 63, 65, 67: windows) need the loop's text between the calls (`Main/Loop.v`,
+  `Generated/MainSteps.v`): box 5. Then box 4 (`LoopInv.v`). Check: `cd proofs && just bls::prove`
+  (`bls12-381: built 31 files`).
 - **Published for track B:** Pairing/Relations.v at c47f2f3
 - **Waiting on:** nothing. Track A needs nothing from track B.
 
@@ -101,7 +106,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Functions/Tighten.v` | (none: BN254's `Cert/Guards.v` did this in the checker) | the tactic `tighten`: a body's 2^384 checks give its input's tighter bounds (D-A-14) | proven |
 | `Pairing/Bridge.v` | `Pairing/Bridge.v` | each body's spec is one `Relations.step` at z | proven (no `gfac`/`wmul`: D-A-16) |
 | `Main/Steps.v`, `Main/Loop.v`, `Main/Bodies.v`, `tools/loop2rocq.py` | same names | 68 steps; kinds from `Base.Params.STEPS`; commits from `COMMIT` | proven |
-| `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | todo |
+| `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | `StepOk.v` adapted (`step_d_ok` proven; slow, 147 s) |
 | `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | todo |
 | (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v`, `Functions/Words.v` | not needed: no Frobenius additions, no T6. `Words.v` only if `main` selects table entries by bits (check in A8) | – |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | todo |
@@ -270,7 +275,9 @@ This milestone edits `../common/`, which A owns for this purpose only.
   checks, `qchunk_tighten`), closed; 2.4 s and 3.6 s.
 - [ ] `Pairing/Bridge.v` and `Main/StepOk.v` (copy): each step keeps `linv`, and with it the transcript.
   Progress: `Bridge.v` done: `stepd_step`, `stepdc_step`, `stepa_step`, `stepdg_step`, `stepdge_step` (closed,
-  6 s), with `run_any`, `run_commit`, `line_words`, `at_z`, `wfold`, `stepX_val`. To do: `Main/StepOk.v`.
+  6 s), with `run_any`, `run_commit`, `line_words`, `at_z`, `wfold`, `stepX_val`. `Main/StepOk.v` started:
+  `sval`, `step_run`, `run_keep`, `step_d_ok` (closed, but 147 s: see Resume here). To do: `step_dc_ok`,
+  `step_a_ok`.
 - [ ] `Main/LoopInv.v` (copy): `loop_inv`, `shared_step_ok`.
 - [ ] Windows (copy `Main/Windows.v`, `WinStep.v`, `WinSteps.v`, `WinLoop.v`, simplified): the factor a − w of each
   window at its step; check whether τ and the tables are selected by bits (if so, copy `Functions/Words.v`).
@@ -494,3 +501,6 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: A8 box 3, first half: `Pairing/Bridge.v` (5 lemmas, closed, 6 s, 0.7 GB). `just bls::prove` 30 files.
   Trap: rewrite the step's hypotheses (`nth i (vf v) [] = [..]`) only after unfolding the valuation too, or
   the spec's side keeps `nth i (vf v) []` and `ring` fails. The user extended the session to 18:20.
+- 2026-12-14: A8 box 3, second half started: `Main/StepOk.v` (`run_keep`, `step_d_ok`, closed) compiles in 147 s,
+  2.2 GB: too slow for one lemma, cause not yet found (Resume here). `just bls::prove` 31 files. Session ended
+  about 18:15 (the user's window: 18:20).
