@@ -20,8 +20,15 @@ prefix: `bls-impl:`.
   `stepX_spec`, at the valuation the loop gives (the state, the run values at z, λ, f, the lines of `LINES`
   and the window factors), is one `Relations.step` over `num_ring z` (BN254: `stepd_step`, `stepdc_step`,
   `stepa_step`, with `run_any`, `run_commit`, `at_z`, `line_words`, `gfac`). Read BN254's `Bridge.v` (191
-  lines) and `Pairing/Relations.v`'s `step` first. Check: `cd proofs && just bls::prove` (`bls12-381: built 29
-  files`).
+  lines) and `Pairing/Relations.v`'s `step` first. Already checked by hand (2026-12-14): B's line in `step` is
+  `line (vP v) (−λ) m`, m = λx − y, whose even part at z is m − λ xP z^2 = `eb` = λ (nxpz2 + x) − y with
+  nxpz2 = −xP z^2; δ's line with d = (c3.0, c3.1, c4.0, c4.1) (`Prover.data`: c3 then c4, each (c0, c1)) is
+  `ec` = d0 xcz2 + d1 xcz2ζ + d3 ζ + d2 = φ(c4) + φ(c3) xC z^2, φ(a) = a0 + a1 (z^6 − 1); the window factors
+  of `step` (`fold_left … (reven a − X)`) are `STEP_DG`'s g_D = Π (a(z) − z) (`AZ_spec`; their product is
+  computed outside the body, in the loop's text: A8 box 5); `STEP_A`'s g_D is cp = a_c(z) + z. The relations
+  list of `step` (rel, D − f) are summed into se and so by Horner's rule in r2: that is A10's `Horner.v`, so
+  box 3 states the step's values (x', y', D or f) and its relations, and the specs' se', so' as
+  se r2 + rel, so r2 + (D − f). Check: `cd proofs && just bls::prove` (`bls12-381: built 29 files`).
 - **Published for track B:** Pairing/Relations.v at c47f2f3
 - **Waiting on:** nothing. Track A needs nothing from track B.
 
@@ -481,3 +488,4 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   Sessions for A8 box 1: under 1.
 - 2026-12-14: A8 box 2 done: `AZ_spec` (`Eval.v` 2.4 s), `QCHUNK_spec` (`QChunk.v` 3.6 s), closed, at the first try.
   `just bls::prove` 29 files.
+- 2026-12-14: session stopped at 17:45 at the user's request (work until about 18:10); box 3 not started.
