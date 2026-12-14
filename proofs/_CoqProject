@@ -111,6 +111,7 @@ bls12-381/theories/Arith/Dot.v
 bls12-381/theories/Cert/IR.v
 bls12-381/theories/Generated/IRFuncs.v
 bls12-381/theories/Tests/BlocksMain.v
+bls12-381/theories/Functions/Tighten.v
 bls12-381/theories/Functions/StepD.v
 # ---- end of track A
 #

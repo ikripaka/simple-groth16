@@ -273,3 +273,15 @@ Proof.
   intros HX HP H. rewrite (topz_eval w P v X1 HX HP) in H.
   destruct (X1 <? 2 ^ 128) eqn:E; [apply Z.ltb_lt; exact E | discriminate].
 Qed.
+
+(** The same, for the two selectors of the check's text, without naming the path: each gives one quarter of X1. *)
+Lemma topz_ok2 w s1 s2 v X1 u :
+  0 <= X1 < 2 ^ 256 ->
+  eval w s1 v = Some (encode 6 (X1 / modulus 7 / modulus 6)) -> eval w s2 v = Some (encode 6 (X1 / modulus 7)) ->
+  eval w (Comp (Comp (Pair (Comp s1 (Jet IsZero64)) (Comp s2 (Jet IsZero64))) (Jet And1)) (Jet Verify)) v = Some u ->
+  X1 < 2 ^ 128.
+Proof.
+  intros HX H1 H2 H. cbn [eval] in H. rewrite H1, H2 in H.
+  rewrite !is_zero_64_any, and_1_bits, verify_bit, topz_bits in H by assumption.
+  destruct (X1 <? 2 ^ 128) eqn:E; [apply Z.ltb_lt; exact E | discriminate].
+Qed.
