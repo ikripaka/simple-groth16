@@ -11,20 +11,19 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at:** A8 boxes 1 and 2 done, box 3 half (2026-12-14). Every function of the loop has a closed spec
-  (`Functions/StepD.v`, `StepA.v`, `StepDG.v`, `Eval.v`, `QChunk.v`), and `Pairing/Bridge.v` proves each step
-  body's spec is one `Relations.step` over `num_ring z`: `stepd_step`, `stepdc_step`, `stepa_step`,
-  `stepdg_step`, `stepdge_step` (closed, 6 s). Their valuations `stepX_val` list the inputs in the bodies'
-  order; the window product is a hypothesis (`wfold … = D g_D`, D-A-16); the last step also gives f(−z) = fe −
-  fo (`rconj_full` of `lfl`). `Main/StepOk.v` (box 3's second half) is started: `sval`, `step_run`,
-  `run_keep`, `step_d_ok` (the shared body `n7159`, `STEP_D_`, keeps the state under `sval`), closed; each
-  `Qed` under 0.01 s since D-A-17 (it was 147 s). **Next:** split and build `matches` of pairs only through
-  `matches_pair`, `matches_pair_inv`, `matches_pair_intro` (D-A-17), and
-  add `step_dc_ok` (`n11830`, `body_dc`, `STEP_D_spec`, `stepdc_step`) and `step_a_ok` (`n11822`, `body_a`,
-  `STEP_A_spec`, `stepa_step` with g_D = cp, windows []), as BN254's `StepOk.v`. The steps with own bodies
-  (1, 8, 18, 63, 65, 67: windows) need the loop's text between the calls (`Main/Loop.v`,
-  `Generated/MainSteps.v`): box 5. Then box 4 (`LoopInv.v`). Check: `cd proofs && just bls::prove`
-  (`bls12-381: built 31 files`).
+- **Stopped at:** A8 boxes 1–3 done (2026-12-14). Every function of the loop has a closed spec (`Functions/`);
+  `Pairing/Bridge.v` proves each step body's spec is one `Relations.step` over `num_ring z`; `Main/StepOk.v`
+  proves each shared body keeps the loop's state under `sval`: `step_d_ok` (`n7159`), `step_dc_ok` (`n11830`),
+  `step_a_ok` (`n11822`, g_D = c_p), all closed, each `Qed` under 0.02 s (D-A-17: split `matches` of pairs only
+  through `matches_pair`, `matches_pair_inv`, `matches_pair_intro`). Each also gives the transcript's update
+  (`sha128`, `sha_leaf`) and the tight leaf (λ's and f's second words below 2^128). **Next: box 4,
+  `Main/LoopInv.v`** (copy BN254's): `loop_inv` (the state under `sval`, the run under `step_run`, the hash so
+  far) and `shared_step_ok`: a step k whose body is shared (`Main/Bodies.v`: `body_d_` 31 steps, `body_dc` 27,
+  `body_a` steps 4 and 51) keeps `loop_inv`, from `step_X_ok` with the step's leaf, its line constants (the
+  generated constants `d` of `Generated/MainSteps.v`: their words below `UB`, and their values the lines of
+  `LINES` (box 6)) and the facts `nth k commit`, `nth k (vwin v)` from `Base.Params.STEPS` and `COMMIT`. Read
+  BN254's `Main/LoopInv.v` and `Main/Loop.v` / `Main/Steps.v` here first. The 6 steps with own bodies are box
+  5 (windows). Check: `cd proofs && just bls::prove` (`bls12-381: built 31 files`).
 - **Published for track B:** Pairing/Relations.v at c47f2f3
 - **Waiting on:** nothing. Track A needs nothing from track B.
 
@@ -104,7 +103,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Functions/Tighten.v` | (none: BN254's `Cert/Guards.v` did this in the checker) | the tactic `tighten`: a body's 2^384 checks give its input's tighter bounds (D-A-14) | proven |
 | `Pairing/Bridge.v` | `Pairing/Bridge.v` | each body's spec is one `Relations.step` at z | proven (no `gfac`/`wmul`: D-A-16) |
 | `Main/Steps.v`, `Main/Loop.v`, `Main/Bodies.v`, `tools/loop2rocq.py` | same names | 68 steps; kinds from `Base.Params.STEPS`; commits from `COMMIT` | proven |
-| `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | `StepOk.v` adapted (`step_d_ok` proven) |
+| `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | `StepOk.v` proven (the shared bodies); `LoopInv.v`, `Values.v` todo |
 | `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | todo |
 | (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v`, `Functions/Words.v` | not needed: no Frobenius additions, no T6. `Words.v` only if `main` selects table entries by bits (check in A8) | – |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | todo |
@@ -271,10 +270,12 @@ This milestone edits `../common/`, which A owns for this purpose only.
 - [x] `Functions/Eval.v` (a(z)) and `Functions/QChunk.v` (Q's chunks), if `main` computes them in the loop's bodies.
   Done: `AZ_spec` (a(z) − z, `az_in` → `GB`; no checks), `QCHUNK_spec` (qz z^8 + q_0 + .. + q_7 z^7 → `bqz`; 8
   checks, `qchunk_tighten`), closed; 2.4 s and 3.6 s.
-- [ ] `Pairing/Bridge.v` and `Main/StepOk.v` (copy): each step keeps `linv`, and with it the transcript.
+- [x] `Pairing/Bridge.v` and `Main/StepOk.v` (copy): each step keeps `linv`, and with it the transcript.
   Progress: `Bridge.v` done: `stepd_step`, `stepdc_step`, `stepa_step`, `stepdg_step`, `stepdge_step` (closed,
   6 s), with `run_any`, `run_commit`, `line_words`, `at_z`, `wfold`, `stepX_val`. `Main/StepOk.v` started:
-  `sval`, `step_run`, `run_keep`, `step_d_ok` (closed; fast since D-A-17). To do: `step_dc_ok`, `step_a_ok`.
+  `sval`, `step_run`, `restv`, `run_keep`, `step_d_ok`, `step_dc_ok`, `step_a_ok` (closed, 1.1 s): the three
+  shared bodies keep the state under `sval`, with the transcript's update and the tight leaf. The steps with
+  their own bodies (windows) are box 5.
 - [ ] `Main/LoopInv.v` (copy): `loop_inv`, `shared_step_ok`.
 - [ ] Windows (copy `Main/Windows.v`, `WinStep.v`, `WinSteps.v`, `WinLoop.v`, simplified): the factor a − w of each
   window at its step; check whether τ and the tables are selected by bits (if so, copy `Functions/Words.v`).
@@ -512,3 +513,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   here). `just bls::prove` 31 files. Session ended 18:12 (the user's window: 18:20).
 - 2026-12-14: `StepOk.v`'s slow `Qed` found and fixed (D-A-17): 147 s → under 0.1 s. The bisection took about 10
   minutes in scratch files (each slow variant 100 s). `just bls::prove` 31 files.
+- 2026-12-14: A8 box 3 done: `step_dc_ok`, `step_a_ok` (`StepOk.v` 1.1 s, all `Qed` under 0.02 s), at the first try
+  but an argument count. `just bls::prove` 31 files. Sessions for A8 boxes 1–3: about 1.5.
