@@ -33,8 +33,8 @@ prefix: `bls-math:`.
   second box (D-B-17): `Keys/Lines.v` (`lines_sound`), `Keys/Windows.v` (`constants_sound`), `Keys/Constants.v`
   (`keys_ok`, `keys_sound`, `delta_sound`: closed), `Keys/Hex.v`, `tools/keys2rocq.py --constants`, and
   `Keys/RunKeys.v` (`just bls::check-keys`, out of `prove`).
-  **Runs:** `Spec/RunFixture.v` passed as a theorem on MathComp's fields (Log). `Keys/RunKeys.v` (the whole key)
-  was started and not finished when this was written: see the Log; with no result there, run `just bls::check-keys`.
+  **Runs:** both passed (Log): `Spec/RunFixture.v` as a theorem on MathComp's fields, and `Keys/RunKeys.v` on the
+  fixture's whole key (`fixture_keys_ok`, `fixture_constants`, `fixture_delta`).
   **Next:** everything left in B8 and B9 reads S1. With S1: `Param.v`, instantiate `root_count`, then map
   `Relations`' list at the flat ring to `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`;
   committed values substituted → `drun`; the last relation → conj(X) = X); the constants' hypothesis is
@@ -255,8 +255,8 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
 - [x] `tools/keys2rocq.py` and `Keys/Constants.v`: a checker, proven sound, for the key's constants that `main`
   uses: δ's fixed lines (`pairing.fixed_lines`), the (α, β) value, the window constants (T2 form of e(IC_i, γ)
   products), and the τ table. Here they are checked against the key. J2 checks that `main`'s constants are these.
-  Done (D-B-17), except the result of the full run (Log): `keys_ok`, sound by `keys_sound` (the constants' equation
-  for every x < 2^255, given `bilin_at`, R-B-01) and `delta_sound`; `Keys/RunKeys.v` runs it on the fixture's key.
+  Done (D-B-17): `keys_ok`, sound by `keys_sound` (the constants' equation
+  for every x < 2^255, given `bilin_at`, R-B-01) and `delta_sound`; `Keys/RunKeys.v` runs it on the fixture's key: accepted.
 - [ ] `CheckMath.v`: `Print Assumptions` of `root_count`, `relations_sound` and the key checker lists exactly the
   labelled axioms. **Track B done:** tell the coordinator in **Resume here**.
 
@@ -486,4 +486,7 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: `Spec/RunFixture.v` finished, exit 0, 41 min 39 s: `run_pass` 1249 s, `run_fail` 1247 s. So
   `fixture_passes`, `fixture_equation` (the fixture's proof satisfies the Groth16 equation on F_p12) and
   `fixture_fails` hold on `tower_mc`; `fixture_equation` and `fixture_fails` are closed under the global context.
+- 2026-12-14: `Keys/RunKeys.v` finished, exit 0, 37 min 31 s: `run_quick` 677 s (all 8064 entries), `run_b1` 713 s,
+  `run_top` 857 s. `fixture_constants` (for every x < 2^255, given `bilin_at`) and `fixture_delta` are closed.
+  B9's second box is done.
 
