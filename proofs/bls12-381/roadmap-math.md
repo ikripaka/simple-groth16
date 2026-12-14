@@ -24,14 +24,17 @@ prefix: `bls-math:`.
   Third session (2026-12-14): `Algebra/PairNeg.v` (`e_neg`: e(−P, Q) = e(P, Q)⁻¹ for every P, Q) and
   `Spec/Equation.v` (`verify_equation`: `verify` ⇔ the curve, G2 and range checks, e(A, B) ≠ 0 and e(A, B) =
   e(α, β)·e(L, γ)·e(C, δ)), both closed (D-B-14).
-  **The fixture run is not confirmed:** `just bls::run-spec` ran 19 min (the old file computed each case twice:
-  tactic and `Qed`) and was stopped with no result. `Spec/RunFixture.v` now uses `vm_cast_no_check` (once per
-  case); expect about 10 min per case. Run it once (`cd proofs && just bls::run-spec`, in the background) and log
-  the times; if it disagrees with `EXPECT`, the spec or `ZInst.v` has a bug. B9's first box stays unticked until
-  it passes.
-  **Then:** with S1: B8's rest (`Param.v`, instantiate `root_count`, `Relations`' slope and end relations →
-  `Steps.steps_ok`/`last_pt`, its Miller value → `MillerSpec.pmiller`, then `Sound.v`). Without S1: B9's second
-  box (`Keys/Constants.v`). Run `cd proofs && just bls::prove` first.
+  Then `Algebra/Core.v` (D-B-15): `core_sound`, the core of `Sound.v` on F_p12 values. From the two runs'
+  relations (`steps_ok` for B and δ), the end −ψ(B), conj(X) = X for X = D·π(a_c + w)·(a_τ + w), and one hypothesis
+  on the key's constants (`(vrun vs · (a_τ + w))^h = (f_αβ · f_Lγ)^h`), it gives [r]B = O, e(A, B) ≠ 0 and e(A, B) =
+  e(α, β)·e(L, γ)·e(C, δ). Only `Hasse.hasse`.
+  **Fixture run:** `run_pass` passed (1197 s); see the Log for `run_fail`.
+  **Next:** with S1: `Param.v`, instantiate `root_count`, then map `Relations`' list at the flat ring to
+  `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`; committed values substituted → `drun`; the
+  last relation → conj(X) = X); `Sound.v` is then a composition. Without S1: B9's second box, `Keys/Constants.v`:
+  δ's lines are a run with `steps_ok` from δ, and the constants' hypothesis of `core_sound` for every input (it needs
+  bilinearity for L = Σ [a_i] IC_i, labelled axiom 3: state it first and check the form with the coordinator).
+  Run `cd proofs && just bls::prove` first.
 - **S1 (A's `Pairing/Relations.v`):** not merged yet. B1–B7 do not need it; B8 does. When B8 is next, read A's
   **Resume here** (`git show feat/rocq-bls-impl:proofs/bls12-381/roadmap-impl.md`) for the published commit.
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
@@ -80,7 +83,7 @@ against A's constant by computation.
 | `Math/G2.v` | none (BN254's `psi_eigen` needed a cyclic E′) | ψ(Q) = [x]Q ⇒ [r]Q = O, from ψ² = −ρ (D-B-09) | proven |
 | (none) | `Math/Fp2.v` | not needed in B: it relates A's blocks to MathComp. If J1 needs it, the coordinator copies it into `Join/` | – |
 | `Algebra/Torus.v`, `Algebra/Residue.v` | none (BN254's M6b is open) | new: conj = π⁶ in the tower, T2, c(a) = (a + w)/(a − w), the residue theorem (D-B-10) | proven |
-| `Algebra/Steps.v`, `Algebra/RootCount.v`, `Algebra/MillerSpec.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` wait for S1 (D-B-11) | proven (generic part) |
+| `Algebra/Steps.v`, `Algebra/RootCount.v`, `Algebra/MillerSpec.v`, `Algebra/Core.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` wait for S1 (D-B-11) | proven (generic part) |
 | `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/Equation.v`, `Algebra/PairNeg.v`, `Spec/ZInst.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | adapted (spec written; the fixture run is in the Log) |
 | other `Algebra/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
@@ -225,6 +228,8 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
 - [ ] `Algebra/Sound.v` → `relations_sound`: the relations as polynomial identities imply e(A, B) = e(α, β)·
   e(L, γ)·e(C, δ) (the product of Miller values is c′^Λ times the constants, then B7), modulo exactly the labelled
   axioms in `roadmap.md`.
+  Core done before S1 (D-B-15): `Algebra/Core.v`, `core_sound` (above). Left: `Relations` ⇒ its hypotheses, and the
+  constants' hypothesis (B9's keys).
 
 ### B9: Spec, Groth16 Verify, the key's constants (L4)
 
@@ -362,6 +367,13 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   equivalence and carries e(A, B) ≠ 0: the product form implies it, and without it 0 = 0 would satisfy the
   equation. By: me.
 
+- D-B-15 (2026-12-14) **The core of `Sound.v` needs no residue witness.** X = D·π(cp)·(a_τ + w), cp = a_c + w. D
+  splits exactly, in any commutative ring (`run_mul`, `drun_split`): cp^|x| · f_B · f_δ · V*, with V* the loop on the
+  inputs' factors. conj(X) = X and X ≠ 0 give X^h = 1 at once (`fixed_h`: E(X) = 1), and cp^|x|·π(cp) = cp^Λ has
+  h-th power 1 since r | Λ (`lambda_h`). So soundness uses only the easy half of B7's `residue`; that c′ exists is
+  the prover's side. X ≠ 0 is needed (0 is fixed by conj too) and comes from `sline_neq0` (y ≠ 0: `no_2tors1`,
+  #E(F_p) odd). The constants enter as one equation after h, the interface between B8 and B9's keys. By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -419,4 +431,8 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   rewriting in a goal that holds `final` or `miller` terms takes minutes (`mul1r`, `!final_mul`): prove the step
   for any multiplicative map or on variables, and apply it with `exact:`, `etrans` or `f_equal`. (9) `cbn .. in
   Hx Hy *.` is a syntax error. `keys2rocq.py` leaves an unchanged file alone, so `prove` no longer rebuilds it.
+- 2026-12-14: `Core.v` done (D-B-15), a few seconds. `just bls::run-spec`: `run_pass` passed in 1197 s (20 min, not
+  the 10 estimated). Traps: (10) `conjM` rewrites inside `sline` took 114 s, and `set` on an `mloop` term did not
+  end: state the argument on variables (`conj_line`, `core_alg`). (11) the spec's untwist (`sq`) and
+  `Curves.untwist` (`^+ 2`) do not unify by conversion in reasonable time: rewrite with `untwist_mc` (`miller_mloop`).
 
