@@ -532,4 +532,6 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   on goals whose atoms were `fst (eword (c1 / modulus 10 / modulus 9))` (ran > 10 min, stopped): state the
   bounds in a lemma over abstract words (`elem_matches`, `ent_range`) and `set` the entry first; a final
   `reflexivity` between `nth 0 (az_spec …) 0 mod q` and `wval … mod q` (equal by one delta) hung too: `unfold
-  wval` first. Always compile new files under `timeout` while they are being written.
+  wval` first. Always compile new files under `timeout` while they are being written. `tab_ok6` on one table
+  (256 entries) took 40 s + 38 s at `Qed` with `Z.div` by 2^1024 (the VM's long division); with `Z.shiftr`
+  and `Z.land` (`eword`, `ent`): 0.3 s + 0.09 s. A window's text is `wcall q tbl` by `reflexivity` (0 s).

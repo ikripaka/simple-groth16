@@ -21,16 +21,21 @@ Open Scope Z_scope.
 
     A wide constant of 2^(k+9) bits is a tree of elements (two words each), most significant first. *)
 
-(** The two words of an element given as a 512-bit number. *)
-Definition eword (y : Z) : Z * Z := ((y / modulus 8) mod modulus 8, y mod modulus 8).
+(** The two words of an element given as a 512-bit number.  Shifts and masks, not divisions: the VM divides
+    numbers of 2048 bits slowly ([tab_ok6] on one table took 40 s with divisions). *)
+Definition eword (y : Z) : Z * Z := (Z.land (Z.shiftr y 256) (Z.ones 256), Z.land y (Z.ones 256)).
 
 Lemma encode9_elem y : encode 9 y = elem (fst (eword y)) (snd (eword y)).
-Proof. rewrite (encode_S 8). unfold elem, eword. cbn [fst snd]. rewrite !encode_mod. reflexivity. Qed.
+Proof.
+  rewrite (encode_S 8). unfold elem, eword. cbn [fst snd].
+  rewrite !Z.land_ones, Z.shiftr_div_pow2 by lia. change (2 ^ 256) with (modulus 8). rewrite !encode_mod.
+  reflexivity.
+Qed.
 
-(** An entry (c1, c2): 4 elements in c1 (2048 bits), 2 in c2 (1024 bits). *)
+(** An entry (c1, c2): 4 elements in c1 (2048 bits), 2 in c2 (1024 bits), most significant first. *)
 Definition ent (c1 c2 : Z) : list (Z * Z) :=
-  [eword (c1 / modulus 10 / modulus 9); eword (c1 / modulus 10); eword (c1 / modulus 9); eword c1;
-   eword (c2 / modulus 9); eword c2].
+  [eword (Z.shiftr c1 1536); eword (Z.shiftr c1 1024); eword (Z.shiftr c1 512); eword c1;
+   eword (Z.shiftr c2 512); eword c2].
 
 Definition ent_val (c1 c2 : Z) : value :=
   let e := ent c1 c2 in
@@ -38,7 +43,12 @@ Definition ent_val (c1 c2 : Z) : value :=
   VPair (VPair (VPair (el 0%nat) (el 1%nat)) (VPair (el 2%nat) (el 3%nat))) (VPair (el 4%nat) (el 5%nat)).
 
 Lemma encode_ent c1 c2 : VPair (encode 11 c1) (encode 10 c2) = ent_val c1 c2.
-Proof. rewrite (encode_S 10 c1), !(encode_S 9), !encode9_elem. reflexivity. Qed.
+Proof.
+  rewrite (encode_S 10 c1), !(encode_S 9), !encode9_elem. unfold ent_val, ent. cbn [nth].
+  rewrite !Z.shiftr_div_pow2 by lia. rewrite Z.div_div by (vm_compute; congruence).
+  change (modulus 10 * modulus 9) with (2 ^ 1536). change (modulus 10) with (2 ^ 1024).
+  change (modulus 9) with (2 ^ 512). reflexivity.
+Qed.
 
 (** ** A table: a case tree of depth 8 over 256 entries *)
 
@@ -87,10 +97,7 @@ Proof.
 Qed.
 
 Lemma eword_range y : 0 <= fst (eword y) < 2 ^ 256 /\ 0 <= snd (eword y) < 2 ^ 256.
-Proof.
-  unfold eword. cbn [fst snd]. change (modulus 8) with (2 ^ 256).
-  split; apply Z.mod_pos_bound; lia.
-Qed.
+Proof. unfold eword. cbn [fst snd]. rewrite !Z.land_ones by lia. split; apply Z.mod_pos_bound; lia. Qed.
 
 (** ** One window: [AZ] on the selected entry and (z, z^2, z^4, .., z^10)
 
