@@ -11,16 +11,17 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at:** A8, first box done (2026-12-14): the five step bodies `STEP_D_`, `STEP_D`, `STEP_A`, `STEP_DG`,
-  `STEP_DGE` have closed specs (`Functions/StepD.v`, `StepA.v`, `StepDG.v`): on an input matching `stepX_raw`
-  (the witness elements only 256-bit words), a successful run returns the next state within `B_STATE` (the last
-  step: `CORE_LAST`'s), its values in F_q `stepX_spec`. **Next: A8 box 2**, `Functions/Eval.v` (`AZ`: (a as 4 + 2
-  elements, (z, z^2, z^4, .., z^10)) -> a(z) − z, no checks) and `Functions/QChunk.v` (`QCHUNK`: ((qz, z^8), (z ..
-  z^7)), 8 elements of Q -> qz z^8 + their polynomial at z, 8 checks), both already in `Generated/IRFuncs.v`
-  (`ir_AZ`, `ir_QCHUNK`); read `pairing.py` `az_body`, `qchunk_body` for the input shapes and bounds (AZ's output
-  bound is `GB`, QCHUNK's `B_STATE['qz']` = `bqz`). Same pattern as `StepA.v`. Then box 3, `Pairing/Bridge.v`:
-  each `stepX_spec` at the loop's valuation is one `Relations.step` (copy BN254's `Bridge.v`: `stepd_step`,
-  `stepdc_step`, `stepa_step`). Check: `cd proofs && just bls::prove` (`bls12-381: built 27 files`).
+- **Stopped at:** A8 boxes 1 and 2 done (2026-12-14): every function of the loop has a closed spec:
+  `STEP_D__spec`, `STEP_D_spec` (`Functions/StepD.v`), `STEP_A_spec` (`StepA.v`), `STEP_DG_spec`, `STEP_DGE_spec`
+  (`StepDG.v`), `AZ_spec` (`Eval.v`), `QCHUNK_spec` (`QChunk.v`). Each: on an input matching `stepX_raw` (the
+  witness elements only 256-bit words; `AZ` has no checks, its input `az_in` needs a's second words below 2^128,
+  the caller's to show: table constants by computation), a successful run returns values within the bounds,
+  in F_q `stepX_spec`. **Next: A8 box 3**, `Pairing/Bridge.v` and `Main/StepOk.v` (copy BN254's): each
+  `stepX_spec`, at the valuation the loop gives (the state, the run values at z, λ, f, the lines of `LINES`
+  and the window factors), is one `Relations.step` over `num_ring z` (BN254: `stepd_step`, `stepdc_step`,
+  `stepa_step`, with `run_any`, `run_commit`, `at_z`, `line_words`, `gfac`). Read BN254's `Bridge.v` (191
+  lines) and `Pairing/Relations.v`'s `step` first. Check: `cd proofs && just bls::prove` (`bls12-381: built 29
+  files`).
 - **Published for track B:** Pairing/Relations.v at c47f2f3
 - **Waiting on:** nothing. Track A needs nothing from track B.
 
@@ -95,7 +96,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Tests/BlocksMain.v` | `Tests/BlocksExport.v`, and the justfile's `samples` list (nodes cut with `simpl2rocq.py --only`) | the blocks are `main`'s text, by conversion (whole functions, D-A-11) | proven |
 | `Cert/IR.v`, `Cert/Decompile.v`, `Cert/Guards.v` | same names | `AWord` with two bounds (b0, b1); the block cases of `Blocks.v`; the 2^384 guard in place of `TOP2` | `IR.v` proven; `Decompile.v`, `Guards.v` replaced (`tools/ir2rocq.py`, `stepX_tighten`: D-A-11, D-A-13) |
 | `Pairing/Bounds.v` | `Pairing/Bounds.v` | `B_STATE`, `KB`, `GB`, `R2B`, `RAW` (`pairing.folded`) | proven |
-| `Functions/Eval.v`, `Functions/QChunk.v` | same names | `az_body` (a(z)) and `qchunk_body` | todo |
+| `Functions/Eval.v`, `Functions/QChunk.v` | same names | `az_body` (a(z)) and `qchunk_body` | proven (written anew on `StepA.v`'s pattern, not copied: the bodies differ) |
 | `Functions/StepD.v`, `Functions/StepA.v` | same names | the doubling and addition bodies (commit / takes g / last variants) | proven (`STEP_DG`, `STEP_DGE` in `StepDG.v`, D-A-15) |
 | `Functions/Tighten.v` | (none: BN254's `Cert/Guards.v` did this in the checker) | the tactic `tighten`: a body's 2^384 checks give its input's tighter bounds (D-A-14) | proven |
 | `Pairing/Bridge.v` | `Pairing/Bridge.v` | each body's spec is one `Relations.step` at z | todo |
@@ -264,7 +265,9 @@ This milestone edits `../common/`, which A owns for this purpose only.
   (`StepDG.v`), all closed; each from `STEP_X_ir`, `stepX_check`, `stepX_next`, `stepX_tighten`. The checks:
   `Functions/Tighten.v` (`tighten`, D-A-14). The specs are in F_q over the input's variables; that they are
   `Relations.step` is box 3 (`Bridge.v`), as in BN254 (D-A-15).
-- [ ] `Functions/Eval.v` (a(z)) and `Functions/QChunk.v` (Q's chunks), if `main` computes them in the loop's bodies.
+- [x] `Functions/Eval.v` (a(z)) and `Functions/QChunk.v` (Q's chunks), if `main` computes them in the loop's bodies.
+  Done: `AZ_spec` (a(z) − z, `az_in` → `GB`; no checks), `QCHUNK_spec` (qz z^8 + q_0 + .. + q_7 z^7 → `bqz`; 8
+  checks, `qchunk_tighten`), closed; 2.4 s and 3.6 s.
 - [ ] `Pairing/Bridge.v` and `Main/StepOk.v` (copy): each step keeps `linv`, and with it the transcript.
 - [ ] `Main/LoopInv.v` (copy): `loop_inv`, `shared_step_ok`.
 - [ ] Windows (copy `Main/Windows.v`, `WinStep.v`, `WinSteps.v`, `WinLoop.v`, simplified): the factor a − w of each
@@ -476,3 +479,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: A8 box 1 done: `STEP_A_spec` (`StepA.v` 26 s, 1.8 GB), `STEP_DG_spec`, `STEP_DGE_spec` (`StepDG.v` 53 s,
   3.0 GB), all closed, each at the first try with `tighten`. `just bls::prove` 27 files, 66 s incremental.
   Sessions for A8 box 1: under 1.
+- 2026-12-14: A8 box 2 done: `AZ_spec` (`Eval.v` 2.4 s), `QCHUNK_spec` (`QChunk.v` 3.6 s), closed, at the first try.
+  `just bls::prove` 29 files.

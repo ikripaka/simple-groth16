@@ -115,6 +115,8 @@ bls12-381/theories/Functions/Tighten.v
 bls12-381/theories/Functions/StepD.v
 bls12-381/theories/Functions/StepA.v
 bls12-381/theories/Functions/StepDG.v
+bls12-381/theories/Functions/Eval.v
+bls12-381/theories/Functions/QChunk.v
 # ---- end of track A
 #
 #
