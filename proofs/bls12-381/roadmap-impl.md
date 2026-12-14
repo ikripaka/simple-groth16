@@ -34,7 +34,8 @@ prefix: `bls-impl:`.
   D·c·Π ws: the hypothesis of `stepa_step`, c = c_p, and `stepdg_step`, c = D), `wprod_map`, closed.
   `Main/WinSteps.v`: `body1`, `body8`, `body18`, `body63`, `body65`, `body67` (a run of an own body is its
   WIN, its δ constants, its step function's call, `sha_leaf` and the run kept; generated from the text, each
-  `bodyN_shape` by `reflexivity`), closed.
+  `bodyN_shape` by `reflexivity`), closed. `Main/StepOk.v`: `step_aw_ok`, `step_dgw_ok` (`STEP_A` and
+  `STEP_DG` with g_D given by its value gdv and `wfold`'s hypothesis), closed.
   **Next:** (2) each own body's decomposition (as
   `Bodies.body_a`, by `split_runs`) and its `step_ok` (as `StepOk.step_a_ok` with g_D from (1), and
   `stepa_step` / `stepdg_step` / `stepdge_step` with `wfold`'s hypothesis: Π wval ≡ Π (reven a − z) at the
@@ -570,3 +571,4 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: A8 box 5: `Main/WinVal.v` (`wval_reven`, `wfold_gd`, 0.1 s). Trap: no `fold_left_map` in Stdlib 9.0.
 - 2026-12-14: A8 box 5: `Main/WinSteps.v` (the 6 own bodies' decompositions, generated, at the first try, 0.1 s).
   `just bls::prove` 39 files.
+- 2026-12-14: A8 box 5: `step_aw_ok`, `step_dgw_ok` (`StepOk.v`), at the first try. `just bls::prove` 39 files.

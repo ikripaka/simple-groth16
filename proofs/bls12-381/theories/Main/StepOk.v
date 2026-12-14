@@ -15,7 +15,7 @@ From Stdlib Require Import ZArith List Lia.
 From Common Require Import Simplicity.Value Simplicity.Term Simplicity.Layout.
 From BLS12381 Require Import Base.Params Base.Zp Arith.Constants Arith.Dot Cert.IR Pairing.Bounds.
 From BLS12381 Require Import Pairing.Relations Pairing.Bridge.
-From BLS12381 Require Import Generated.Functions Functions.Tighten Functions.StepD Functions.StepA.
+From BLS12381 Require Import Generated.Functions Functions.Tighten Functions.StepD Functions.StepA Functions.StepDG.
 From BLS12381 Require Import Generated.MainLoop Main.Bodies.
 Import ListNotations.
 Open Scope Z_scope.
@@ -166,6 +166,92 @@ Section Steps.
       as [rel [crel [Hrels HF]]].
     exists rel, crel, r1, h'. split; [exact Hrels|]. split; [exact Hh|]. split; [reflexivity|]. split.
     - unfold stepa_in, stepa_gen in Ht. apply matches_pair in Ht as [Ht _]. apply matches_pair in Ht as [_ Ht].
+      exact Ht.
+    - eapply matches_weaken; [exact HR|]. unfold step_state. wk.
+      all: etransitivity; [apply (Forall2_eqp_nth _ _ HF) | reflexivity].
+  Qed.
+
+  (** [STEP_A] at a step with windows: g_D is WIN's result g, of value gdv, and [Relations.step]'s product
+      over the windows from D c_p is D gdv ([Main/WinVal.v]: [wfold_gd]). *)
+  Lemma step_aw_ok k s rels se so core so_v ra rc xbw ybw lam f1 f2 g d r gdv
+      f0 f1' f2' f3 f4 f5 f6 f7 f8 f9 f10 f11 :
+    nth k commit false = true ->
+    nth k (vf v) [] = [f0; f1'; f2'; f3; f4; f5; f6; f7; f8; f9; f10; f11] ->
+    eqp (wfold z (nth k (vwin v) []) (rmul (num_ring z) (lD _ s) cp)) (lD _ s * gdv) ->
+    matches (sval z r2 se so s v) (VPair core so_v) step_state ->
+    matches (sval z r2 se so s v) (VPair ra rc) step_run ->
+    matches (restv z cp v) xbw (els [KB] 1) -> matches (restv z cp v) ybw (els [KB] 2) ->
+    matches (fun _ => gdv) g (els [GB] 0) ->
+    matches (stepa_val z r2 se so gdv s v lines k) (VPair lam (VPair f1 f2)) (stepdc_leaf (WORD_MAX, WORD_MAX)) ->
+    matches (stepa_val z r2 se so gdv s v lines k) d (els [UB; UB; UB; UB] 40) ->
+    eval w STEP_A (VPair (VPair (VPair (VPair core so_v) (VPair ra rc)) (VPair lam (VPair f1 f2)))
+                         (VPair (VPair (VPair xbw ybw) g) d)) = Some r ->
+    let st' := step (num_ring z) v lines commit cp (s, rels) (k, KA) in
+    exists rel crel, snd st' = rels ++ [rel; crel] /\
+      matches (stepa_val z r2 se so gdv s v lines k) (VPair lam (VPair f1 f2)) (stepdc_leaf UB) /\
+      matches (sval z r2 (se * r2 + rel) (so * r2 + crel) (fst st') v) r step_state.
+  Proof.
+    intros Hc Hf Hg Hst Hrun Hxb Hyb Hgd Hleaf Hd E st'.
+    assert (Hin : matches (stepa_val z r2 se so gdv s v lines k)
+                    (VPair (VPair (VPair (VPair core so_v) (VPair ra rc)) (VPair lam (VPair f1 f2)))
+                           (VPair (VPair (VPair xbw ybw) g) d)) stepa_raw).
+    { unfold stepa_raw, stepa_gen.
+      apply matches_pair_intro; [apply matches_pair_intro; [apply matches_pair_intro |] |].
+      - eapply matches_weaken; [exact Hst|]. unfold step_state. wk. all: reflexivity.
+      - eapply matches_weaken; [exact Hrun|]. unfold step_run. wk. all: reflexivity.
+      - exact Hleaf.
+      - apply matches_pair_intro; [| exact Hd].
+        change (els [KB; KB; GB] 37) with (APair (APair (els [KB] 37) (els [KB] 38)) (els [GB] 39)).
+        apply matches_pair_intro; [apply matches_pair_intro |].
+        1, 2: (eapply matches_weaken; [eassumption|]); wk; unfold restv, stepa_val; rewrite Hf; reflexivity.
+        eapply matches_weaken; [exact Hgd|]. wk. unfold stepa_val; rewrite Hf; reflexivity. }
+    pose proof (stepa_tighten w _ _ _ Hin E) as Ht.
+    pose proof (STEP_A_spec w _ _ _ Hin E) as HR.
+    destruct (stepa_step z r2 v lines commit cp k s rels se so gdv f0 f1' f2' f3 f4 f5 f6 f7 f8 f9 f10 f11 Hc Hf Hg)
+      as [rel [crel [Hrels HF]]].
+    exists rel, crel. split; [exact Hrels|]. split.
+    - unfold stepa_in, stepa_gen in Ht. apply matches_pair in Ht as [Ht _]. apply matches_pair in Ht as [_ Ht].
+      exact Ht.
+    - eapply matches_weaken; [exact HR|]. unfold step_state. wk.
+      all: etransitivity; [apply (Forall2_eqp_nth _ _ HF) | reflexivity].
+  Qed.
+
+  (** [STEP_DG] at a committing doubling with windows: g_D is WIN's result g, of value gdv, and
+      [Relations.step]'s product over the windows from D^2 is D^2 gdv. *)
+  Lemma step_dgw_ok k s rels se so core so_v ra rc lam f1 f2 g d r gdv
+      f0 f1' f2' f3 f4 f5 f6 f7 f8 f9 f10 f11 :
+    nth k commit false = true ->
+    nth k (vf v) [] = [f0; f1'; f2'; f3; f4; f5; f6; f7; f8; f9; f10; f11] ->
+    eqp (wfold z (nth k (vwin v) []) (rmul (num_ring z) (lD _ s) (lD _ s))) (lD _ s * lD _ s * gdv) ->
+    matches (sval z r2 se so s v) (VPair core so_v) step_state ->
+    matches (sval z r2 se so s v) (VPair ra rc) step_run ->
+    matches (fun _ => gdv) g (els [GB] 0) ->
+    matches (stepdg_val z r2 se so gdv s v lines k) (VPair lam (VPair f1 f2)) (stepdc_leaf (WORD_MAX, WORD_MAX)) ->
+    matches (stepdg_val z r2 se so gdv s v lines k) d (els [UB; UB; UB; UB] 38) ->
+    eval w STEP_DG (VPair (VPair (VPair (VPair core so_v) (VPair ra rc)) (VPair lam (VPair f1 f2))) (VPair g d))
+      = Some r ->
+    let st' := step (num_ring z) v lines commit cp (s, rels) (k, KD) in
+    exists rel crel, snd st' = rels ++ [rel; crel] /\
+      matches (stepdg_val z r2 se so gdv s v lines k) (VPair lam (VPair f1 f2)) (stepdc_leaf UB) /\
+      matches (sval z r2 (se * r2 + rel) (so * r2 + crel) (fst st') v) r step_state.
+  Proof.
+    intros Hc Hf Hg Hst Hrun Hgd Hleaf Hd E st'.
+    assert (Hin : matches (stepdg_val z r2 se so gdv s v lines k)
+                    (VPair (VPair (VPair (VPair core so_v) (VPair ra rc)) (VPair lam (VPair f1 f2))) (VPair g d))
+                    stepdg_raw).
+    { unfold stepdg_raw, stepdg_gen.
+      apply matches_pair_intro; [apply matches_pair_intro; [apply matches_pair_intro |] |].
+      - eapply matches_weaken; [exact Hst|]. unfold step_state. wk. all: reflexivity.
+      - eapply matches_weaken; [exact Hrun|]. unfold step_run. wk. all: reflexivity.
+      - exact Hleaf.
+      - apply matches_pair_intro; [| exact Hd].
+        eapply matches_weaken; [exact Hgd|]. wk. unfold stepdg_val; rewrite Hf; reflexivity. }
+    pose proof (stepdg_tighten w _ _ _ Hin E) as Ht.
+    pose proof (STEP_DG_spec w _ _ _ Hin E) as HR.
+    destruct (stepdg_step z r2 v lines commit cp k s rels se so gdv f0 f1' f2' f3 f4 f5 f6 f7 f8 f9 f10 f11 Hc Hf Hg)
+      as [rel [crel [Hrels HF]]].
+    exists rel, crel. split; [exact Hrels|]. split.
+    - unfold stepdg_in, stepdg_gen in Ht. apply matches_pair in Ht as [Ht _]. apply matches_pair in Ht as [_ Ht].
       exact Ht.
     - eapply matches_weaken; [exact HR|]. unfold step_state. wk.
       all: etransitivity; [apply (Forall2_eqp_nth _ _ HF) | reflexivity].
