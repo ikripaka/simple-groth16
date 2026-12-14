@@ -33,9 +33,8 @@ prefix: `bls-math:`.
   second box (D-B-17): `Keys/Lines.v` (`lines_sound`), `Keys/Windows.v` (`constants_sound`), `Keys/Constants.v`
   (`keys_ok`, `keys_sound`, `delta_sound`: closed), `Keys/Hex.v`, `tools/keys2rocq.py --constants`, and
   `Keys/RunKeys.v` (`just bls::check-keys`, out of `prove`).
-  **Runs:** started, not finished when this was written: `Keys/RunKeys.v` (the whole key) and the second half of
-  `Spec/RunFixture.v` as a theorem (its `run_pass` is done, 1249 s). See the Log for the results; if there are
-  none, run `just bls::check-keys` (and `just bls::run-spec`, 40 min).
+  **Runs:** `Spec/RunFixture.v` passed as a theorem on MathComp's fields (Log). `Keys/RunKeys.v` (the whole key)
+  was started and not finished when this was written: see the Log; with no result there, run `just bls::check-keys`.
   **Next:** everything left in B8 and B9 reads S1. With S1: `Param.v`, instantiate `root_count`, then map
   `Relations`' list at the flat ring to `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`;
   committed values substituted → `drun`; the last relation → conj(X) = X); the constants' hypothesis is
@@ -484,4 +483,7 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   rejected. Traps: (16) `Torus.conj` hides the constructor `conj`: write `Logic.conj`. (17) `nz (_ * _)` as a
   pattern unfolds H when the goal has `nz H`: use `congr1` with the full term. (18) `//` on a goal with `psi12` of a
   list computes in F_p12.
+- 2026-12-14: `Spec/RunFixture.v` finished, exit 0, 41 min 39 s: `run_pass` 1249 s, `run_fail` 1247 s. So
+  `fixture_passes`, `fixture_equation` (the fixture's proof satisfies the Groth16 equation on F_p12) and
+  `fixture_fails` hold on `tower_mc`; `fixture_equation` and `fixture_fails` are closed under the global context.
 
