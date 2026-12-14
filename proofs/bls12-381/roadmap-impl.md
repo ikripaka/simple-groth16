@@ -11,37 +11,78 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at:** A8 boxes 1–4 done; box 5 (windows) in progress (2026-12-14). Done for box 5:
-  `Functions/Words.v`; `Main/Windows.v`: a table read from its term (`tleaf6`, `tab_ok6` by `vm_compute`, 0.4 s
-  a table), one window `wcall px pz q tbl` (X at px and zs at pz in its env; the byte at q selects the entry;
-  `AZ`) gives an element within `azb` (`Eval.azb`, `AZ`'s own bound) of value `wval` = a(z) − z
-  (`wcall_ok`); `Main/WinProd.v`: PROD, the product of a step's window values (and c_p at an addition), cut
-  out of each own body and of its IR (`Generated/IRLoop.v`, `ir2rocq.py --loop`), through `acheck`:
-  `prod1_spec`, `prod8_spec`, `prod18_spec` (additions: 8, 7, 7 windows, value `wprod n · c_p`),
-  `prod63_spec`, `prod65_spec`, `prod67_spec` (doublings: 3 windows, value `wprod 3`), all closed, 25 s.
-  The own bodies' layout: an addition is `Pair (Pair (Comp (Pair (Pair st leaf) (Pair (Pair (X_B, Y_B) WIN) d))
-  STEP_A) sha) run`, a doubling `… (Pair WIN d) STEP_DG …`; `WIN = Comp env (Comp (Pair windows Iden) PROD)`;
-  env = ((X, (z, z^2, z^4, .., z^10)), c_p) at an addition (windows: px = [false; false], pz = [false;
-  true]), (X, zs) at a doubling (px = [false], pz = [true]). `Main/WinStep.v`: step 1's WIN
-  (`win1_t`, cut from `n11814`) is `Comp env_a (Comp (Pair wins1 Iden) prod1_t)` (`win1_shape`, by
-  `reflexivity`), env_a reads X (the rest's last part), zs (z, z^2, z^4, z^6, z^8, z^10 from rc at
-  `rc_val`'s positions 0, 1, 3, 5, 7, 9) and c_p (`env_a_eval`), and `win1_ok` (closed, 8.6 s): g_D within
-  `GB`, value `wprod 8 (rho1 …) · c_p` with `rho1` the 8 windows' `wv` (a(z) − z at the entry of X's byte).
-  Also `win8_ok`, `win18_ok` (7 windows) and `win63_ok`, `win65_ok`, `win67_ok` (doublings, env (X, zs),
-  `env_d`, no c_p), written by a Python parse of the text (each `winN_shape` by `reflexivity`), all closed;
-  `WinStep.v` 56 s. `Main/WinVal.v`: `wval_reven` (a window's value is reven a − z at z, for `ent_a` the
-  entry's values and `zvals z` = z, z^2, z^4, .., z^10), `wfold_mul`, `wfold_gd` (`Bridge.wfold` from D·c is
-  D·c·Π ws: the hypothesis of `stepa_step`, c = c_p, and `stepdg_step`, c = D), `wprod_map`, closed.
-  `Main/WinSteps.v`: `body1`, `body8`, `body18`, `body63`, `body65`, `body67` (a run of an own body is its
-  WIN, its δ constants, its step function's call, `sha_leaf` and the run kept; generated from the text, each
-  `bodyN_shape` by `reflexivity`), closed. `Main/StepOk.v`: `step_aw_ok`, `step_dgw_ok` (`STEP_A` and
-  `STEP_DG` with g_D given by its value gdv and `wfold`'s hypothesis), closed.
-  **Next:** (2) each own body's decomposition (as
-  `Bodies.body_a`, by `split_runs`) and its `step_ok` (as `StepOk.step_a_ok` with g_D from (1), and
-  `stepa_step` / `stepdg_step` / `stepdge_step` with `wfold`'s hypothesis: Π wval ≡ Π (reven a − z) at the
-  entries of `vwin`, which `values_of` (box 6) must define as the tables' `fe2` values at X's bytes); (3) step
-  67 changes the state's shape (`CORE_LAST`): `loop_inv` up to step 66, then step 67 alone. Check: `cd
-  proofs && just bls::prove` (`bls12-381: built 36 files`).
+- **Stopped at (2026-12-14, end of session, last commit is the one with this text):** A8 boxes 1–4 done; box 5
+  (windows) has every ingredient proven, only the assembly is left. `just bls::prove` builds 39 files, green.
+  Load: `eval $(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)`, GNU Make first on PATH
+  (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove`. Effort: the user ran this
+  session at default effort; Extra High is advised for box 5's assembly start and for box 6 (new design).
+- **What exists for the loop (all closed, `Print Assumptions` = closed):**
+  - Specs of the functions (`Functions/`): `STEP_D__spec`, `STEP_D_spec` (`StepD.v`), `STEP_A_spec` (`StepA.v`),
+    `STEP_DG_spec`, `STEP_DGE_spec` (`StepDG.v`), `AZ_spec` (`Eval.v`, output bound `azb`), `QCHUNK_spec`
+    (`QChunk.v`). Inputs `stepX_raw` (witness words only < 2^256); the 2^384 checks by `Tighten.tighten`.
+  - `Pairing/Bridge.v`: each body's spec is one `Relations.step` (`stepd_step`, `stepdc_step`, `stepa_step`,
+    `stepdg_step`, `stepdge_step`; valuations `stepX_val`; the window product is the hypothesis `wfold …`).
+  - `Main/StepOk.v`: `sval` (state valuation: D, se, x, y, so, then `run_any`, `run_commit`), `step_run`,
+    `restv` (c_p, X_B, Y_B at z), `run_keep`; shared bodies `step_d_ok` (`n7159`), `step_dc_ok` (`n11830`),
+    `step_a_ok` (`n11822`, g_D = c_p); with g_D given (windows): `step_aw_ok` (`STEP_A`), `step_dgw_ok`
+    (`STEP_DG`), `step_dgew_ok` (`STEP_DGE`, the last step: its result matches `step_state_last` under
+    [fe; fo; se r2 + rel; x'; y'; so r2 + crel], with fe + fo ≡ D' and fe − fo ≡ `rconj_full` of `lfl`).
+  - `Main/LoopInv.v`: `pstep`, `linv acc ht S` (S = ((st, h), ((ra, rc), rest c_p X_B Y_B mo)) with st under
+    `sval`, the run under `step_run`, c_p / X_B / Y_B under `restv`), `step_ok n`, `loop_inv` (all 68 steps
+    keep `linv` ⇒ the loop's result is `linv` of the fold over `ksteps`), `leaf_ok n` (what a shared step's
+    leaf and δ constants give), `shared_step_ok` (the 62 shared steps keep `linv`).
+  - Windows: `Functions/Words.v` (`DIGIT8_eval`, …); `Main/Windows.v` (`tleaf6`, `tab_ok6`, `ent`, `ent_val`,
+    `wcall px pz q tbl`, `wcall_ok`: one window's value is `wval` = a(z) − z within `azb`); `Main/WinProd.v`
+    (the 6 PRODs through `acheck`: `prod1_spec` … `prod67_spec`, `wprod`, `gd_a`, `gd_d`); `Main/WinStep.v`
+    (each own body's WIN: `win1_ok`, `win8_ok`, `win18_ok` (additions, env `env_a` = ((X, zs), c_p)),
+    `win63_ok`, `win65_ok`, `win67_ok` (doublings, `env_d` = (X, zs)); the input S must have rc = `rc_val e`
+    and the rest's last part `encode 8 X`; their values `nth 0 (gd_a n (rhoN X zv cpv)) 0` /
+    `nth 0 (gd_d 3 (rhoN X zv)) 0`, `rhoN` the windows' `wv tbl q X zv`); `Main/WinVal.v` (`zvals z` = z,
+    z^2, z^4, .., z^10 as `zpow`; `ent_a`; `wval_reven`: `wval e (zvals z)` ≡ reven (`ent_a e`) − z;
+    `wfold_gd`; `wprod_map`); `Main/WinSteps.v` (`body1` … `body67`: a run of an own body = its WIN's run, its
+    δ constant `kNNNN`'s value d, its step function's run on ((((core, so), (ra, rc)), (λ, (f1, f2))), args),
+    `sha_leaf`, and the run kept).
+  - The own steps: 1 (`n11814`, 8 windows), 8 (`n15906`, 7), 18 (`n19996`, 7): additions, `STEP_A`, args
+    ((X_B, Y_B), g_D); 63 (`n21780`), 65 (`n23478`): committing doublings, `STEP_DG`, args (g_D, d); 67
+    (`n25176`): the last, `STEP_DGE`. Their δ constants: `k7162`, `k11835`, `k15925`, `k20085`, `k21783`,
+    `k23481`. Windows' bytes and tables: `wins1` … `wins67` in `WinStep.v`.
+- **Next, box 5's assembly (new file `Main/WinLoop.v`, about 2–3 hours):**
+  1. `run_zs`: from `matches (sval z r2 se so s v) (VPair ra rc) step_run`, `exists e, rc = rc_val e /\
+     matches (fun i => nth (i - 6) (zvals z) 0) (zs_val e) (els (repeat KB 6) 6)` (split rc with
+     `matches_pair_inv` only, D-A-17; `rc_val`'s positions 0, 1, 3, 5, 7, 9 are z^1, z^2, z^4, z^6, z^8, z^10).
+     And from `matches (restv z cp v) cpw (els [GB] 0)`: `matches (fun _ => cp) cpw (els [GB] 0)`.
+  2. `own_step_ok n` for n = 1, 8, 18 (additions) and 63, 65 (doublings): `step_ok n` (LoopInv's), under
+     premises (to be discharged in box 6): `mo = encode 8 X`; the window entries, `nth n (vwin v) [] = map
+     (fun '(tbl, q) => ent_a (ent (fst (tleaf6 8 tbl (wdig X q))) (snd (tleaf6 8 tbl (wdig X q))))) [(tbl,
+     q); …]` in `winsN`'s order; the leaf `wl_n` evaluates to (λ, (f1, f2)) with `f12 n`; and for every se,
+     so, s, gdv the leaf and the δ constant's value match under `stepa_val … gdv …` (resp. `stepdg_val`) with
+     the raw leaf bound and `els [UB; UB; UB; UB] 40` (resp. 38). Proof: `cbn [step_eval]` on
+     `LOwn wl_n (body_of …)`, `bodyN`, `run_zs`, `winN_ok`, then g_D's value gdv := `nth 0 (gd_a n (rhoN X
+     (zvals z) cp)) 0`; the `wfold` hypothesis by `wfold_gd` (ws := `map (rhoN …) (seq 0 n)`, `Forall2` by
+     `wval_reven` on each entry, `length (ent _ _) = 6` by `reflexivity`) and `wprod_map`, `ring`; then
+     `step_aw_ok` / `step_dgw_ok`, `pstep_two`, and the new `linv` as in `shared_step_ok`.
+  3. The last step (D-A-19): `loop_inv` ends at step 67 with the state's shape changed. Refactor `loop_inv`
+     into `loop_upto n` (its inner assertion `Hn` already proves it for every n ≤ 68 over `firstn n`), use
+     it at n = 67, then step 67 alone with `body67`, `win67_ok`, `step_dgew_ok`, into `linv_last`
+     (the state under `step_state_last` with [fe; fo; se; x; y; so], fe + fo ≡ D, fe − fo ≡ conj f(z)).
+  4. `steps_ok`: every n < 67 keeps `linv` (62 by `shared_step_ok`, 5 by `own_step_ok`): enumerate n with
+     `main_loop_own` / `Forall2_nth'` and `main_loop_kinds`.
+- **Then box 6 (`Main/Values.v`, about 2–3 hours):** `LINES` (δ's line constants per step, as `fp2 * fp2`:
+  their values must be the `fe2` of the δ constants' words in each step's text, by `vm_compute` — beware
+  `Z.div` on wide numbers, use `Z.shiftr`/`Z.land` as `Windows.eword`); `values_of` (λ and f from the leaves'
+  words by `fe2`, `vwin` from the tables at X's bytes as in step 2's premise, `vB`, `vP`, `vC`, `vac`,
+  `vtau` from the setup, A9); `main_loop_ok`: discharge `leaf_ok` (62 steps) and the own steps' premises from
+  the witness's typing (`words_ok`-like: every leaf word < 2^256) and the constants (by computation), then
+  `loop_upto 67` + step 67. Copy BN254's `Main/Values.v` first.
+- **Traps met today (more in the Log):** split `matches` of pairs only by `matches_pair`,
+  `matches_pair_inv`, `matches_pair_intro` (D-A-17: else 100 s at `Qed`); no `lia` on atoms like `c / modulus
+  10` (it hung: state bounds over abstract words); no `Z.div` by 2^1024 in `vm_compute` (use shifts); a
+  failing branch inside `repeat match` stops silently; after `destruct … eqn:E` in nested option matches,
+  `cbn beta iota in H` before `discriminate H`; compile new files under `timeout` (`timeout 300 rocq compile
+  -time -Q common/theories Common -Q bls12-381/theories BLS12381 <file>`, from `proofs/`); `just bls::prove`
+  re-runs the generators (`gen-impl`), which keep unchanged files. The Python parse used to read the bodies'
+  text (windows, paths, δ constants) was a throw-away script; `WinStep.v`'s and `WinSteps.v`'s generated
+  parts show its output, and each piece is checked by `reflexivity` against the text.
 - **Published for track B:** Pairing/Relations.v at c47f2f3
 - **Waiting on:** nothing. Track A needs nothing from track B.
 
@@ -497,6 +538,13 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   PROD only (0.5 s; on the whole body 69 s at `Qed`, the tables being normalized too). Chose (c). The window
   values enter PROD with `AZ`'s exact bound `azb` (`Eval.az_state` now keeps it; `GB` is too loose for the
   products' plan).
+- D-A-19 (2026-12-14) **The last step (67) gets its own invariant, after `loop_inv` is cut at 67 steps.** Step 67
+  (`STEP_DGE`) leaves the state (fe, fo, se, x, y), so `linv` (which reads (D, se, x, y)) cannot hold after
+  it. Options: (a) one `linv` with a case for the last shape (every step lemma would carry it); (b) the fold
+  over the first 67 steps with `linv` (`loop_inv`'s proof already shows each prefix), then step 67 alone into
+  `linv_last`. Chose (b): BN254's end (`step86_ok`, `step87_ok`) is also proven apart. `StepOk.step_dgew_ok`
+  states step 67's result under [fe; fo; se r2 + rel; x'; y'; so r2 + crel], with fe + fo ≡ D' and fe − fo ≡
+  `rconj_full` of the last committed value, what `Relations.last_relation` reads.
 
 ## Log
 
@@ -572,3 +620,6 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: A8 box 5: `Main/WinSteps.v` (the 6 own bodies' decompositions, generated, at the first try, 0.1 s).
   `just bls::prove` 39 files.
 - 2026-12-14: A8 box 5: `step_aw_ok`, `step_dgw_ok` (`StepOk.v`), at the first try. `just bls::prove` 39 files.
+- 2026-12-14: A8 box 5: `step_dgew_ok` (`StepOk.v`, 0.4 s). Session ended at 19:27 at the user's request, at a
+  clean point: box 5's ingredients are all proven; its assembly (`Main/WinLoop.v`) is next (Resume here).
+  This session: A8 boxes 1–4 done and box 5's parts, 23 commits from `3f2943a`.
