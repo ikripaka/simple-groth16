@@ -28,7 +28,7 @@ prefix: `bls-math:`.
   relations (`steps_ok` for B and δ), the end −ψ(B), conj(X) = X for X = D·π(a_c + w)·(a_τ + w), and one hypothesis
   on the key's constants (`(vrun vs · (a_τ + w))^h = (f_αβ · f_Lγ)^h`), it gives [r]B = O, e(A, B) ≠ 0 and e(A, B) =
   e(α, β)·e(L, γ)·e(C, δ). Only `Hasse.hasse`.
-  **Fixture run:** `run_pass` passed (1197 s); see the Log for `run_fail`.
+  **Fixture run:** passed, both cases (`run_pass`, `run_fail`; 20 min each).
   **Next:** with S1: `Param.v`, instantiate `root_count`, then map `Relations`' list at the flat ring to
   `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`; committed values substituted → `drun`; the
   last relation → conj(X) = X); `Sound.v` is then a composition. Without S1: B9's second box, `Keys/Constants.v`:
@@ -233,9 +233,13 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
 
 ### B9: Spec, Groth16 Verify, the key's constants (L4)
 
-- [ ] `Spec/BLS12381.v`: the curves, the affine Miller loop over |x| (with the conjugate for x < 0), the final
+- [x] `Spec/BLS12381.v`: the curves, the affine Miller loop over |x| (with the conjugate for x < 0), the final
   exponentiation; `Spec/Groth16.v`: Verify in product form. Run them in Rocq on the fixture's proof, and on any
   differential cases there are. Without cases, make a few with the harness and log it.
+  Done (D-B-12, D-B-14): `verify` and its MathComp reading `verify_equation`; `Spec/RunFixture.v` (`just
+  bls::run-spec`, 40 min, out of `prove`) runs it on the fixture: the proof with its public input passes
+  (`run_pass`), with the other transaction's input it fails (`run_fail`), as `ref.groth16_verify`. The run is on
+  `tower_Z`, which is not proven to be F_p12.
 - [ ] `tools/keys2rocq.py` and `Keys/Constants.v`: a checker, proven sound, for the key's constants that `main`
   uses: δ's fixed lines (`pairing.fixed_lines`), the (α, β) value, the window constants (T2 form of e(IC_i, γ)
   products), and the τ table. Here they are checked against the key. J2 checks that `main`'s constants are these.
@@ -435,4 +439,6 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   the 10 estimated). Traps: (10) `conjM` rewrites inside `sline` took 114 s, and `set` on an `mloop` term did not
   end: state the argument on variables (`conj_line`, `core_alg`). (11) the spec's untwist (`sq`) and
   `Curves.untwist` (`^+ 2`) do not unify by conversion in reasonable time: rewrite with `untwist_mc` (`miller_mloop`).
+- 2026-12-14: `just bls::run-spec` finished: `run_pass` 1197 s, `run_fail` 1196 s, both as `EXPECT`. B9's first box
+  ticked.
 
