@@ -22,11 +22,14 @@ prefix: `bls-impl:`.
   The own bodies' layout: an addition is `Pair (Pair (Comp (Pair (Pair st leaf) (Pair (Pair (X_B, Y_B) WIN) d))
   STEP_A) sha) run`, a doubling `… (Pair WIN d) STEP_DG …`; `WIN = Comp env (Comp (Pair windows Iden) PROD)`;
   env = ((X, (z, z^2, z^4, .., z^10)), c_p) at an addition (windows: px = [false; false], pz = [false;
-  true]), (X, zs) at a doubling (px = [false], pz = [true]). **Next:** (1) `Main/WinStep.v`: WIN's spec for
-  each own body: env's text reads X (the input word, in the run's rest `more`), the z powers (from
-  `run_commit`) and c_p from the step's input (prove `eval env_t input = Some env` by `cbn [eval]` on the cut
-  text), each window is `wcall px pz q tbl` (by `reflexivity`, with `tab_ok6` by `vm_compute`), then
-  `wcall_ok` and `prodX_spec`: g_D within `GB` of value Π wval · c_p; (2) each own body's decomposition (as
+  true]), (X, zs) at a doubling (px = [false], pz = [true]). `Main/WinStep.v`: step 1's WIN
+  (`win1_t`, cut from `n11814`) is `Comp env_a (Comp (Pair wins1 Iden) prod1_t)` (`win1_shape`, by
+  `reflexivity`), env_a reads X (the rest's last part), zs (z, z^2, z^4, z^6, z^8, z^10 from rc at
+  `rc_val`'s positions 0, 1, 3, 5, 7, 9) and c_p (`env_a_eval`), and `win1_ok` (closed, 8.6 s): g_D within
+  `GB`, value `wprod 8 (rho1 …) · c_p` with `rho1` the 8 windows' `wv` (a(z) − z at the entry of X's byte).
+  **Next:** (1) `win8_ok`, `win18_ok` (7 windows: read their q's and tables from the text as for step 1, a
+  Python parse of `Generated/MainLoop.v`) and `win63_ok`, `win65_ok`, `win67_ok` (doublings: env (X, zs),
+  `pxd = [false]`, `pzd = [true]`, `prod_d`; read their env text first) by `win1_ok`'s proof; (2) each own body's decomposition (as
   `Bodies.body_a`, by `split_runs`) and its `step_ok` (as `StepOk.step_a_ok` with g_D from (1), and
   `stepa_step` / `stepdg_step` / `stepdge_step` with `wfold`'s hypothesis: Π wval ≡ Π (reven a − z) at the
   entries of `vwin`, which `values_of` (box 6) must define as the tables' `fe2` values at X's bytes); (3) step
@@ -112,7 +115,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Pairing/Bridge.v` | `Pairing/Bridge.v` | each body's spec is one `Relations.step` at z | proven (no `gfac`/`wmul`: D-A-16) |
 | `Main/Steps.v`, `Main/Loop.v`, `Main/Bodies.v`, `tools/loop2rocq.py` | same names | 68 steps; kinds from `Base.Params.STEPS`; commits from `COMMIT` | proven |
 | `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | `StepOk.v`, `LoopInv.v` proven (the shared bodies); `Values.v` todo |
-| `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | `Windows.v` adapted (`wcall_ok` proven); `WinProd.v` (new: PROD by the checker, D-A-18) proven; `WinStep.v`, `WinSteps.v`, `WinLoop.v` todo |
+| `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | `Windows.v` adapted (`wcall_ok` proven); `WinProd.v` (new: PROD by the checker, D-A-18) proven; `WinStep.v` adapted (step 1's `win1_ok`); `WinSteps.v`, `WinLoop.v` todo |
 | (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v` | not needed: no Frobenius additions, no T6 | – |
 | `Functions/Words.v` | `Functions/Words.v` | `main` selects table entries by bits (8-bit digits); no `TOP2`; `BITS4`/`DIGIT4` added | proven |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | todo |
@@ -292,8 +295,8 @@ This milestone edits `../common/`, which A owns for this purpose only.
   window at its step; check whether τ and the tables are selected by bits (if so, copy `Functions/Words.v`).
   Progress: the tables are selected by bits: `Functions/Words.v` (copied, + `BITS4`/`DIGIT4`); `Main/Windows.v`
   `wcall_ok` (one window, closed); `Main/WinProd.v` (the 6 PRODs through `acheck`, closed); `tools/ir2rocq.py
-  --loop`, `Generated/IRLoop.v`. To do: WIN's spec per own body (env, windows, PROD), the own bodies'
-  decompositions and `step_ok`, step 67.
+  --loop`, `Generated/IRLoop.v`; `Main/WinStep.v` (`win1_ok`, step 1's g_D, closed). To do: WIN's spec for
+  the other 5 own bodies, the own bodies' decompositions and `step_ok`, step 67.
 - [ ] `Main/Values.v` (copy): `LINES` (δ's fixed lines; the constants are checked against the key in J2),
   `values_of`, `main_loop_ok`.
 
@@ -551,3 +554,6 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   and `Z.land` (`eword`, `ent`): 0.3 s + 0.09 s. A window's text is `wcall q tbl` by `reflexivity` (0 s).
 - 2026-12-14: A8 box 5: `Main/WinProd.v` (6 PRODs through `acheck`, closed, 25 s), `ir2rocq.py --loop`
   (`Generated/IRLoop.v`, 108 KB), `wcall` over any env, `Eval.azb`. `just bls::prove` 36 files.
+- 2026-12-14: A8 box 5: `Main/WinStep.v` (`win1_ok`, 18 s). Trap: a `repeat match … => … end` whose branch fails
+  (here it named `zv` after `destruct zv` had replaced it) stops silently; test the branch once alone. After a
+  `destruct … eqn:E` in a nested option `match`, `cbn beta iota in H` before `discriminate H`.
