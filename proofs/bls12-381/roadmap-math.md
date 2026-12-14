@@ -505,4 +505,6 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   hold with `ref.py` (random points, P1 = P2, P1 = −P2). `Keys/BilinearTest.v` (`just bls::test-bilinear`) computes an
   addition and a doubling with the spec's pairing; started, not finished when this was written. Trap: (19) state
   facts about `[r] P` over any two towers: on the concrete ones unification runs it.
+- 2026-12-14: `Keys/BilinearTest.v` finished, exit 0, 28 min 40 s: `test_add` (IC_0 + IC_1) 856 s, `test_dbl`
+  (2 IC_1) 862 s, both with γ. No run is open.
 
