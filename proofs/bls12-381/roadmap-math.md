@@ -21,16 +21,9 @@ prefix: `bls-math:`.
   (a Z tower to run it), `tools/keys2rocq.py` (`gen-math` writes `Generated/KeysFixture.v`), `Spec/RunFixture.v`
   (`just bls::run-spec`, out of `prove`). B8 (D-B-13): `Algebra/MillerSpec.v`, `miller_link` (the program's product
   of scaled lines along a valid run = the spec's Miller value · w^(3c)), commit `fbfb451`.
-  **Stopped in the middle of** `Algebra/PairNeg.v` (committed as a draft, **not in `_CoqProject`**, not built):
-  e(−P, Q) = e(P, Q)⁻¹ for every P, Q (`e_neg`), so that `verify`'s product form gives the equation e(A, B) =
-  e(α, β)·e(L, γ)·e(C, δ). The plan is in its header: untwisted points are `twisted` (conj fixes x, negates y),
-  `gadd` keeps that, a chord/tangent line at −P is −conj of the line at P (vertical: +conj), so the Miller value
-  at −P is ±conj of the one at P, (±1)^h = 1 by `Residue.final_easy`, and conj e = e⁻¹ (T2). It failed at
-  `untwist_tw` (line ~48): `rewrite !conjM` also unfolded w⁻¹^+2 into a product; give `conjM` its arguments
-  (`(conjM (emb q.1))`, `(conjM (emb q.2))`) and then `!conjX`. The rest of the file was never checked. To
-  resume: add `bls12-381/theories/Algebra/PairNeg.v` after `MillerSpec.v` in track B's block of `_CoqProject`,
-  build it (`make -f Makefile.rocq bls12-381/theories/Algebra/PairNeg.vo` after `rocq makefile -f _CoqProject -o
-  Makefile.rocq`), fix lemma by lemma, then remove the DRAFT line from its header.
+  Third session (2026-12-14): `Algebra/PairNeg.v` (`e_neg`: e(−P, Q) = e(P, Q)⁻¹ for every P, Q) and
+  `Spec/Equation.v` (`verify_equation`: `verify` ⇔ the curve, G2 and range checks, e(A, B) ≠ 0 and e(A, B) =
+  e(α, β)·e(L, γ)·e(C, δ)), both closed (D-B-14).
   **The fixture run is not confirmed:** `just bls::run-spec` ran 19 min (the old file computed each case twice:
   tactic and `Qed`) and was stopped with no result. `Spec/RunFixture.v` now uses `vm_cast_no_check` (once per
   case); expect about 10 min per case. Run it once (`cd proofs && just bls::run-spec`, in the background) and log
@@ -88,7 +81,7 @@ against A's constant by computation.
 | (none) | `Math/Fp2.v` | not needed in B: it relates A's blocks to MathComp. If J1 needs it, the coordinator copies it into `Join/` | – |
 | `Algebra/Torus.v`, `Algebra/Residue.v` | none (BN254's M6b is open) | new: conj = π⁶ in the tower, T2, c(a) = (a + w)/(a − w), the residue theorem (D-B-10) | proven |
 | `Algebra/Steps.v`, `Algebra/RootCount.v`, `Algebra/MillerSpec.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` wait for S1 (D-B-11) | proven (generic part) |
-| `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/ZInst.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | adapted (spec written; the fixture run is in the Log) |
+| `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/Equation.v`, `Algebra/PairNeg.v`, `Spec/ZInst.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | adapted (spec written; the fixture run is in the Log) |
 | other `Algebra/*.v`, `Keys/*.v` | no BN254 proof (BN254's M6b and M7a are open) | write new, following M6b's and M7a's boxes in BN254's roadmap | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
@@ -361,6 +354,14 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `loop_inv`), so the spec's vertical-line and O cases never arise. `ring` failed on `w ^+ (3 * c)` (symbolic
   exponent): rewrite the powers apart, then `ring` on atoms in a `comNzRingType`. By: me.
 
+- D-B-14 (2026-12-14) **The equation from the product form, with no bilinearity.** `verify` tests e(−A, B)·… = 1,
+  the theorem states e(A, B) = …. `e_neg` closes the gap from conj = π⁶ alone: it fixes the untwisted points' x
+  and negates their y (`twisted`, kept by `gadd_tw`), so a chord or tangent line at −P is −conj of the line at P
+  and the vertical one is +conj (`gline_neg`); the sign dies under h (`sg_final`) and conj e = e⁻¹
+  (`final_conj_inv`; for f = 0 both are 0). No hypothesis on P or Q, no axiom. `verify_equation` is an
+  equivalence and carries e(A, B) ≠ 0: the product form implies it, and without it 0 = 0 would satisfy the
+  equation. By: me.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -414,4 +415,8 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   draft outside the build (see **Resume here**). `just bls::run-spec` stopped after 19 min with no result: the
   fixture run is still to do. (7) `rewrite !conjM` unfolds `x ^+ 2` into `x * x` by conversion: give the
   arguments.
+- 2026-12-14 (third session): `PairNeg.v` and `Spec/Equation.v` done (D-B-14), a few seconds each. Traps: (8)
+  rewriting in a goal that holds `final` or `miller` terms takes minutes (`mul1r`, `!final_mul`): prove the step
+  for any multiplicative map or on variables, and apply it with `exact:`, `etrans` or `f_equal`. (9) `cbn .. in
+  Hx Hy *.` is a syntax error. `keys2rocq.py` leaves an unchanged file alone, so `prove` no longer rebuilds it.
 

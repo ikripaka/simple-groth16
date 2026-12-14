@@ -155,6 +155,8 @@ bls12-381/theories/Spec/BLS12381.v
 bls12-381/theories/Spec/Groth16.v
 bls12-381/theories/Spec/Instance.v
 bls12-381/theories/Algebra/MillerSpec.v
+bls12-381/theories/Algebra/PairNeg.v
+bls12-381/theories/Spec/Equation.v
 bls12-381/theories/Spec/ZInst.v
 bls12-381/theories/Generated/KeysFixture.v
 # ---- end of track B

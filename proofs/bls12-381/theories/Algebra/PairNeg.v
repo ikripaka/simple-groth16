@@ -1,7 +1,5 @@
 (** * e(-P, Q) = e(P, Q)^-1 for the spec's pairing (B9)
 
-    DRAFT, NOT BUILT (not in _CoqProject; see roadmap-math.md, Resume here): it stops in [untwist_tw] (line 48).
-
     New.  The spec's verify is a product with e(-A, B) ([Spec/Groth16.v], as [ref.groth16_verify]); the theorem
     states e(A, B) = e(alpha, beta) e(L, gamma) e(C, delta).  The step between them is [e_neg], for every P and Q
     (no group order, no bilinearity):
@@ -44,11 +42,16 @@ Lemma conj_winv : conj w12^-1 = - w12^-1. Proof. by rewrite conjV conj_w invrN. 
 Definition twisted (U : F12 * F12) : Prop := conj U.1 = U.1 /\ conj U.2 = - U.2.
 Definition twp (T : option (F12 * F12)) : Prop := if T is Some U then twisted U else True.
 
+Lemma cubeN (R : comNzRingType) (a : R) : (- a) ^+ 3 = - a ^+ 3.
+Proof. by rewrite exprS sqrrN mulNr -exprS. Qed.
+
 Lemma untwist_tw q : twisted (Curves.untwist q).
 Proof.
   rewrite /Curves.untwist /scale /fmap2 /twisted. cbn [fst snd].
-  rewrite !conjM !conjX conj_emb conj_winv sqrrN. split; first by [].
-  by rewrite exprSr exprNn sqrrN -exprSr mulrN.
+  (* give conjM its arguments: [!conjM] also unfolds the powers into products *)
+  split.
+  - by rewrite (conjM (emb q.1)) conjX conj_emb conj_winv sqrrN.
+  - by rewrite (conjM (emb q.2)) conjX conj_emb conj_winv cubeN mulrN.
 Qed.
 
 (** The identities, in any commutative ring (ring does not run on F_p12 itself). *)
@@ -66,14 +69,15 @@ Proof. ring. Qed.
 
 Lemma dbl_l_neg U : twisted U -> conj (dbl_l U) = - dbl_l U.
 Proof.
-  case: U => [x y] [Hx Hy]. rewrite /dbl_l. cbn [fst snd] in Hx Hy *.
+  case: U => [x y] [Hx Hy]. rewrite /dbl_l. cbn [fst snd] in Hx. cbn [fst snd] in Hy. cbn [fst snd].
   by rewrite conj_div conjM conjX conjM !conj_nat Hx Hy mulrN invrN mulrN.
 Qed.
 
 Lemma add_l_neg U V : twisted U -> twisted V -> conj (add_l U V) = - add_l U V.
 Proof.
-  case: U => [x y] [Hx Hy]; case: V => [x' y'] [Hx' Hy']. rewrite /add_l. cbn [fst snd] in Hx Hy Hx' Hy' *.
-  by rewrite conj_div !conjB Hx Hy Hx' Hy' -opprD addrC -mulNr opprB.
+  case: U => [x y] [Hx Hy]; case: V => [x' y'] [Hx' Hy']. rewrite /add_l. 
+  cbn [fst snd] in Hx. cbn [fst snd] in Hy. cbn [fst snd] in Hx'. cbn [fst snd] in Hy'. cbn [fst snd].
+  by rewrite conj_div !conjB Hx Hy Hx' Hy' opprK -mulNr opprB [- y' + y]addrC.
 Qed.
 
 Lemma aff_tw U l : conj U.1 = U.1 -> conj U.2 = - U.2 -> conj l = - l ->
@@ -164,7 +168,8 @@ Theorem miller_neg x y q :
   exists s, miller o12 (Some (E x, - E y)) (Some (Curves.untwist q)) =
             sg s * conj (miller o12 (Some (E x, E y)) (Some (Curves.untwist q))).
 Proof.
-  rewrite /miller /mloop. apply: (fold_neg (untwist_tw q) STEPS 1 1 false); first exact: untwist_tw.
+  rewrite /miller /mloop.
+  apply: (@fold_neg x y _ (untwist_tw q) STEPS 1 1 false (Some (Curves.untwist q))); first exact: untwist_tw.
   by rewrite /sg mul1r conj1.
 Qed.
 

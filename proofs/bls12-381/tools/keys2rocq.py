@@ -89,7 +89,9 @@ def main() -> None:
     lines.append('(** ref.groth16_verify on (PF, XS), (PF2, XS2), (PF, XS2), (PF2, XS). *)')
     lines.append(f"Definition EXPECT : list bool := [{'; '.join('true' if e else 'false' for e in expect)}].")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text('\n'.join(lines) + '\n')
+    text = '\n'.join(lines) + '\n'
+    if not out.exists() or out.read_text() != text:  # unchanged: keep the file's time, so make does not rebuild
+        out.write_text(text)
     print(f'{out}: {len(cases)} proofs, expected {expect}')
 
 
