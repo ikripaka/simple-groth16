@@ -113,6 +113,8 @@ bls12-381/theories/Generated/IRFuncs.v
 bls12-381/theories/Tests/BlocksMain.v
 bls12-381/theories/Functions/Tighten.v
 bls12-381/theories/Functions/StepD.v
+bls12-381/theories/Functions/StepA.v
+bls12-381/theories/Functions/StepDG.v
 # ---- end of track A
 #
 #
