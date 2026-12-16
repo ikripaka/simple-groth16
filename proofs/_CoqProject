@@ -173,4 +173,5 @@ bls12-381/theories/Algebra/RootCount2.v
 bls12-381/theories/Algebra/RootProg.v
 bls12-381/theories/Algebra/ParamRel.v
 bls12-381/theories/Algebra/Degree.v
+bls12-381/theories/Algebra/Link.v
 # ---- end of track B

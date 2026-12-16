@@ -40,10 +40,12 @@ prefix: `bls-math:`.
   `combine_at_z`; `eval_hom` with e = `Flat.E`, x = `w12` gives the relations in F_p12).
   Then B8-rc1 (D-B-21): `Algebra/RootCount2.v`, `Algebra/RootProg.v`, `root_count_prog` closed.
   Then B8-rc2 (D-B-22): `ParamRel.v`, `Degree.v`, `deg_S_prog` (size S ≤ 159), `deg_SQM` closed; request R-B-02
-  to A for the witness's shape. **Next:** B8-rc3 (the count of bad (r, r2), maybe a request to the coordinator),
-  or the link boxes below (they need neither). Then map
-  `Relations`' list at the flat ring to `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`;
-  committed values substituted → `drun`; the last relation → conj(X) = X); the constants' hypothesis is
+  to A for the witness's shape. Then the points' links (D-B-23): `Algebra/Link.v`, `link_points` (slopes →
+  `steps_ok`, end relations → −ψ(B)), `line12` closed. **Next:** the Miller value's box: from `Relations`' D
+  relations (each step's D·(window factors)·lines, a committed value's `sub D f`) and the last relation, in F_p12,
+  to `Core.drun` and conj(X) = X (`core_sound`'s hypotheses; `step12` and `run12` are the pattern: extend the
+  invariant with D = the committed value times the run so far). B8-rc3 (the count of bad (r, r2)) may wait or be a
+  request to the coordinator. Then the constants' hypothesis is
   `Keys/Bilinear.v`'s `keys_sound_bilinear` (from the general `bilinear_l`, D-B-18), δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
   (`vs_size`, `Windows.vs_neq0`) and w + a_τ is `end_of x (top_of c)`. `Sound.v` is then a composition, and
   `CheckMath.v` its `Print Assumptions`. `Sound.v`'s theorem takes `bilinear_l` as a hypothesis (R-B-01, answered).
@@ -119,6 +121,7 @@ against A's constant by computation.
 | `Algebra/RootProg.v` | none | the program's exponents, `combine_rels` as `combine2`, `root_count_prog` | proven |
 | `Algebra/ParamRel.v` | none | parametricity of `Relations` with a relation (two values, two rings) | proven |
 | `Algebra/Degree.v` | none | degree bounds: polynomials against `deg_ring`; deg S ≤ 158 for `WIN_PLAN` | proven |
+| `Algebra/Link.v` | none | `Relations` in F_p12: the run's points (`steps_ok`, the end −ψ(B)), the lines | proven |
 | `Algebra/Sound.v` | none (BN254's M6b is open) | write new, over `Relations.v` | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
@@ -269,10 +272,16 @@ is its own open box.
   `pairing.relations`, on F_p2 values), `step_dbl` (y ≠ 0), `step_add` (T ≠ B; x ≠ x_B follows), `no_2tors`,
   `bmul_neq` ([k]B ≠ B if gcd(k − 1, h2·r) = 1), `loop_inv`, `loop_end` (`steps_ok B B ss` over `STEPS` ⇒ the end is
   [|x|]B). Only `Hasse.hasse`.
-- [ ] `Relations`' slope relations ⇒ `steps_ok`, and its lines are `sline` (`Math/Lines.v`'s).
+- [x] `Relations`' slope relations ⇒ `steps_ok`, and its lines are `sline` (`Math/Lines.v`'s).
+  Done (D-B-23): `Algebra/Link.v`: `R12` (`Relations` in F_p12, `ring_at Flat.E w12`), `rels12_zero` (M divides
+  every polynomial relation ⇒ every F_p12 relation is 0), `f2run`/`sB` (the run the witness's slopes define, on
+  F_p2 points), `step12`, `run12`, `link_points` (all relations 0 ⇒ `kinds (sB v) = STEPS` and
+  `steps_ok (Bv v) (Bv v) (sB v)`), `line12` (a step's line in F_p12 is `MillerSpec.sline`). Closed.
 - [x] G2 from the loop's end: the end = −ψ(B) ⇒ [r]B = O. Done (D-B-11): `Steps.steps_g2` (in `Steps.v`, not a new
   `Algebra/G2.v`: its name would clash with `Math/G2.v`). Only `Hasse.hasse`.
-- [ ] `Relations`' two end relations ⇒ the end is −ψ(B).
+- [x] `Relations`' two end relations ⇒ the end is −ψ(B).
+  Done (D-B-23): `link_points`'s third part, `Some (last_pt (Bv v) (sB v)) = neg (psio (Some (Bv v)))`, the
+  hypothesis of `Steps.steps_g2`. Closed.
 - [x] `Algebra/MillerSpec.v`: the spec's Miller loop (B9's `Spec/BLS12381.v`) is the program's product of scaled
   lines. Done (D-B-13): `pmiller` (f² ℓ at a doubling, f ℓ at an addition, ℓ = `sline`, the line times w³ with the
   step's slope), `miller_link` (if `steps_ok B B ss` over `STEPS`: `pmiller P B ss` = the spec's f_{|x|,B′}(P) ·
@@ -518,6 +527,19 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   explicitly and avoid `//`/`by` with such a hypothesis in context; (2) `(size (S - Q * M) <= ...)%N` reads `-`
   in nat: write `(S - Q * M)%R`; (3) a `let` under a boolean `<=` sits inside `is_true`, so `move=>` cannot
   introduce it; (4) `addnS` rewrote the first `_ + _.+1` it found (in the right side): instantiate it. By: me.
+- D-B-23 (2026-12-16) **The links read the relations in F_p12, and the run of points is defined from the slopes.**
+  `R12` = `ring_at Flat.E w12` (D-B-20's `eval_hom` makes it the polynomial relations at w12, so M | every one
+  gives 0, `rels12_zero`). There an F_p2 constant is `emb (psi2 a)` (`phi12`), so the state's (x, y) stays the image
+  of an F_p2 point. The witness gives slopes, not points: options (a) take the points as the relations' x, y and
+  read them back from F_p12 (needs an inverse of `emb` on its image), (b) define the run on F_p2 from the slopes
+  (`f2run`: each step's next point by `dbl_next`/`add_next`) and prove by induction that the state is its image
+  (`step12`, `run12`). Chose (b): `emb_inj` only, on equations. Traps (all took a hang or a failed match):
+  (1) `/=` on a step in F_p12 unfolds `phi` of Z constants and hangs: unfold with `cbn beta iota zeta delta [..]`
+  naming the heads; (2) `apply:` with the goal over `Relations.relations` hung (unification unfolds it):
+  generalize the list first; (3) `rmorphM`/`rmorphB` leave `emb`'s canonical structure on the right, which later
+  rewrites miss: `embB`/`embM`/`emb_nat` state them with plain `emb`; (4) `rk R12 2` is `E (phi 2)` under the
+  rmorphism structure, so a lemma about plain `E (phi 2)` does not match: state it as `rk R12 2`, then reduce;
+  (5) `cbn ... in H1 H2` was a syntax error here: `move: H1 H2; cbn ...; move=> H1 H2`. By: me.
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -618,3 +640,5 @@ and the toolchain D-G-15 (which supersedes D-G-10).
 - 2026-12-16: B8-rc2 done (D-B-22): `ParamRel.v` (2 s), `Degree.v` (2 s); `relations_rel`, `deg_S_prog`, `deg_SQM`
   closed; `dmax_plan` = 158 by `vm_compute`. The fixture's witness has `WIN_PLAN`'s window counts and 6-coefficient
   a's (checked from `Generated/RelTest.v`). Request R-B-02 to A.
+- 2026-12-16: the points' links done (D-B-23): `Algebra/Link.v` (18 s); `rels12_zero`, `link_points`, `line12`
+  closed.
