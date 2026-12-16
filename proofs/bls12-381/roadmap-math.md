@@ -11,8 +11,8 @@ prefix: `bls-math:`.
 
 ## Resume here
 
-- **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/` (no worktree: D-G-11). G0 is its commit
-  `8153ecf`.
+- **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/`, rebased onto
+  `local_origin/feat/rocq-proofs-bls` on 2026-12-16 (D-B-19). G0 is that branch's `6d8fe1d` (A's).
 - **Stopped at (2026-12-11, second session):** S1 still not published (A's branch is at G0, A not started), so
   this session did the parts of B8 and B9 that do not read `Relations.v`. B9's spec (D-B-12): `Spec/BLS12381.v`
   (group law, lines, Miller loop over `STEPS`, e(P, Q) = f^(−h), over a record of field operations `fops`),
@@ -45,11 +45,10 @@ prefix: `bls-math:`.
 - **S1 (A's `Pairing/Relations.v`): published at `c47f2f3`** on `local_origin/feat/rocq-proofs-bls`, the one branch for
   all work since D-G-14 (2026-12-10). Correction (2026-12-14): the sessions here said "S1 not published, A not
   started" because they looked only at `feat/rocq-bls-impl`, which D-G-14 retired. A is at A6 (`a2d726f`).
-  **Next: merge that branch here.** A dry run conflicts in `_CoqProject`, the two justfiles, `roadmap.md` and
-  `Base/{Params,Zp,OnCurve}.v`. `Base/` was written twice (G0 on each branch) and differs, also in names (x is `x`
-  there, `BLS_X` here: D-G-12): which version stays is the coordinator's and user's call. Settle those first. Then B8's open boxes.
+  **Merged** (2026-12-16) by rebasing this branch onto it (D-B-19): `Relations.v` is here, `Base/` is A's G0, the
+  toolchain is D-G-15. **Next: B8's open boxes.**
 - **Libraries:** Rocq 9.3.0, Stdlib 9.2.0, MathComp 2.6.0 (ssreflect, algebra, field; `ring`/`field` built in), in
-  the switch `CP.2025.08.0~9.0~2025.08` (D-G-10).
+  the switch `CP.2025.08.0~9.0~2025.08` (D-G-15).
 
 ## Requests
 
@@ -119,7 +118,7 @@ and b′ = 4ξ), `PointGroup.v`, `Hasse.v` (the labelled axiom), `GroupModel.v`.
 | B5 | Frobenius, ψ, constants | L2 | B4 | 2 | done |
 | B6 | Group orders, G2 membership | L2 | B5 | 3–4 | done |
 | B7 | The torus and the residue witness | L3 | B5 | 3–5 | done |
-| B8 | Relations ⇒ pairing (`root_count`, `relations_sound`) | L3 | B6, B7, **S1** | 4–8 | in progress: 5 of 12 boxes |
+| B8 | Relations ⇒ pairing (`root_count`, `relations_sound`) | L3 | B6, B7, **S1** | 4–8 | in progress: 6 of 12 boxes (S1 merged 2026-12-16) |
 | B9 | Spec, Groth16 Verify, the key's constants | L4 | B8 | 3–4 | in progress: 2 of 3 boxes |
 
 B6 and B7 are independent of each other.
@@ -219,8 +218,8 @@ No BN254 proof to copy: follow the boxes of BN254's M6b.
 Boxes that had a part without `Relations` are split (2026-12-14): the part done is ticked, the link to `Relations`
 is its own open box.
 
-- [ ] **Merge S1:** published by A at `c47f2f3`, on `local_origin/feat/rocq-proofs-bls` (the one branch since D-G-14),
-  not merged here yet. Log the hash. From then on,
+- [x] **Merge S1:** published by A at `c47f2f3`, on `local_origin/feat/rocq-proofs-bls` (the one branch since D-G-14).
+  Done (2026-12-16, D-B-19): this branch rebased onto it, at `6e64a84`. From then on,
   read A's files and never edit them.
 - [ ] `Algebra/Param.v`: `Relations`' relations over `num_ring z` are the relations over the flat polynomial ring,
   evaluated at z.
@@ -274,10 +273,11 @@ is its own open box.
 
 ## Decisions
 
-The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain and branch are D-G-10..D-G-12.
+The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; G0's are D-G-11..D-G-13, the one branch D-G-14,
+and the toolchain D-G-15 (which supersedes D-G-10).
 
 - D-B-01 (2026-12-11) **`Math/BLS12381.v` states the family's formulas as functions (`bls_p`, `bls_r`, `bls_t`) and
-  checks them at `BLS_X`, like BN254's `bn_p`, `bn_r`.** It adds what BLS needs and BN254 did not: `H1` (#E(F_p) =
+  checks them at x, like BN254's `bn_p`, `bn_r`.** (Since D-B-19 `bls_p`, `bls_r` are `Base.Params`'.) It adds what BLS needs and BN254 did not: `H1` (#E(F_p) =
   h1·r, a cofactor now), `LAMBDA` with `r_div_lambda` (proved from `h1_r_p_x` by `ring`, not by computation), `H`
   with `h_split` (easy and hard parts), and the bits of |x| (`ate_bits_val`). By: me.
 - D-B-02 (2026-12-11) **Certificates with a partial factorization of N − 1.** BN254's `prime_cert.py` factored N − 1
@@ -430,6 +430,16 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   inconsistent, a wrong hypothesis only makes the theorem that has it empty. Consequence: the key's IC points must
   be in G1 and γ in G2 (`chk_points`, 7 min). `Keys/Constants.v` keeps `bilin_at` as its interface, so that
   RunKeys.v (37 min) stays valid; `Keys/Bilinear.v` derives it. By: me (user agreed).
+- D-B-19 (2026-12-16) **This branch rebased onto `local_origin/feat/rocq-proofs-bls` (`6e64a84`); A's G0 stays.**
+  The user: "pls rebase feat/rocq-bls-math onto local_origin/feat/rocq-proofs-bls", then "Go ahead" to: drop this
+  branch's G0 (`8153ecf`), keep A's `Base/` (`6d8fe1d`), and keep the 9.3 port as D-G-15. Both branches had written
+  `Base/` at G0, with other names (x vs `BLS_X`, `p_mod6` vs `p_mod_6`, `frob1_2_def` vs `frob1_2_spec`) and
+  `ATE_BITS` with 64 bits (A's) vs 63; the port's D-G-10 clashed with A's D-G-10 (Rocq 9.1.1). Changed in the
+  replayed commits, so each still builds: `Math/BLS12381.v` (B1) takes `bls_p`, `bls_r`, `p_of_x`, `r_of_x`,
+  `bits_val` from `Base.Params`, `p_exact` from `p_div3`, and `x_abs_bits` says 6 bits set of 64; `Math/Curves.v`
+  (B4) rewrites `-twist_b_xi` (A's states f2mul (4, 0) ξ = `TWIST_B`). `STEPS` is the same list in both (A's takes
+  `tl` of its 64 bits). This branch's own D-G-11, D-G-12 (branch layout, its `Params.v`) went with its G0. The old
+  tip is kept as `backup/rocq-bls-math-pre-rebase` (`782fada`). By: the user.
 
 ## Log
 
@@ -520,4 +530,7 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: checklist reviewed. Every lemma and file named in a ticked box exists (`step_ks_end` was a wrong name
   for `kend_x`), `just bls::prove` exit 0, nothing `Admitted`; only `Hasse.hasse` where a box says so. B8's mixed
   boxes split: 5 parts ticked, 7 open. Found S1 published (**Resume here**).
-
+- 2026-12-16: rebased onto `local_origin/feat/rocq-proofs-bls` at `6e64a84` (D-B-19). From clean
+  (`just clean`, then `just bls::gen-impl bls::gen-math` first, since a clean `just prove` stops at `bn254::prove`:
+  its makefile lists A's `Generated/` files, which do not exist yet): `just prove` exit 0, 24 min 3 s (2517 s
+  CPU); common 14 files, BN254 65 (`Check.v`'s report: all closed), BLS12-381 73. No `Admitted`, no `Axiom`.
