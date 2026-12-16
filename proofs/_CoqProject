@@ -171,4 +171,6 @@ bls12-381/theories/Generated/KeysFixture.v
 bls12-381/theories/Algebra/Param.v
 bls12-381/theories/Algebra/RootCount2.v
 bls12-381/theories/Algebra/RootProg.v
+bls12-381/theories/Algebra/ParamRel.v
+bls12-381/theories/Algebra/Degree.v
 # ---- end of track B

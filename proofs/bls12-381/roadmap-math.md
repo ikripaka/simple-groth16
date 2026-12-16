@@ -39,8 +39,9 @@ prefix: `bls-math:`.
   Fifth part (2026-12-16): rebased onto A's branch (D-B-19), then `Algebra/Param.v` (D-B-20: `relations_at_z`,
   `combine_at_z`; `eval_hom` with e = `Flat.E`, x = `w12` gives the relations in F_p12).
   Then B8-rc1 (D-B-21): `Algebra/RootCount2.v`, `Algebra/RootProg.v`, `root_count_prog` closed.
-  **Next: B8-rc2, the degree of S** (see its box: the lengths as hypotheses, and num(−w) = den for the last
-  relation), or, if that waits, the link boxes below (they do not need it). Then map
+  Then B8-rc2 (D-B-22): `ParamRel.v`, `Degree.v`, `deg_S_prog` (size S ≤ 159), `deg_SQM` closed; request R-B-02
+  to A for the witness's shape. **Next:** B8-rc3 (the count of bad (r, r2), maybe a request to the coordinator),
+  or the link boxes below (they need neither). Then map
   `Relations`' list at the flat ring to `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`;
   committed values substituted → `drun`; the last relation → conj(X) = X); the constants' hypothesis is
   `Keys/Bilinear.v`'s `keys_sound_bilinear` (from the general `bilinear_l`, D-B-18), δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
@@ -66,6 +67,13 @@ To the coordinator or track A. Each one gets an ID (R-B-nn), a date and its stat
   explicit hypothesis of the end theorem (weaker than an axiom for all P, Q). Proving it needs the pairing's
   bilinearity, i.e. divisors or Weil reciprocity, which neither MathComp nor this project has.
 
+- R-B-02 (2026-12-16, open, to track A) **The witness's shape, for the degree of S (`Degree.deg_S_prog`).** B's
+  bound size S ≤ 159 takes, about the values v that `main` accepts: `sizes_ok v` (a_c, a_τ and every window's a
+  with at most 6 coefficients, every committed f with at most 12), `length (vac v) = 6`, and
+  `map length (vwin v) = Degree.WIN_PLAN` (window factors at steps 1, 8, 18, 63, 65, 67: 8, 7, 7, 3, 3, 3, as
+  `pairing.window_plan(1)`; the fixture's witness in `Generated/RelTest.v` has exactly these, checked
+  2026-12-16). And Q's size (`pairing.q_words(158)` = 152 coefficients), for `deg_SQM`. Could `main_impl`'s facts
+  state these (or say where they come from)?
 ## Facts to rely on (from `groth/bls12_381/ref.py`, `poly.py`, `pairing.py`)
 
 - x = −0xd201000000010000, r = x⁴ − x² + 1, p = (x − 1)²·r/3 + x (381 bits), h1 = (x − 1)²/3, #E(F_p) = h1·r = p − x.
@@ -109,6 +117,8 @@ against A's constant by computation.
 | `Algebra/Param.v` | none (BN254's M6b is open) | new: `ring_ops` morphisms carry `Relations`' relations; polynomials at z | proven |
 | `Algebra/RootCount2.v` | `Algebra/RootCount.v` (this tree) | two challenges: distinct monomials r^a r2^b, bad pairs in {poly {poly F}} | proven |
 | `Algebra/RootProg.v` | none | the program's exponents, `combine_rels` as `combine2`, `root_count_prog` | proven |
+| `Algebra/ParamRel.v` | none | parametricity of `Relations` with a relation (two values, two rings) | proven |
+| `Algebra/Degree.v` | none | degree bounds: polynomials against `deg_ring`; deg S ≤ 158 for `WIN_PLAN` | proven |
 | `Algebra/Sound.v` | none (BN254's M6b is open) | write new, over `Relations.v` | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
@@ -245,10 +255,12 @@ is its own open box.
     (`exps`, `exps_uniq`, `combine_poly`: `combine_rels` over `poly_ring` is `combine2`; `size_relations`: 104;
     `root_count_prog`: the program's S(z) = Q(z) M(z) in F_p ⇒ M | every relation, or (r, r2) bad, or z a root of
     the nonzero S − Q M). Closed.
-  - [ ] B8-rc2, the degree: deg S ≤ 158 (`Relations.commit_shape`), so S − Q M has fewer than max(159, size Q + 12)
-    roots. Needs the witness's lists' lengths (a's: 6, f's: 12) as hypotheses and, for `last_relation`, that
-    num(−w) = den (the last step commits, t = π(w) is odd in w): over `poly_ring` `rconj_sub` is a plain
-    subtraction, so `deg_ring`'s (NEG, odd) is a fact about these values, not about the ring.
+  - [x] B8-rc2, the degree: deg S ≤ 158 (`Relations.commit_shape`), so S − Q M has fewer than max(159, size Q + 12)
+    roots. Done (D-B-22): `Algebra/ParamRel.v` (`rrel`, `vrel`, `relations_rel`: parametricity with a relation)
+    and `Algebra/Degree.v` (`dbound`, `degB`, `deg_relations`, `degB_shape`, `WIN_PLAN`, `dmax_plan` = 158,
+    `deg_S_prog`: size S ≤ 159, `deg_SQM`: size (S − Q M) ≤ max(159, size Q + 12)). Hypotheses on the witness:
+    `sizes_ok v`, |a_c| = 6, the windows' counts = `WIN_PLAN` (R-B-02). Closed. The (NEG, odd) of the last
+    relation was not needed: it is not the largest degree.
   - [ ] B8-rc3, the bad pairs' count: how many words give a bad (r, r2) (pairing.py: about #relations / 2^128 per
     hash query; a_j ≤ 1, so P_k is affine in Y1). For the coordinator's statement of the end theorem; may stay
     outside Rocq as a labelled argument (a request then).
@@ -489,6 +501,23 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   `combine_poly`'s lists became implicit (`@cstep R`); (2) `ring` on {poly F} needs `ring_tactic` imported (else
   Stdlib's: "Cannot find a declared ring structure"); (3) a `rewrite` with a side condition put the condition
   first here: prove it before, with `have`. By: the user (the form), me (the rest).
+- D-B-22 (2026-12-16) **The degree of S by parametricity with a relation, and the window plan as a hypothesis.**
+  A degree only bounds a polynomial, so `Param.v`'s maps do not apply. Options: (a) unfold the 68 steps over
+  {poly F} and bound each relation by hand; (b) `ParamRel.v`: `rrel rel Kz Le Lf` (operations keep `rel` for
+  related arguments; lists related by Le for `reven`, Lf for `rfull`), `vrel` for the values, and
+  `relations_rel` once, by the text of `Relations.step` (the tactic `rs` follows it term by term). Chose (b). Used
+  twice: polynomial ~ `degB` (`dbound`: even/odd coefficients vanish above the pair) with lists of ≤ 6 / ≤ 12
+  coefficients; and `degB` = `degB` on other values (`vshape`): the degrees depend only on each step's number of
+  window factors and |a_c|, so `vm_compute` gives the largest, 158 (`dmax_plan`). `degB` is `deg_ring` with
+  `rconj_sub` a subtraction: over {poly F} it is one, and `deg_ring`'s (NEG, odd) for the last relation is a fact
+  about conjugate values, not needed (that relation's degrees: (90, 91) in `degB`, (NEG, 91) in `deg_ring`,
+  computed). The window plan is not in A's files:
+  `WIN_PLAN` is `pairing.window_plan(1)` written out, a hypothesis `map length (vwin v) = WIN_PLAN` (R-B-02).
+  Traps: (1) `rewrite degB_shape // in Hd` hung (> 10 min): `//` runs `done`, which compares the goal with the
+  hypotheses by conversion and so evaluates `dmax (relations degB v ...)` on open values; give side conditions
+  explicitly and avoid `//`/`by` with such a hypothesis in context; (2) `(size (S - Q * M) <= ...)%N` reads `-`
+  in nat: write `(S - Q * M)%R`; (3) a `let` under a boolean `<=` sits inside `is_true`, so `move=>` cannot
+  introduce it; (4) `addnS` rewrote the first `_ + _.+1` it found (in the right side): instantiate it. By: me.
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -586,3 +615,6 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   The file compiles in 4 s; `just bls::prove`: 74 files, exit 0, 4 min 48 s.
 - 2026-12-16: B8-rc1 done (D-B-21): `RootCount2.v` (1 s), `RootProg.v` (3 s); `root_count2`, `root_count_prog`,
   `combine_poly` closed (`Print Assumptions`).
+- 2026-12-16: B8-rc2 done (D-B-22): `ParamRel.v` (2 s), `Degree.v` (2 s); `relations_rel`, `deg_S_prog`, `deg_SQM`
+  closed; `dmax_plan` = 158 by `vm_compute`. The fixture's witness has `WIN_PLAN`'s window counts and 6-coefficient
+  a's (checked from `Generated/RelTest.v`). Request R-B-02 to A.
