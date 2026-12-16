@@ -41,11 +41,30 @@ prefix: `bls-math:`.
   Then B8-rc1 (D-B-21): `Algebra/RootCount2.v`, `Algebra/RootProg.v`, `root_count_prog` closed.
   Then B8-rc2 (D-B-22): `ParamRel.v`, `Degree.v`, `deg_S_prog` (size S ≤ 159), `deg_SQM` closed; request R-B-02
   to A for the witness's shape. Then the points' links (D-B-23): `Algebra/Link.v`, `link_points` (slopes →
-  `steps_ok`, end relations → −ψ(B)), `line12` closed. **Next:** the Miller value's box: from `Relations`' D
-  relations (each step's D·(window factors)·lines, a committed value's `sub D f`) and the last relation, in F_p12,
-  to `Core.drun` and conj(X) = X (`core_sound`'s hypotheses; `step12` and `run12` are the pattern: extend the
-  invariant with D = the committed value times the run so far). B8-rc3 (the count of bad (r, r2)) may wait or be a
-  request to the coordinator. Then the constants' hypothesis is
+  `steps_ok`, end relations → −ψ(B)), `line12` closed.
+  **Stopped here (2026-12-16, at the user's request), in the Miller value's box.** Work in progress, NOT committed
+  and NOT in `_CoqProject` (the build is unaffected): `theories/Algebra/LinkMiller.v`.
+  - Compiles (checked): `Fr_eval`, `iter_Fr_eval`, `conj_eval` (π/conj of a(y) is a at π(y)/conj(y)); `a6`,
+    `reven12` (reven a = C12 (a6 a): w^2 = v); `rfull12`, `rconj_full12` (rconj_full a = conj (rfull a));
+    `xpow12`, `fold_ext`, `frob_w12` (t = Fr w12, via `Frobenius.frob_w1`); `fold_left_rev`, `horner_pphi`,
+    `horner_top`, `frob_even12` (frob_even a = Fr (reven a)).
+  - Appended, never compiled (the compile was stopped): `Pv`, `Cv`, `vfac` (window factors' product),
+    `wfold12`, `embN`, `line_sum` (a line's two parts' sum, any c3 c4), `step12D` (if a step's relations are 0, its
+    lD is (lD^2 or lD·cp) · (vfac · (sline (Pv v) T λ · Keys.Lines.cline (Cv v) (nth i lines)))). Compile it first.
+  - Still to write: `run12D` (induction as `Link.run12`: lD after the fold = `Core.run cp (lD s) (map snd l) ms`,
+    ms = mul2 (map (vfac v ∘ fst) l) (mul2 (slines (Pv v) T (f2run v l T)) (map (cline (Cv v) ∘ nth lines ∘ fst) l)));
+    the last step commits (`nth 67 COMMIT false = true`, checked by vm_compute; `STEPS` has 68 steps, its last is KD):
+    split l = l' ++ [last] and read lfl/lD of a committed step (rfull (lfl s) = lD s by definition);
+    `link_miller`: Forall zero (relations R12 v lines commit) → nth 67 commit = true → size lines = size STEPS →
+    `slines (Cv v) Dl sD = map (cline (Cv v)) lines` (from `Keys.Lines.lines_sound`) → conj X = X, X = `drun cp (Pv v)
+    (Cv v) (Bv v) Dl (sB v) sD (vs v) * Fr cp * (C12 (a6 (vtau v)) + w12)`, cp = C12 (a6 (vac v)) + w12, vs v =
+    map (vfac v) (iota 0 68). The last relation: num = conj(lD)·(a − t)·(aτ − w), den = lD·(a + t)·(aτ + w), with
+    a = Fr (C12 ac) (`frob_even12`, `reven12`), t = Fr w12 (`frob_w12`): num = conj(den) by `conjM`, `conj_C12`,
+    `conj_w`, conj ∘ Fr = Fr ∘ conj. Also `vs` nonzero: each factor is C12 (a6 a) − w12 ≠ 0 (`Torus.aw_neq0`).
+  - Traps met here (beyond D-B-23's): after `rewrite ... -(lemma)` the side condition came FIRST (use `first by`);
+    `/=` computed `phi 0`, so use `cbv beta`; `case` on a `Pt : Z * Z` before `cbn delta [fst snd]`.
+  Then: tick the Miller value's box, D-B-24, Reuse map row, add `LinkMiller.v` to `_CoqProject`, prove, commit.
+  B8-rc3 (the count of bad (r, r2)) may wait or be a request to the coordinator. Then the constants' hypothesis is
   `Keys/Bilinear.v`'s `keys_sound_bilinear` (from the general `bilinear_l`, D-B-18), δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
   (`vs_size`, `Windows.vs_neq0`) and w + a_τ is `end_of x (top_of c)`. `Sound.v` is then a composition, and
   `CheckMath.v` its `Print Assumptions`. `Sound.v`'s theorem takes `bilinear_l` as a hypothesis (R-B-01, answered).
@@ -642,3 +661,5 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   a's (checked from `Generated/RelTest.v`). Request R-B-02 to A.
 - 2026-12-16: the points' links done (D-B-23): `Algebra/Link.v` (18 s); `rels12_zero`, `link_points`, `line12`
   closed.
+- 2026-12-16: the Miller value's box started, stopped at the user's request: `Algebra/LinkMiller.v` (uncommitted,
+  out of `_CoqProject`), its first part compiles (π, conj, a_c, t); the stop point is in "Resume here".
