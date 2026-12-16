@@ -82,11 +82,23 @@ prefix: `bls-impl:`.
   h) S0` (`start_s0` = Relations' start, D = `start_cp` = a_c(z) + z). `loop_end rho tau w X x S` (h, `linv_last`
   of the fold, `leaf_low`); `setup_loop_ok`; `main_start_ok E X RW ZW tau w s0 y S` on `input_of E X RW ZW` with
   `rho_of E RW ZW` (`elems_ok E`: element words below 2^256). The run's last part (= xs) by `ptrack` (`setup_mo`).
-- **Then A9 box 2 (`Main/SetupChecks.v`):** the on-curve checks are in `setup_rest`'s final checks
-  (`setup_opaque`'s path 22222211, kept `BAny` now) as `zero_check` of `dot(..., fold=False)` (`pairing.py:
-  on_curve`: y² − x³ − 4 for −A and C, and B's two parts against 4(1 + u)). The IR has no zero check yet: add a
-  block for `Fp.zero_check` (`verify (is_zero_flag d)`) to `Cert/IR.v` with a facts function (BN254's `BEq`,
-  `cfacts`, `cfacts_sound`), or prove the 4 checks by hand from `Dot.dot_spec` and the is-zero flag's lemma.
+- **Next, A9 box 2 (`Main/SetupChecks.v`), found 2026-12-16, nothing written yet:** the 4 zero checks are not at
+  `setup_opaque`'s 22222211 (that only collects them: `Comp (Pair (Drop^6 n4158) (… n4322 … n4618 … n4735)) Unit`,
+  the 2nd `BAny` in `IRSetup.v`); each is computed earlier in the chain as a let, whose IR `ir2rocq.py` now writes as
+  `BComp (BComp D (BAny n4157)) (BAny (Jet Verify))`, D = `BComp (BPair ..) (BDot{dfold := false})`. The flag
+  (`fp.py: is_zero_flag`, `scope([d], body)` = `comp d body`) is `fold_left or1` over candidates i = 0 .. n (n =
+  d.hi // q, here 1) of `and1 (eq256 (take iden) (kw ((i q) mod p_s))) (eq256 (drop iden) (kw ((i q) / p_s)))`
+  (`k4148` = 0, `k4152` = Q0, `k4154` = Q1; `fp.split`). Plan (chosen, D-A-25 to write): (1) `Cert/IR.v`: `BZero
+  (d : blk) (n : nat)`, `compile` = `Comp (Comp (compile d) (zero_flag n)) (Jet Verify)`, `acheck` = `AUnit` if
+  `acheck d` succeeds (Verify's output is VUnit), a new case in `acheck_sound`; `cfacts b A` (BPair: both; BComp:
+  a's, then c's on `acheck a`; BZero: d's ++ [(f, PConst 0)] if `n q < p_s 2^256`; else []) and `cfacts_sound`
+  (success ⇒ some i ≤ n with X0 = (i q) mod p_s, X1 = (i q) / p_s ⇒ fe2 X0 X1 = 0); `fact_ok` with `mod q`.
+  (2) `tools/ir2rocq.py`: wrap `F.Fp.zero_check` to record ZEROS[out.e.t] = d.hi // P, and emit `(BZero D n)`
+  from the node's tree `comp (comp D flag) verify`. (3) Fix `Start.v`'s `ptrack_ok` induction pattern (+1 case);
+  `Setup.v` should still pass (`rest_check` by vm_compute). (4) `SetupChecks.v`: `cfacts ir_setup_rest y1_in =
+  Some F` by vm_compute, then `on_g1 (rho 3) (rho 4)`, `on_g2 ((rho 5, rho 6)) ((rho 7, rho 8))`, `on_g1 (rho 9)
+  (rho 10)` by `ring` in `Zp` (BN254's `eqp_via`). Editing `IR.v` rebuilds most of track A (several minutes).
+  A10's `eq_check` is `zero_check` of a canon `lin`, which `ir2rocq.py` does not record yet.
 - **Then A9 box 4 (`Main/SetupEnd.v`):** END (pe, po, r4, r, z12, XE, YE) is `setup_rest`'s path 222222122 and τ's
   `AZ` call path 2222211222 (both opaque now). τ is `select_const` of a table at the top window of the public
   input; take it out with BN254's `sh2` (on (τ, y)) or prove `tt` by `Eval.AZ_spec` with τ's entry as in
