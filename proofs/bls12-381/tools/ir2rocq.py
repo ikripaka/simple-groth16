@@ -2,6 +2,7 @@
 """The block IR (theories/Cert/IR.v) of functions of a BLS12-381 program, as a Rocq module.
 
     ir2rocq.py verification_key.json Module.v NAME,NAME,... [--loop]
+    ir2rocq.py verification_key.json Module.v --sub NAME DEF PATH [OPAQUE,OPAQUE,...]
 
 It generates the program as `groth16_snarkjs.py program <key> --values 1` does, recording the parameters of every
 sum of products (fp.Fp._dot: its terms, the cut of each, the products left out, the column offsets, the values
@@ -11,6 +12,10 @@ and the unit become the structural blocks, a constant element becomes BKonst, an
 itself).  The module defines ir_<NAME> : blk for each function.  With --loop the names are steps of the loop
 (theories/Generated/MainLoop.v, `comp (pair prev leaf) body`): the module defines ir_<NAME> for the body alone
 (Main/Steps.v's body_of), and imports that module too.
+
+With --sub, the module defines ir_NAME for DEF's subexpression at PATH (child indices as simpl2rocq.py --sub
+counts them: 1 or 2 for a comp's or pair's parts, 1 for a take's or drop's; a name on the way is entered), with
+the subexpressions at the OPAQUE paths (relative to PATH) as BAny: parts the checker does not read (A9).
 
 The IR is not trusted: theories/ proves `compile ir_<NAME> = <NAME>` by conversion, so a wrong IR only makes that
 check fail (D-A-11).  An unchanged module is not rewritten.
@@ -198,6 +203,8 @@ class Emitter:
         return out if e[0] == 'iden' else None
 
     def emit(self, e: Any) -> str:
+        if e[0] == '__opaque__':
+            return f'(BAny {rocq(e[1])})'
         c = canon(e)
         if c in DOTS:
             return '(' + DOTS[c] + ')'
@@ -229,7 +236,25 @@ class Emitter:
         return f'(BAny {rocq(e)})'
 
 
-def main(key: str, out: str, names: list[str], loop: bool = False) -> None:
+def at_path(em: Emitter, e: Any, path: str) -> Any:
+    for ch in path:
+        while len(e) == 1 and e[0] in em.defs:
+            e = em.tree(e[0])
+        e = e[int(ch)]
+    return e
+
+
+def mark(em: Emitter, e: Any, path: str) -> Any:
+    """e with its subexpression at path wrapped as opaque."""
+    if not path:
+        return ('__opaque__', e)
+    while len(e) == 1 and e[0] in em.defs:
+        e = em.tree(e[0])
+    i = int(path[0])
+    return (*e[:i], mark(em, e[i], path[1:]), *e[i + 1:])
+
+
+def main(key: str, out: str, names: list[str], loop: bool = False, sub: list[str] | None = None) -> None:
     vk = SJ.groth16_key(SJ.load(key))
     text, g, _ = V.Groth16.compile(vk, 1)
     defs = {name: expr for name, expr, _ in g.fp.be.em.defs}
@@ -240,11 +265,18 @@ def main(key: str, out: str, names: list[str], loop: bool = False) -> None:
         'From Stdlib Require Import ZArith List.',
         'From Common Require Import Simplicity.Jets Simplicity.Term.',
         'From BLS12381 Require Import Arith.Dot Cert.IR Generated.Functions'
-        + (' Generated.MainLoop.' if loop else '.'),
+        + (' Generated.MainLoop.' if loop else ' Generated.MainSetup.' if sub else '.'),
         'Import ListNotations.',
         'Open Scope Z_scope.',
         '',
     ]
+    if sub is not None:
+        tree = at_path(em, em.tree(sub[1]), sub[2])
+        for op in (sub[3].split(',') if len(sub) > 3 and sub[3] else []):
+            tree = mark(em, tree, op)
+        lines.append(f'Definition ir_{sub[0]} : blk := {em.emit(tree)}.')
+        lines.append('')
+        names = []
     for name in names:
         tree = em.tree(name)
         if loop:
@@ -262,6 +294,9 @@ def main(key: str, out: str, names: list[str], loop: bool = False) -> None:
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if a != '--loop']
+    if len(args) >= 5 and args[2] == '--sub':
+        main(args[0], args[1], [], sub=args[3:])
+        sys.exit(0)
     if len(args) != 3:
         sys.exit(__doc__)
     main(args[0], args[1], args[2].split(','), loop='--loop' in sys.argv[1:])

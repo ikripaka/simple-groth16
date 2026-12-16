@@ -132,6 +132,10 @@ bls12-381/theories/Main/WinVal.v
 bls12-381/theories/Main/WinSteps.v
 bls12-381/theories/Main/WinLoop.v
 bls12-381/theories/Main/Values.v
+bls12-381/theories/Generated/MainSetup.v
+bls12-381/theories/Generated/IRSetup.v
+bls12-381/theories/Generated/IRSetup1.v
+bls12-381/theories/Main/Setup.v
 # ---- end of track A
 #
 #

@@ -62,6 +62,12 @@ cores := 'A_HZ,D_HZ,E_HZ,A_HN,D_HN,E_HN,A_NZ,D_NZ,E_NZ,A_NN,D_NN,E_NN,F,FOLD1,FO
 ir_functions := 'STEP_D_,STEP_D,STEP_A,STEP_DG,STEP_DGE,AZ,QCHUNK'
 # The loop's steps with bodies of their own (windows), whose bodies' IR tools/ir2rocq.py writes (theories/Generated/IRLoop.v).
 ir_loop := 'n11814,n15906,n19996,n21780,n23478,n25176'
+# main's setup (A9): its part before the loop, at this path of main (simpl2rocq.py --sub), and the path in it of the
+# chain after its first push, whose IR tools/ir2rocq.py writes with τ's AZ call, the checks and END opaque.
+main_setup_path := '2111121111'
+setup_rest_path := '12112'
+setup_l1_path := '12111'
+setup_opaque := '2222211222,22222211,222222122'
 
 # The translators keep an unchanged file, so only what changed is rebuilt.
 # Write track A's generated files into theories/Generated (Main*.v, Witness*.v, Rel*.v, Samples*.v).
@@ -77,6 +83,9 @@ gen-impl: main
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/cores.simpl {{ gen }}/Cores.v --only {{ cores }} --outside BLS12381.Generated.Functions DIGIT4
     {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRFuncs.v {{ ir_functions }}
     {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRLoop.v {{ ir_loop }} --loop
+    {{ python }} {{ common }}/simpl2rocq.py {{ out }}/main.simpl {{ gen }}/MainSetup.v --sub main_setup main {{ main_setup_path }} --only main_setup --outside BLS12381.Generated.Functions {{ functions }}
+    {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRSetup.v --sub setup_rest main {{ main_setup_path }}{{ setup_rest_path }} {{ setup_opaque }}
+    {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRSetup1.v --sub setup_l1 main {{ main_setup_path }}{{ setup_l1_path }}
     {{ python }} tools/rel2rocq.py {{ fixture }} {{ gen }}/RelTest.v
     {{ python }} tools/fp_mul.py {{ out }}/fp_mul.simpl
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/fp_mul.simpl {{ gen }}/FpMul.v
