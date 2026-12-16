@@ -130,6 +130,7 @@ bls12-381/theories/Main/WinProd.v
 bls12-381/theories/Main/WinStep.v
 bls12-381/theories/Main/WinVal.v
 bls12-381/theories/Main/WinSteps.v
+bls12-381/theories/Main/WinLoop.v
 # ---- end of track A
 #
 #

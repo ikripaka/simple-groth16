@@ -11,11 +11,11 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at (2026-12-14, end of session, last commit is the one with this text):** A8 boxes 1–4 done; box 5
-  (windows) has every ingredient proven, only the assembly is left. `just bls::prove` builds 39 files, green.
-  Load: `eval $(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)`, GNU Make first on PATH
-  (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove`. Effort: the user ran this
-  session at default effort; Extra High is advised for box 5's assembly start and for box 6 (new design).
+- **Stopped at (2026-12-16, last commit is the one with this text):** A8 boxes 1–5 done; box 6 (`Main/Values.v`)
+  is next. `just bls::prove` builds 84 files (track B's included), green, 25 s when up to date.
+  Load: `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make first on PATH
+  (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove`. Another session may be
+  editing track B's files in the same checkout: touch only track A's files (CLAUDE.md's ownership table).
 - **What exists for the loop (all closed, `Print Assumptions` = closed):**
   - Specs of the functions (`Functions/`): `STEP_D__spec`, `STEP_D_spec` (`StepD.v`), `STEP_A_spec` (`StepA.v`),
     `STEP_DG_spec`, `STEP_DGE_spec` (`StepDG.v`), `AZ_spec` (`Eval.v`, output bound `azb`), `QCHUNK_spec`
@@ -46,35 +46,28 @@ prefix: `bls-impl:`.
     ((X_B, Y_B), g_D); 63 (`n21780`), 65 (`n23478`): committing doublings, `STEP_DG`, args (g_D, d); 67
     (`n25176`): the last, `STEP_DGE`. Their δ constants: `k7162`, `k11835`, `k15925`, `k20085`, `k21783`,
     `k23481`. Windows' bytes and tables: `wins1` … `wins67` in `WinStep.v`.
-- **Next, box 5's assembly (new file `Main/WinLoop.v`, about 2–3 hours):**
-  1. `run_zs`: from `matches (sval z r2 se so s v) (VPair ra rc) step_run`, `exists e, rc = rc_val e /\
-     matches (fun i => nth (i - 6) (zvals z) 0) (zs_val e) (els (repeat KB 6) 6)` (split rc with
-     `matches_pair_inv` only, D-A-17; `rc_val`'s positions 0, 1, 3, 5, 7, 9 are z^1, z^2, z^4, z^6, z^8, z^10).
-     And from `matches (restv z cp v) cpw (els [GB] 0)`: `matches (fun _ => cp) cpw (els [GB] 0)`.
-  2. `own_step_ok n` for n = 1, 8, 18 (additions) and 63, 65 (doublings): `step_ok n` (LoopInv's), under
-     premises (to be discharged in box 6): `mo = encode 8 X`; the window entries, `nth n (vwin v) [] = map
-     (fun '(tbl, q) => ent_a (ent (fst (tleaf6 8 tbl (wdig X q))) (snd (tleaf6 8 tbl (wdig X q))))) [(tbl,
-     q); …]` in `winsN`'s order; the leaf `wl_n` evaluates to (λ, (f1, f2)) with `f12 n`; and for every se,
-     so, s, gdv the leaf and the δ constant's value match under `stepa_val … gdv …` (resp. `stepdg_val`) with
-     the raw leaf bound and `els [UB; UB; UB; UB] 40` (resp. 38). Proof: `cbn [step_eval]` on
-     `LOwn wl_n (body_of …)`, `bodyN`, `run_zs`, `winN_ok`, then g_D's value gdv := `nth 0 (gd_a n (rhoN X
-     (zvals z) cp)) 0`; the `wfold` hypothesis by `wfold_gd` (ws := `map (rhoN …) (seq 0 n)`, `Forall2` by
-     `wval_reven` on each entry, `length (ent _ _) = 6` by `reflexivity`) and `wprod_map`, `ring`; then
-     `step_aw_ok` / `step_dgw_ok`, `pstep_two`, and the new `linv` as in `shared_step_ok`.
-  3. The last step (D-A-19): `loop_inv` ends at step 67 with the state's shape changed. Refactor `loop_inv`
-     into `loop_upto n` (its inner assertion `Hn` already proves it for every n ≤ 68 over `firstn n`), use
-     it at n = 67, then step 67 alone with `body67`, `win67_ok`, `step_dgew_ok`, into `linv_last`
-     (the state under `step_state_last` with [fe; fo; se; x; y; so], fe + fo ≡ D, fe − fo ≡ conj f(z)).
-  4. `steps_ok`: every n < 67 keeps `linv` (62 by `shared_step_ok`, 5 by `own_step_ok`): enumerate n with
-     `main_loop_own` / `Forall2_nth'` and `main_loop_kinds`.
-- **Then box 6 (`Main/Values.v`, about 2–3 hours):** `LINES` (δ's line constants per step, as `fp2 * fp2`:
+  - Box 5's assembly, `Main/WinLoop.v` (1.5 s, closed): `run_zs` (rc = `rc_val e`, WIN's zs from the run),
+    `wents tq X` (the entries the tables tq select at X's digits) and `wtq1` … `wtq67` (each own step's tables
+    and byte paths, in `winsN`'s order, checked by `rhoN_map`); `own_leaf_a n wn kt` / `own_leaf_d` (the own
+    step's leaf (λ, (f1, f2)) with `f12`, and it and δ's constants kt match under `stepa_val` / `stepdg_val` for
+    every se, so, s, g_D); `own_a_gen`, `own_d_gen` (an own step keeps `linv`, its body and WIN lemmas as
+    premises, D-A-20); `own_step_ok1`, `own_step_ok8`, `own_step_ok18`, `own_step_ok63`, `own_step_ok65`
+    (premises: `mo = encode 8 X`, `nth n (vwin v) [] = map ent_a (wents wtqN X)`, `own_leaf_x n wlN kNNNN`);
+    `linv_last` and `step67_ok`; `steps_ok` (every n < 67 keeps `linv`, given `leaf_ok` at the shared steps and
+    the own steps' premises); `loop_last` (a run of the whole loop ends in `linv_last` of the fold over
+    `ksteps`, with every step's `leaf_low`). `LoopInv.v` now has `loop_upto n` (the first n steps), `loop_inv`
+    is its corollary at 68, `main_loop_fold`, `length_ksteps`.
+- **Next, box 6 (`Main/Values.v`, about 2–3 hours):** `LINES` (δ's line constants per step, as `fp2 * fp2`:
   their values must be the `fe2` of the δ constants' words in each step's text, by `vm_compute` — beware
   `Z.div` on wide numbers, use `Z.shiftr`/`Z.land` as `Windows.eword`); `values_of` (λ and f from the leaves'
-  words by `fe2`, `vwin` from the tables at X's bytes as in step 2's premise, `vB`, `vP`, `vC`, `vac`,
-  `vtau` from the setup, A9); `main_loop_ok`: discharge `leaf_ok` (62 steps) and the own steps' premises from
-  the witness's typing (`words_ok`-like: every leaf word < 2^256) and the constants (by computation), then
-  `loop_upto 67` + step 67. Copy BN254's `Main/Values.v` first.
-- **Traps met today (more in the Log):** split `matches` of pairs only by `matches_pair`,
+  words by `fe2`, `vwin` = `map ent_a (wents wtqN X)` at the own steps and [] elsewhere (then
+  `map length (vwin v)` is B's `WIN_PLAN`, R-B-02), `vB`, `vP`, `vC`, `vac`, `vtau` from the setup, A9);
+  `main_loop_ok`: discharge `WinLoop.steps_ok`'s premises (`leaf_ok` at the 62 shared steps, `own_leaf_a`/`_d`
+  and the `vwin` equations at the own ones) and `loop_last`'s (step 67) from the witness's typing
+  (`words_ok`-like: every leaf word < 2^256) and the constants (by computation; the δ constants `kNNNN` are
+  closed terms, so `eval w kt a` does not depend on a), then `loop_last`. `mo = encode 8 X` comes from the
+  setup (A9). Copy BN254's `Main/Values.v` first.
+- **Traps (2026-12-14, 16; more in the Log):** no `f_equal` on goals holding the tables' terms (D-A-20); split `matches` of pairs only by `matches_pair`,
   `matches_pair_inv`, `matches_pair_intro` (D-A-17: else 100 s at `Qed`); no `lia` on atoms like `c / modulus
   10` (it hung: state bounds over abstract words); no `Z.div` by 2^1024 in `vm_compute` (use shifts); a
   failing branch inside `repeat match` stops silently; after `destruct … eqn:E` in nested option matches,
@@ -108,6 +101,23 @@ Track A can run on its own, from start to `main_impl`, even if track B never run
 To the coordinator or track B. Each one gets an ID (R-A-nn), a date and its status (open, answered, dropped).
 
 - none
+
+Received from track B (their text is in `roadmap-math.md`, **Requests**; recorded here 2026-12-16, D-A-21):
+
+- R-B-02 (2026-12-16, open, accepted as an input to A11's `main_impl`) **The witness's shape**, for
+  `Degree.deg_S_prog` and `deg_SQM`: `sizes_ok v` (a_c, a_τ and every window's a with at most 6 coefficients,
+  every committed f with at most 12), `length (vac v) = 6`, `map length (vwin v) = Degree.WIN_PLAN` (8, 7, 7,
+  3, 3, 3 windows at steps 1, 8, 18, 63, 65, 67, none elsewhere), and Q's 152 coefficients
+  (`pairing.q_words(158)`). Where A has it: the windows' counts and their 6 coefficients follow from box 6's
+  `values_of` (`vwin` = `map ent_a (wents wtqN X)` at the own steps, `ent` has 6 elements; [] at the shared
+  steps by `leaf_ok`); f's 12 from `f12`; a_c and τ from the setup (A9); Q's words from the final (A10).
+- R-B-03 (2026-12-16, open, accepted as an input to A11's `main_impl`) **The values' links**, for
+  `Sound.relations_sound` (`Sound.links vk c pf x v`): P = (A.x, −A.y) (the program's P is −A), `vB v` = B,
+  `vC v` = C, `map (map a6) (vwin v)` = the key's table entries at x's digits and `a6 (vtau v)` = the top
+  window's entry, and the relations' lines = `k_lines c`. Where A has it: P, B, C from the setup's reading of
+  the proof (A9); the entries from the tables' text (`wents` at X's bytes, box 6), the lines from `LINES`
+  (box 6, as δ's constants in each step's text). A states them on Z; that a table entry's coefficients are
+  `psi6` of the key's entry, and the link to `kconst`, are J1's (A does not import B's files).
 
 ## What `main` is
 
@@ -162,8 +172,8 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Functions/Tighten.v` | (none: BN254's `Cert/Guards.v` did this in the checker) | the tactic `tighten`: a body's 2^384 checks give its input's tighter bounds (D-A-14) | proven |
 | `Pairing/Bridge.v` | `Pairing/Bridge.v` | each body's spec is one `Relations.step` at z | proven (no `gfac`/`wmul`: D-A-16) |
 | `Main/Steps.v`, `Main/Loop.v`, `Main/Bodies.v`, `tools/loop2rocq.py` | same names | 68 steps; kinds from `Base.Params.STEPS`; commits from `COMMIT` | proven |
-| `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | `StepOk.v`, `LoopInv.v` proven (the shared bodies); `Values.v` todo |
-| `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | `Windows.v` adapted (`wcall_ok` proven); `WinProd.v` (new: PROD by the checker, D-A-18) proven; `WinStep.v` adapted (the 6 own bodies' g_D: `win1_ok` … `win67_ok`); `WinSteps.v`, `WinLoop.v` todo |
+| `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | `StepOk.v`, `LoopInv.v` proven (the shared bodies; `loop_upto`); `Values.v` todo |
+| `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | `Windows.v` adapted (`wcall_ok` proven); `WinProd.v` (new: PROD by the checker, D-A-18) proven; `WinStep.v` adapted (the 6 own bodies' g_D: `win1_ok` … `win67_ok`); `WinVal.v`, `WinSteps.v`, `WinLoop.v` proven (`steps_ok`, `loop_last`) |
 | (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v` | not needed: no Frobenius additions, no T6 | – |
 | `Functions/Words.v` | `Functions/Words.v` | `main` selects table entries by bits (8-bit digits); no `TOP2`; `BITS4`/`DIGIT4` added | proven |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | todo |
@@ -339,14 +349,12 @@ This milestone edits `../common/`, which A owns for this purpose only.
 - [x] `Main/LoopInv.v` (copy): `loop_inv`, `shared_step_ok`.
   Done: `ksteps`, `tabs`, `tstep`, `leaf_low`, `pstep`, `linv`, `step_ok`, `loop_inv`, `leaf_ok`, `f12`,
   `pstep_one`, `pstep_two`, `shared_step_ok` (closed, 0.7 s).
-- [ ] Windows (copy `Main/Windows.v`, `WinStep.v`, `WinSteps.v`, `WinLoop.v`, simplified): the factor a − w of each
+- [x] Windows (copy `Main/Windows.v`, `WinStep.v`, `WinSteps.v`, `WinLoop.v`, simplified): the factor a − w of each
   window at its step; check whether τ and the tables are selected by bits (if so, copy `Functions/Words.v`).
-  Progress: the tables are selected by bits: `Functions/Words.v` (copied, + `BITS4`/`DIGIT4`); `Main/Windows.v`
-  `wcall_ok` (one window, closed); `Main/WinProd.v` (the 6 PRODs through `acheck`, closed); `tools/ir2rocq.py
-  --loop`, `Generated/IRLoop.v`; `Main/WinStep.v` (`win1_ok` … `win67_ok`: each own body's g_D, closed). To
-  do: the own bodies' decompositions and `step_ok` (with `vwin` from `values_of`, box 6), step 67. The
-  values' algebra: `Main/WinVal.v` (`wval_reven`, `wfold_gd`, closed); the bodies' decompositions:
-  `Main/WinSteps.v` (`body1` … `body67`, closed).
+  Done: the tables are selected by bits (`Functions/Words.v`, + `BITS4`/`DIGIT4`); `Main/Windows.v` (`wcall_ok`),
+  `Main/WinProd.v` (the 6 PRODs through `acheck`), `Main/WinStep.v` (`win1_ok` … `win67_ok`), `Main/WinVal.v`
+  (`wval_reven`, `wfold_gd`), `Main/WinSteps.v` (`body1` … `body67`), `Main/WinLoop.v` (`own_step_ok1` …
+  `own_step_ok65`, `step67_ok`, `steps_ok`, `loop_last`), all closed; `LoopInv.loop_upto`.
 - [ ] `Main/Values.v` (copy): `LINES` (δ's fixed lines; the constants are checked against the key in J2),
   `values_of`, `main_loop_ok`.
 
@@ -379,6 +387,11 @@ This milestone edits `../common/`, which A owns for this purpose only.
   2^384, combine of the relations at z = Q(z)·M(z), r = SHA(transcript), z = SHA(r, Q), and the binding. Its
   assumptions on the witness's types are as in BN254 (`words_ok`, `leaves_typed`). State it with the names of
   `Base/` and `Pairing/Relations.v` only, so that J1 can compose it with B's theorems.
+  Inputs from track B (D-A-21): `main_impl`'s facts about the values v should also give, or name the lemma
+  that gives, R-B-02 (the witness's shape: `sizes_ok v`, `length (vac v) = 6`, `map length (vwin v) =
+  Degree.WIN_PLAN`, Q's 152 coefficients) and R-B-03 (`Sound.links`: `vP v` = −A, `vB v` = B, `vC v` = C, the
+  windows' a's = the key's table entries at x's digits and τ's = the top window's entry, the lines = `k_lines
+  c`). Both stated on Z with `Base/` and `Relations.v` names; what needs B's types (a6, psi6, `kconst`) is J1's.
 - [ ] `CheckImpl.v` (copy `Check.v`'s pattern): `Print Assumptions` of the main theorems prints "Closed under the
   global context". Run `just bls::prove` from clean and record the time. **Track A done:** tell the coordinator
   in **Resume here**.
@@ -545,6 +558,24 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `linv_last`. Chose (b): BN254's end (`step86_ok`, `step87_ok`) is also proven apart. `StepOk.step_dgew_ok`
   states step 67's result under [fe; fo; se r2 + rel; x'; y'; so r2 + crel], with fe + fo ≡ D' and fe − fo ≡
   `rconj_full` of the last committed value, what `Relations.last_relation` reads.
+- D-A-20 (2026-12-16) **The own steps' `step_ok` comes from two generic lemmas, `own_a_gen` and `own_d_gen`, that
+  take the step's body lemma (`WinSteps.bodyN w`) and WIN lemma (`WinStep.winN_ok w`) as premises; each own
+  step is one `exact`.** Options: (a) five copies of one proof, as `shared_step_ok`'s cases; (b) generic lemmas
+  over the body, WIN, δ constant term, window count and `rhoN`. Chose (b): 30 lines a step less, and the
+  generic proof sees `rhoN` as a variable. The windows' values enter as `nth n (vwin v) [] = map ent_a (wents
+  wtqN X)`: `wtqN` lists each window's table and byte path, and `rhoN_map` checks it against `winsN` by unfolding
+  only the lists (`cbv [map seq rhoN nth app wents wtqN fst snd wv]`, `tleaf6` stays folded). Trap found: in
+  the concrete `step67_ok`, `f_equal` on `(D·D·P) mod p = (D·D·gdv) mod p` hung (killed at 500 s; it tries to
+  close the subgoals by conversion, and gdv unfolds to the tables' `tleaf6`); `apply (f_equal (fun t => t mod
+  p))` takes 0 s. In the generic lemmas `f_equal` was harmless (rhoF abstract). Also: `loop_inv` is now the
+  corollary at 68 of `loop_upto n` (any n ≤ 68), which `loop_last` uses at 67 (D-A-19).
+- D-A-21 (2026-12-16) **Track B's requests R-B-02 and R-B-03 are recorded as inputs to A11's `main_impl`, stated on
+  Z with `Base/` and `Relations.v` names.** They were written in `roadmap-math.md` on 2026-12-16 and never
+  recorded here. A cannot import B's files (`a6`, `psi6`, `Keys.Constants.kconst`, `WIN_PLAN`'s home
+  `Algebra/Degree.v`), so `main_impl` will give: the values' shape (counts and lengths, as Z lists), P = −A, B,
+  C as the witness's points, the windows' entries as the tables' words at x's digits, the lines as `LINES`;
+  the steps from those to B's forms (`map length (vwin v) = WIN_PLAN` by computation, entries = `psi6` of the
+  key's) are J1's. Asked by: the coordinating session's task for this session (2026-12-16).
 
 ## Log
 
@@ -623,3 +654,7 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-14: A8 box 5: `step_dgew_ok` (`StepOk.v`, 0.4 s). Session ended at 19:27 at the user's request, at a
   clean point: box 5's ingredients are all proven; its assembly (`Main/WinLoop.v`) is next (Resume here).
   This session: A8 boxes 1–4 done and box 5's parts, 23 commits from `3f2943a`.
+- 2026-12-16: A8 box 5 done: `Main/WinLoop.v` (1.5 s; slowest `Qed` 0.5 s), `LoopInv.loop_upto`; `steps_ok`,
+  `loop_last`, `loop_inv` closed under the global context. `just bls::prove` 84 files, 25 s. Trap: `f_equal` on a
+  goal with the tables' terms hung (D-A-20); compile under `timeout` found it. R-B-02 and R-B-03 recorded
+  (D-A-21). Sessions for box 5's assembly: under 1 (about 1 hour).

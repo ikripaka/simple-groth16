@@ -103,29 +103,45 @@ Section Loop.
     forall acc ht S S', linv acc ht S -> step_eval w (nth n main_loop (LOwn Unit Unit)) S = Some S' ->
       linv (pstep acc (n, nth n STEPS KD)) (tstep w ht (n, nth n STEPS KD)) S' /\ leaf_low w n.
 
+  (** The first n steps keep [linv] if each of them does (D-A-19: [Main/WinLoop.v] uses it at n = 67, step 67
+      leaving another shape). *)
+  Theorem loop_upto n : (n <= 68)%nat -> (forall m, (m < n)%nat -> step_ok m) ->
+    forall S0 acc0 ht0 S, linv acc0 ht0 S0 ->
+    fold_left (obind w) (firstn n main_loop) (Some S0) = Some S ->
+    linv (fold_left pstep (firstn n ksteps) acc0) (fold_left (tstep w) (firstn n ksteps) ht0) S /\
+    (forall m, (m < n)%nat -> leaf_low w m).
+  Proof.
+    intros Hn Hok S0 acc0 ht0. revert Hn Hok.
+    induction n as [|n IH]; intros Hn Hok S Hinv0 HS.
+    - cbn in HS |- *. injection HS as <-. split; [exact Hinv0 | intros; lia].
+    - rewrite (firstn_snoc _ _ (LOwn Unit Unit)) in HS by (rewrite length_main_loop; lia).
+      rewrite (firstn_snoc _ _ (0%nat, KD)) by (unfold ksteps; rewrite length_combine, length_seq, length_STEPS; lia).
+      rewrite fold_left_app in HS. rewrite !fold_left_app. cbn [fold_left] in HS |- *.
+      destruct (fold_left (obind w) (firstn n main_loop) (Some S0)) as [S1|] eqn:E1; [|discriminate HS].
+      rewrite nth_ksteps by lia.
+      destruct (IH ltac:(lia) (fun m Hm => Hok m ltac:(lia)) S1 Hinv0 eq_refl) as [HI1 HI2].
+      destruct (Hok n ltac:(lia) _ _ _ _ HI1 HS) as [Hl Hlow]. split; [exact Hl|].
+      intros m Hm. destruct (Nat.eq_dec m n) as [->|]; [exact Hlow | apply HI2; lia].
+  Qed.
+
+  Lemma length_ksteps : length ksteps = 68%nat.
+  Proof. unfold ksteps. rewrite length_combine, length_seq, length_STEPS. reflexivity. Qed.
+
+  Lemma main_loop_fold a S0 :
+    eval w (Take (Take Iden)) a = Some S0 ->
+    eval w main_loop_last a = fold_left (obind w) main_loop (Some S0).
+  Proof. intros H0. rewrite <- main_loop_term, (loop_eval _ _ _ main_loop_closed), H0. reflexivity. Qed.
+
   Theorem loop_inv a S0 acc0 ht0 S :
     (forall n, (n < 68)%nat -> step_ok n) ->
     eval w (Take (Take Iden)) a = Some S0 -> linv acc0 ht0 S0 ->
     eval w main_loop_last a = Some S ->
     linv (fold_left pstep ksteps acc0) (fold_left (tstep w) ksteps ht0) S /\ (forall n, (n < 68)%nat -> leaf_low w n).
   Proof.
-    intros Hok H0 Hinv0 H. rewrite <- main_loop_term, (loop_eval _ _ _ main_loop_closed), H0 in H.
-    change (fold_left (obind w) main_loop (Some S0) = Some S) in H.
-    assert (Hn : forall n, (n <= 68)%nat -> forall S', fold_left (obind w) (firstn n main_loop) (Some S0) = Some S' ->
-                   linv (fold_left pstep (firstn n ksteps) acc0) (fold_left (tstep w) (firstn n ksteps) ht0) S' /\
-                   forall m, (m < n)%nat -> leaf_low w m).
-    { induction n as [|n IH]; intros Hn S' HS.
-      - cbn in HS |- *. injection HS as <-. split; [exact Hinv0 | intros; lia].
-      - rewrite (firstn_snoc _ _ (LOwn Unit Unit)) in HS by (rewrite length_main_loop; lia).
-        rewrite (firstn_snoc _ _ (0%nat, KD)) by (unfold ksteps; rewrite length_combine, length_seq, length_STEPS; lia).
-        rewrite fold_left_app in HS. rewrite !fold_left_app. cbn [fold_left] in HS |- *.
-        destruct (fold_left (obind w) (firstn n main_loop) (Some S0)) as [S1|] eqn:E1; [|discriminate HS].
-        rewrite nth_ksteps by lia. destruct (IH ltac:(lia) S1 eq_refl) as [HI1 HI2].
-        destruct (Hok n ltac:(lia) _ _ _ _ HI1 HS) as [Hl Hlow]. split; [exact Hl|].
-        intros m Hm. destruct (Nat.eq_dec m n) as [->|]; [exact Hlow | apply HI2; lia]. }
-    specialize (Hn 68%nat (le_n _) S).
+    intros Hok H0 Hinv0 H. rewrite (main_loop_fold _ _ H0) in H.
+    pose proof (loop_upto 68 (le_n _) Hok S0 acc0 ht0 S Hinv0) as Hn.
     rewrite firstn_all2 in Hn by (rewrite length_main_loop; lia).
-    rewrite firstn_all2 in Hn by (unfold ksteps; rewrite length_combine, length_seq, length_STEPS; lia).
+    rewrite firstn_all2 in Hn by (rewrite length_ksteps; lia).
     exact (Hn H).
   Qed.
 
