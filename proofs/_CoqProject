@@ -2,6 +2,9 @@
 #   Common    curve- and protocol-independent: the Simplicity model, primality certificates, the group law
 #   BN254     the Groth16 verifier on BN254 (M0-M6a done, see groth16-bn254/roadmap.md)
 #   BLS12381  the verifiers on BLS12-381 (bls12-381/CLAUDE.md): Base/ (G0, frozen), then a block per track
+# Rocq 9.3 renames ssreflect's `rewrite` to `rw` and warns at every use; the proofs keep `rewrite`
+# (bls12-381/roadmap.md, D-G-15).
+-arg -w -arg -rewrite-rw
 -Q common/theories Common
 -Q groth16-bn254/theories BN254
 -Q bls12-381/theories BLS12381
@@ -131,4 +134,38 @@ bls12-381/theories/Main/WinSteps.v
 #
 #
 # ---- BLS12381 track B (math): add your files on the lines just above the end marker
+bls12-381/theories/Math/BLS12381.v
+bls12-381/theories/Math/Primes.v
+bls12-381/theories/Math/Fields.v
+bls12-381/theories/Math/Flat.v
+bls12-381/theories/Math/Curves.v
+bls12-381/theories/Math/Lines.v
+bls12-381/theories/Math/Frobenius.v
+bls12-381/theories/Math/Constants.v
+bls12-381/theories/Math/CofactorPrimes.v
+bls12-381/theories/Math/GroupData.v
+bls12-381/theories/Math/GroupCerts.v
+bls12-381/theories/Math/GroupOrders.v
+bls12-381/theories/Math/G2.v
+bls12-381/theories/Algebra/Torus.v
+bls12-381/theories/Algebra/Residue.v
+bls12-381/theories/Algebra/Steps.v
+bls12-381/theories/Algebra/RootCount.v
+bls12-381/theories/Spec/BLS12381.v
+bls12-381/theories/Spec/Groth16.v
+bls12-381/theories/Spec/Instance.v
+bls12-381/theories/Algebra/MillerSpec.v
+bls12-381/theories/Algebra/PairNeg.v
+bls12-381/theories/Spec/Equation.v
+bls12-381/theories/Algebra/Core.v
+bls12-381/theories/Spec/ZInst.v
+bls12-381/theories/Spec/Morph.v
+bls12-381/theories/Spec/ZMorph.v
+bls12-381/theories/Keys/Lines.v
+bls12-381/theories/Keys/Windows.v
+bls12-381/theories/Keys/Constants.v
+bls12-381/theories/Keys/Hex.v
+bls12-381/theories/Spec/Bilinear.v
+bls12-381/theories/Keys/Bilinear.v
+bls12-381/theories/Generated/KeysFixture.v
 # ---- end of track B

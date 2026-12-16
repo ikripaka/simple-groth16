@@ -93,6 +93,22 @@ prove-run: prove
 
 # ---- track B (math): gen-math and the recipes below
 
-# Write track B's generated files into theories/Generated (Keys*.v).
+# Write track B's generated files into theories/Generated (Keys*.v): the fixture's key, proofs and inputs (B9).
 gen-math:
-    @true
+    mkdir -p {{ gen }}
+    {{ python }} tools/keys2rocq.py {{ fixture }} {{ gen }}/KeysFixture.v
+
+# Run the spec (Spec/BLS12381.v, Spec/Groth16.v) on the fixture's proofs, on Z: Spec/RunFixture.v, not in prove.
+run-spec: prove
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Spec/RunFixture.v
+
+# Check the key's constants (Keys/Constants.v) as main has them, on Z: Keys/RunKeys.v, not in prove.
+check-keys: prove
+    {{ python }} tools/keys2rocq.py {{ fixture }} theories/Generated/KeysFixture.v --constants theories/Generated/KeysConst.v
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Generated/KeysConst.v
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Keys/RunKeys.v
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Keys/FixtureKeys.v
+
+# Test the bilinearity hypothesis (Spec/Bilinear.v) on two sums of the key's points: Keys/BilinearTest.v, not in prove.
+test-bilinear: prove
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Keys/BilinearTest.v
