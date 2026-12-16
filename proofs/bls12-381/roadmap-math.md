@@ -11,8 +11,9 @@ prefix: `bls-math:`.
 
 ## Resume here
 
-- **Branch:** `feat/rocq-bls-math`, in the main checkout `simple-groth16/`, rebased onto
-  `local_origin/feat/rocq-proofs-bls` on 2026-12-16 (D-B-19). G0 is that branch's `6d8fe1d` (A's).
+- **Branch:** `feat/rocq-proofs-bls`, in the main checkout `simple-groth16/` (D-G-14). `feat/rocq-bls-math` was
+  rebased onto it on 2026-12-16 (D-B-19) and merged by the user (PR #3, `ac4e5dc`); track B commits here since.
+  G0 is `6d8fe1d` (A's).
 - **Stopped at (2026-12-11, second session):** S1 still not published (A's branch is at G0, A not started), so
   this session did the parts of B8 and B9 that do not read `Relations.v`. B9's spec (D-B-12): `Spec/BLS12381.v`
   (group law, lines, Miller loop over `STEPS`, e(P, Q) = f^(−h), over a record of field operations `fops`),
@@ -35,7 +36,13 @@ prefix: `bls-math:`.
   `Keys/RunKeys.v` (`just bls::check-keys`, out of `prove`).
   **Runs:** both passed (Log): `Spec/RunFixture.v` as a theorem on MathComp's fields, and `Keys/RunKeys.v` on the
   fixture's whole key (`fixture_keys_ok`, `fixture_constants`, `fixture_delta`).
-  **Next:** everything left in B8 and B9 reads S1 (published, see below). After the merge: `Param.v`, instantiate `root_count`, then map
+  Fifth part (2026-12-16): rebased onto A's branch (D-B-19), then `Algebra/Param.v` (D-B-20: `relations_at_z`,
+  `combine_at_z`; `eval_hom` with e = `Flat.E`, x = `w12` gives the relations in F_p12).
+  **Next: `root_count` for the program** (B8's box after `Param.v`). Trap found: the program's combination is not
+  `RootCount.combine` (Σ r^j R_j): `Relations.combine_rels` is S_o + r·S_e, each half by Horner's rule in r2,
+  and r2 is the low 128 bits of r's word, not r². So first write S as Σ_j c_j R_j with c_j = r2^a or r·r2^b
+  (`combine_rels` over `poly_ring` is linear in the relations), and restate `root_count` for given coefficients
+  c_j(r, r2), or as a polynomial in two variables; decide which, as a D-B entry. Then map
   `Relations`' list at the flat ring to `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`;
   committed values substituted → `drun`; the last relation → conj(X) = X); the constants' hypothesis is
   `Keys/Bilinear.v`'s `keys_sound_bilinear` (from the general `bilinear_l`, D-B-18), δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
@@ -101,7 +108,8 @@ against A's constant by computation.
 | `Algebra/Steps.v`, `Algebra/RootCount.v`, `Algebra/MillerSpec.v`, `Algebra/Core.v` | none (BN254's M6b is open) | new: the step lemmas and the loop over `STEPS` with binary scalars; root counting for any finite field; their links to `Relations.v` need S1 merged (D-B-11) | proven (generic part) |
 | `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/Equation.v`, `Algebra/PairNeg.v`, `Spec/ZInst.v`, `Spec/Morph.v`, `Spec/ZMorph.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | proven |
 | `Spec/Bilinear.v`, `Keys/*.v` | none (BN254's M7a is open) | new: the key's constants and their checker, bilinearity as a hypothesis (D-B-17, D-B-18) | proven |
-| `Algebra/Param.v`, `Algebra/Sound.v` | none (BN254's M6b is open) | write new, over `Relations.v` | todo |
+| `Algebra/Param.v` | none (BN254's M6b is open) | new: `ring_ops` morphisms carry `Relations`' relations; polynomials at z | proven |
+| `Algebra/Sound.v` | none (BN254's M6b is open) | write new, over `Relations.v` | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
 `common/` is used as it is: `Math/Prime.v`, `Affine.v`, `GroupLaw.v` (any field, with 2, 3, b ≠ 0: true for b = 4
@@ -118,7 +126,7 @@ and b′ = 4ξ), `PointGroup.v`, `Hasse.v` (the labelled axiom), `GroupModel.v`.
 | B5 | Frobenius, ψ, constants | L2 | B4 | 2 | done |
 | B6 | Group orders, G2 membership | L2 | B5 | 3–4 | done |
 | B7 | The torus and the residue witness | L3 | B5 | 3–5 | done |
-| B8 | Relations ⇒ pairing (`root_count`, `relations_sound`) | L3 | B6, B7, **S1** | 4–8 | in progress: 6 of 12 boxes (S1 merged 2026-12-16) |
+| B8 | Relations ⇒ pairing (`root_count`, `relations_sound`) | L3 | B6, B7, **S1** | 4–8 | in progress: 7 of 12 boxes (S1 merged 2026-12-16) |
 | B9 | Spec, Groth16 Verify, the key's constants | L4 | B8 | 3–4 | in progress: 2 of 3 boxes |
 
 B6 and B7 are independent of each other.
@@ -221,8 +229,10 @@ is its own open box.
 - [x] **Merge S1:** published by A at `c47f2f3`, on `local_origin/feat/rocq-proofs-bls` (the one branch since D-G-14).
   Done (2026-12-16, D-B-19): this branch rebased onto it, at `6e64a84`. From then on,
   read A's files and never edit them.
-- [ ] `Algebra/Param.v`: `Relations`' relations over `num_ring z` are the relations over the flat polynomial ring,
+- [x] `Algebra/Param.v`: `Relations`' relations over `num_ring z` are the relations over the flat polynomial ring,
   evaluated at z.
+  Done (D-B-20): `rhom` (a map carrying `ring_ops`' ten operations), `relations_hom`, `combine_hom`; `poly_ring`
+  ({poly F_p}, `pairing.PolyRing`), `ring_at e x`, `eval_hom`, `num_hom`; `relations_at_z`, `combine_at_z`. Closed.
 - [x] `Algebra/RootCount.v` → `root_count`, for any relations: if combine(relations)(z) = Q(z)·M(z), then M divides
   each relation, or r or z is a bad challenge (a root of a nonzero polynomial of known degree), stated explicitly.
   Done (D-B-11): for any finite field, monic M and relations R_j, with combine(r) = Σ r^j R_j: `root_count` (M |
@@ -441,6 +451,19 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   `tl` of its 64 bits). This branch's own D-G-11, D-G-12 (branch layout, its `Params.v`) went with its G0. The old
   tip is kept as `backup/rocq-bls-math-pre-rebase` (`782fada`). By: the user.
 
+- D-B-20 (2026-12-16) **`Param.v`: one lemma for every reading of `Relations`, by morphisms of `ring_ops`.**
+  `Relations.v` writes the relations once over `ring_ops` (operations, no laws). Options: (a) prove for each
+  ring (num_ring z, F_p12) that its relations are some polynomial's values, by unfolding the 68 steps each time;
+  (b) a record `rhom h` (h carries `radd`, `rsub`, `rmul`, `rk`, `rX`, `reven`, `rfull`, `rconj_full`,
+  `rconj_sub`) and `relations_hom`, `combine_hom` once, by the definitions' text. Chose (b): Sound.v needs the
+  same fact into F_p12 (`eval_hom` with e = `Flat.E`, x = w12), so the work is not repeated. The polynomial ring
+  is {poly F_p}, not reduced mod M, as `pairing.PolyRing` (root counting needs the polynomials; F_p12 is one more
+  evaluation). `num_hom` is `phi`, into `ring_at idfun (phi z)`. Traps: (1) `push` (rewriting with the record's
+  fields) matches up to conversion, so it unfolds `frob_w`, `phi` (they are sums): make them opaque first
+  (`move: (frob_w R1) => t`) or let the sides meet by conversion; (2) `/=` unfolds `Relations.step` on a pair
+  state: use `fold_left_cons`; (3) `Relations`' `++` is `List.app` and `nth` is `List.nth`, not ssreflect's
+  (`map_lapp`); (4) `rewrite` does not go under the folds' `fun`: give the mapped value (`h_horner`'s t2').
+  By: me.
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -534,3 +557,5 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   (`just clean`, then `just bls::gen-impl bls::gen-math` first, since a clean `just prove` stops at `bn254::prove`:
   its makefile lists A's `Generated/` files, which do not exist yet): `just prove` exit 0, 24 min 3 s (2517 s
   CPU); common 14 files, BN254 65 (`Check.v`'s report: all closed), BLS12-381 73. No `Admitted`, no `Axiom`.
+- 2026-12-16: B8 box `Algebra/Param.v` done (D-B-20): `relations_at_z`, `combine_at_z` closed (`Print Assumptions`).
+  The file compiles in 4 s; `just bls::prove`: 74 files, exit 0, 4 min 48 s.

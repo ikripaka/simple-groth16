@@ -168,4 +168,5 @@ bls12-381/theories/Keys/Hex.v
 bls12-381/theories/Spec/Bilinear.v
 bls12-381/theories/Keys/Bilinear.v
 bls12-381/theories/Generated/KeysFixture.v
+bls12-381/theories/Algebra/Param.v
 # ---- end of track B
