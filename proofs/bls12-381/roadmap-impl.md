@@ -1,0 +1,625 @@
+# Roadmap, track A: the program (implementation)
+
+Track A proves what `main` computes: from its text to facts at z. Its end theorem is `main_impl` in `CheckImpl.v`,
+closed. These are levels L0–L3, as BN254's M1–M5 (`../groth16-bn254/roadmap.md`). Read [CLAUDE.md](CLAUDE.md)
+first: it has the ownership table, the copy rule, the decision log and the checklist for stopping.
+
+Session: branch `feat/rocq-bls-impl`, worktree `simple-groth16-bls-impl/` (next to `simple-groth16/`). Commit
+prefix: `bls-impl:`.
+
+## Resume here
+
+- **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
+  to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
+- **Stopped at (2026-12-14, end of session, last commit is the one with this text):** A8 boxes 1–4 done; box 5
+  (windows) has every ingredient proven, only the assembly is left. `just bls::prove` builds 39 files, green.
+  Load: `eval $(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)`, GNU Make first on PATH
+  (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove`. Effort: the user ran this
+  session at default effort; Extra High is advised for box 5's assembly start and for box 6 (new design).
+- **What exists for the loop (all closed, `Print Assumptions` = closed):**
+  - Specs of the functions (`Functions/`): `STEP_D__spec`, `STEP_D_spec` (`StepD.v`), `STEP_A_spec` (`StepA.v`),
+    `STEP_DG_spec`, `STEP_DGE_spec` (`StepDG.v`), `AZ_spec` (`Eval.v`, output bound `azb`), `QCHUNK_spec`
+    (`QChunk.v`). Inputs `stepX_raw` (witness words only < 2^256); the 2^384 checks by `Tighten.tighten`.
+  - `Pairing/Bridge.v`: each body's spec is one `Relations.step` (`stepd_step`, `stepdc_step`, `stepa_step`,
+    `stepdg_step`, `stepdge_step`; valuations `stepX_val`; the window product is the hypothesis `wfold …`).
+  - `Main/StepOk.v`: `sval` (state valuation: D, se, x, y, so, then `run_any`, `run_commit`), `step_run`,
+    `restv` (c_p, X_B, Y_B at z), `run_keep`; shared bodies `step_d_ok` (`n7159`), `step_dc_ok` (`n11830`),
+    `step_a_ok` (`n11822`, g_D = c_p); with g_D given (windows): `step_aw_ok` (`STEP_A`), `step_dgw_ok`
+    (`STEP_DG`), `step_dgew_ok` (`STEP_DGE`, the last step: its result matches `step_state_last` under
+    [fe; fo; se r2 + rel; x'; y'; so r2 + crel], with fe + fo ≡ D' and fe − fo ≡ `rconj_full` of `lfl`).
+  - `Main/LoopInv.v`: `pstep`, `linv acc ht S` (S = ((st, h), ((ra, rc), rest c_p X_B Y_B mo)) with st under
+    `sval`, the run under `step_run`, c_p / X_B / Y_B under `restv`), `step_ok n`, `loop_inv` (all 68 steps
+    keep `linv` ⇒ the loop's result is `linv` of the fold over `ksteps`), `leaf_ok n` (what a shared step's
+    leaf and δ constants give), `shared_step_ok` (the 62 shared steps keep `linv`).
+  - Windows: `Functions/Words.v` (`DIGIT8_eval`, …); `Main/Windows.v` (`tleaf6`, `tab_ok6`, `ent`, `ent_val`,
+    `wcall px pz q tbl`, `wcall_ok`: one window's value is `wval` = a(z) − z within `azb`); `Main/WinProd.v`
+    (the 6 PRODs through `acheck`: `prod1_spec` … `prod67_spec`, `wprod`, `gd_a`, `gd_d`); `Main/WinStep.v`
+    (each own body's WIN: `win1_ok`, `win8_ok`, `win18_ok` (additions, env `env_a` = ((X, zs), c_p)),
+    `win63_ok`, `win65_ok`, `win67_ok` (doublings, `env_d` = (X, zs)); the input S must have rc = `rc_val e`
+    and the rest's last part `encode 8 X`; their values `nth 0 (gd_a n (rhoN X zv cpv)) 0` /
+    `nth 0 (gd_d 3 (rhoN X zv)) 0`, `rhoN` the windows' `wv tbl q X zv`); `Main/WinVal.v` (`zvals z` = z,
+    z^2, z^4, .., z^10 as `zpow`; `ent_a`; `wval_reven`: `wval e (zvals z)` ≡ reven (`ent_a e`) − z;
+    `wfold_gd`; `wprod_map`); `Main/WinSteps.v` (`body1` … `body67`: a run of an own body = its WIN's run, its
+    δ constant `kNNNN`'s value d, its step function's run on ((((core, so), (ra, rc)), (λ, (f1, f2))), args),
+    `sha_leaf`, and the run kept).
+  - The own steps: 1 (`n11814`, 8 windows), 8 (`n15906`, 7), 18 (`n19996`, 7): additions, `STEP_A`, args
+    ((X_B, Y_B), g_D); 63 (`n21780`), 65 (`n23478`): committing doublings, `STEP_DG`, args (g_D, d); 67
+    (`n25176`): the last, `STEP_DGE`. Their δ constants: `k7162`, `k11835`, `k15925`, `k20085`, `k21783`,
+    `k23481`. Windows' bytes and tables: `wins1` … `wins67` in `WinStep.v`.
+- **Next, box 5's assembly (new file `Main/WinLoop.v`, about 2–3 hours):**
+  1. `run_zs`: from `matches (sval z r2 se so s v) (VPair ra rc) step_run`, `exists e, rc = rc_val e /\
+     matches (fun i => nth (i - 6) (zvals z) 0) (zs_val e) (els (repeat KB 6) 6)` (split rc with
+     `matches_pair_inv` only, D-A-17; `rc_val`'s positions 0, 1, 3, 5, 7, 9 are z^1, z^2, z^4, z^6, z^8, z^10).
+     And from `matches (restv z cp v) cpw (els [GB] 0)`: `matches (fun _ => cp) cpw (els [GB] 0)`.
+  2. `own_step_ok n` for n = 1, 8, 18 (additions) and 63, 65 (doublings): `step_ok n` (LoopInv's), under
+     premises (to be discharged in box 6): `mo = encode 8 X`; the window entries, `nth n (vwin v) [] = map
+     (fun '(tbl, q) => ent_a (ent (fst (tleaf6 8 tbl (wdig X q))) (snd (tleaf6 8 tbl (wdig X q))))) [(tbl,
+     q); …]` in `winsN`'s order; the leaf `wl_n` evaluates to (λ, (f1, f2)) with `f12 n`; and for every se,
+     so, s, gdv the leaf and the δ constant's value match under `stepa_val … gdv …` (resp. `stepdg_val`) with
+     the raw leaf bound and `els [UB; UB; UB; UB] 40` (resp. 38). Proof: `cbn [step_eval]` on
+     `LOwn wl_n (body_of …)`, `bodyN`, `run_zs`, `winN_ok`, then g_D's value gdv := `nth 0 (gd_a n (rhoN X
+     (zvals z) cp)) 0`; the `wfold` hypothesis by `wfold_gd` (ws := `map (rhoN …) (seq 0 n)`, `Forall2` by
+     `wval_reven` on each entry, `length (ent _ _) = 6` by `reflexivity`) and `wprod_map`, `ring`; then
+     `step_aw_ok` / `step_dgw_ok`, `pstep_two`, and the new `linv` as in `shared_step_ok`.
+  3. The last step (D-A-19): `loop_inv` ends at step 67 with the state's shape changed. Refactor `loop_inv`
+     into `loop_upto n` (its inner assertion `Hn` already proves it for every n ≤ 68 over `firstn n`), use
+     it at n = 67, then step 67 alone with `body67`, `win67_ok`, `step_dgew_ok`, into `linv_last`
+     (the state under `step_state_last` with [fe; fo; se; x; y; so], fe + fo ≡ D, fe − fo ≡ conj f(z)).
+  4. `steps_ok`: every n < 67 keeps `linv` (62 by `shared_step_ok`, 5 by `own_step_ok`): enumerate n with
+     `main_loop_own` / `Forall2_nth'` and `main_loop_kinds`.
+- **Then box 6 (`Main/Values.v`, about 2–3 hours):** `LINES` (δ's line constants per step, as `fp2 * fp2`:
+  their values must be the `fe2` of the δ constants' words in each step's text, by `vm_compute` — beware
+  `Z.div` on wide numbers, use `Z.shiftr`/`Z.land` as `Windows.eword`); `values_of` (λ and f from the leaves'
+  words by `fe2`, `vwin` from the tables at X's bytes as in step 2's premise, `vB`, `vP`, `vC`, `vac`,
+  `vtau` from the setup, A9); `main_loop_ok`: discharge `leaf_ok` (62 steps) and the own steps' premises from
+  the witness's typing (`words_ok`-like: every leaf word < 2^256) and the constants (by computation), then
+  `loop_upto 67` + step 67. Copy BN254's `Main/Values.v` first.
+- **Traps met today (more in the Log):** split `matches` of pairs only by `matches_pair`,
+  `matches_pair_inv`, `matches_pair_intro` (D-A-17: else 100 s at `Qed`); no `lia` on atoms like `c / modulus
+  10` (it hung: state bounds over abstract words); no `Z.div` by 2^1024 in `vm_compute` (use shifts); a
+  failing branch inside `repeat match` stops silently; after `destruct … eqn:E` in nested option matches,
+  `cbn beta iota in H` before `discriminate H`; compile new files under `timeout` (`timeout 300 rocq compile
+  -time -Q common/theories Common -Q bls12-381/theories BLS12381 <file>`, from `proofs/`); `just bls::prove`
+  re-runs the generators (`gen-impl`), which keep unchanged files. The Python parse used to read the bodies'
+  text (windows, paths, δ constants) was a throw-away script; `WinStep.v`'s and `WinSteps.v`'s generated
+  parts show its output, and each piece is checked by `reflexivity` against the text.
+- **Published for track B:** Pairing/Relations.v at c47f2f3
+- **Waiting on:** nothing. Track A needs nothing from track B.
+
+## Independence: no math from track B
+
+Track A can run on its own, from start to `main_impl`, even if track B never runs.
+
+- **It needs only** `Base/` (G0) and `../common/`. It uses Stdlib's `Z`, `ring` and `lia`, and never MathComp.
+- **`Pairing/` is not pairing theory.** It is named after `groth/bls12_381/pairing.py`, the Python file it ports.
+  `Relations.v` lists the equations the program checks, written as integer arithmetic mod p (or over any ring
+  given by its operations). `Bounds.v` holds the generator's numeric bounds. `Bridge.v` says that each step of the
+  program computes one step of those equations at z. BN254's three files import only `ZArith`, `List` and `Ring`.
+- **"On the curve"** means here the integer equation y² ≡ x³ + 4 (mod p) (`Base.OnCurve`), not a group.
+- **`main_impl` is a complete result by itself:** if `main` accepts, these equations hold at the point z, z and r
+  are the SHA-256 challenges, and the ranges and binding hold. Why these equations imply e(A, B) = … is track B's
+  question, and joining the two is J1–J3 in `roadmap.md`. BN254 is in the same state today: its implementation
+  side is proven, while its M6b (the math) is still open.
+- **The only link to track B goes out:** A publishes `Relations.v` at S1, and B reads it. A never imports B's
+  files and never waits for B.
+
+## Requests
+
+To the coordinator or track B. Each one gets an ID (R-A-nn), a date and its status (open, answered, dropped).
+
+- none
+
+## What `main` is
+
+These were measured on 2026-12-10 at simple-groth16 `a0290b7` (the pins are in `roadmap.md`, under **Target**).
+
+- 8,252,008 bytes and 26,039 definitions, of which 19,702 are constants (`k…`). It has 80 witness nodes: `w_in`,
+  the 68 leaves `wl0`..`wl67`, `wq` (Q), `wpsel`, and the 9 padding nodes `wpad0`..`wpad8`.
+- **It has no named functions.** BN254's program had `BITS8`, `STEP_D`, …; this one has only `n…` definitions. The
+  shared step bodies are shared definitions, one per `pairing.PairingCheck.fn_of(k)` = (kind, commit, takes g,
+  is last). Find them by sharing, as BN254's `Main/Bodies.v` found its shared bodies.
+- Jet uses: `scalar_multiply` 1967, `scalar_add` 1819, `fe_multiply` 1527, `fe_add` 1376, `scalar_negate` 206,
+  `eq_256` 178, `and_1` 170, `is_zero_64` 160, `verify` 99, `or_1` 85, `fe_negate` 53, the SHA-256 context jets,
+  `complement_1` 7, `lt_64` 4, `eq_64` 3, `sha_256_block` 2, and one use each of `sig_all_hash`, `sha_256_iv`,
+  `scalar_is_zero`, `fe_is_zero`, `and_8`. **The model lacks these seven:** `scalar_negate`, `is_zero_64`,
+  `fe_is_zero`, `scalar_is_zero`, `and_8`, `sha_256_iv`, `sig_all_hash`.
+- **Field elements** (`groth/bls12_381/fp.py`) are two words in base ρ = p_s, in Montgomery form with R = ρ². A
+  product is three columns, each a CRT pair (mod ρ and mod n_s). A full term is 5 word products (Y0 is split in
+  128-bit halves); with small first words it is 4. The reduction is two Montgomery steps, one per column. A *fold*
+  then replaces the top 4 bits of the first word with one of 16 constants (A_t, B_t). A zero check uses a reduction
+  with `fold=False`. Witness elements have their second word below 2^128 (the element is below 2^384), checked
+  with `is_zero_64`.
+- **The loop** (`pairing.py`): 68 steps over |x| = 0xd201000000010000, 63 doublings and 5 additions, with no
+  Frobenius additions. Its state is `CORE = (D, se, x, y)` plus `so`; after the last step it is
+  `(fe, fo, se, x, y)`. The commit schedule is `COMMIT = schedule(DEG_CAP = 171)`. The windows are 8 bits
+  (`window_plan`); a window's factor is a − w, with a the T2 form of a GT constant. The step bounds are `B_STATE`,
+  `KB`, `GB`, `R2B`, `RAW`.
+- **The end:** `END = (pe, po, r4, r, z12, XE, YE)`. The relations x − x(−ψ(B)) and y − y(−ψ(B)), and
+  conj(P) − P for P = D·(π(a_c) + t)·(a_τ + w). They are combined as S = S_c + r·S_s by Horner in r2 (the low 128
+  bits of the challenge). The check is S(z) = Q(z)·M(z), with M(z) = z¹² − 2z⁶ + 2.
+- **Outside the check:** a_i < r (255 bits); the Merkle binding (`core.binding.root_check`, which uses
+  `sig_all_hash`); the padding (`fflonk.verifier.Padding`).
+
+## Reuse map
+
+The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tools/`. Status is one of `todo`,
+`copied`, `adapted` (it compiles) or `proven`.
+
+| BLS file | Copy from (BN254) | What changes | Status |
+| --- | --- | --- | --- |
+| `Run/RunVerifier.v` | `Run/RunVerifier.v` | the BLS fixture; `main` only (BLS has no export) | todo |
+| `Pairing/Relations.v` | `Pairing/Relations.v` (from `ring_ops` on; the F_p2 helpers and constants are in `Base/Params.v`) | `pairing.relations` for BLS: D alone (no N), the ring ops `even`, `full`, `conj_full`, `conj_sub`, M-type lines times w³, additions D·(a_c + w)·l_B·l_C, window factors a − w, `last_relation`, `combine` with r2, `COMMIT` | proven |
+| `Tests/RelationsTest.v`, `tools/rel2rocq.py` | same names | the BLS fixture's witness | proven |
+| `Arith/Constants.v` | `Arith/Constants.v` | q (381 bits); ρ = p_s, n_s, R = ρ², C1 = −q⁻¹ mod ρ; `CRT_RANGE` = ρ·n_s; `FOLD` (A_t, B_t), t < 16 | proven |
+| `Arith/Montgomery.v` | `Arith/Montgomery.v` | two Montgomery steps; both divisions exact; Z ≡ X·Y·R⁻¹ (mod q), with Z's bound; the fold keeps the residue | proven |
+| `Arith/Blocks.v` | `Arith/Blocks.v` | rewritten after `fp.py`: two-word values, a term's 5 or 4 products, the columns, reduction, fold, `plus`/`minus`, `lin`, neg/sub with a multiple of q, the zero and equality checks, the 2^384 check | adapted (the zero/equality checks to come) |
+| `Examples/FpMulCorrect.v` | `Examples/FpMulCorrect.v` | the pilot: one two-word product, generated by `tools/fp_mul.py` (D-A-07) | proven |
+| `Tests/BlocksMain.v` | `Tests/BlocksExport.v`, and the justfile's `samples` list (nodes cut with `simpl2rocq.py --only`) | the blocks are `main`'s text, by conversion (whole functions, D-A-11) | proven |
+| `Cert/IR.v`, `Cert/Decompile.v`, `Cert/Guards.v` | same names | `AWord` with two bounds (b0, b1); the block cases of `Blocks.v`; the 2^384 guard in place of `TOP2` | `IR.v` proven; `Decompile.v`, `Guards.v` replaced (`tools/ir2rocq.py`, `stepX_tighten`: D-A-11, D-A-13) |
+| `Pairing/Bounds.v` | `Pairing/Bounds.v` | `B_STATE`, `KB`, `GB`, `R2B`, `RAW` (`pairing.folded`) | proven |
+| `Functions/Eval.v`, `Functions/QChunk.v` | same names | `az_body` (a(z)) and `qchunk_body` | proven (written anew on `StepA.v`'s pattern, not copied: the bodies differ) |
+| `Functions/StepD.v`, `Functions/StepA.v` | same names | the doubling and addition bodies (commit / takes g / last variants) | proven (`STEP_DG`, `STEP_DGE` in `StepDG.v`, D-A-15) |
+| `Functions/Tighten.v` | (none: BN254's `Cert/Guards.v` did this in the checker) | the tactic `tighten`: a body's 2^384 checks give its input's tighter bounds (D-A-14) | proven |
+| `Pairing/Bridge.v` | `Pairing/Bridge.v` | each body's spec is one `Relations.step` at z | proven (no `gfac`/`wmul`: D-A-16) |
+| `Main/Steps.v`, `Main/Loop.v`, `Main/Bodies.v`, `tools/loop2rocq.py` | same names | 68 steps; kinds from `Base.Params.STEPS`; commits from `COMMIT` | proven |
+| `Main/StepOk.v`, `Main/LoopInv.v`, `Main/Values.v` | same names | `step_ok` per body, `loop_inv`, `LINES`, `values_of`, `main_loop_ok` | `StepOk.v`, `LoopInv.v` proven (the shared bodies); `Values.v` todo |
+| `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | `Windows.v` adapted (`wcall_ok` proven); `WinProd.v` (new: PROD by the checker, D-A-18) proven; `WinStep.v` adapted (the 6 own bodies' g_D: `win1_ok` … `win67_ok`); `WinSteps.v`, `WinLoop.v` todo |
+| (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v` | not needed: no Frobenius additions, no T6 | – |
+| `Functions/Words.v` | `Functions/Words.v` | `main` selects table entries by bits (8-bit digits); no `TOP2`; `BITS4`/`DIGIT4` added | proven |
+| `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | todo |
+| `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | todo |
+| `Main/Impl.v` | `Main/Impl.v` | padding, binding, `main_impl` | todo |
+| (none) | `Main/Export.v`, `tools/export.py` | not needed: no BLS export (D-G-08) | – |
+| `CheckImpl.v` | `Check.v` | track A's theorems only | todo |
+
+## Milestones
+
+| # | Milestone | Level | Needs | Size (sessions) |
+| --- | --- | --- | --- | --- |
+| A1 | The missing jets; `main` translates | L0 | G0 | 1–2 |
+| A2 | `main` runs in the model on the fixture | L0 test | A1 | 1 (the run may be long) |
+| A3 | `Pairing/Relations.v` + differential test → **S1** | L3 spec | G0 | 1–2 |
+| A4 | Two-word Montgomery + pilot | L1 | A1 | 2–3 |
+| A5 | The two-word block library | L1 | A4 | 3–5 |
+| A6 | The checker for two-word blocks (**gate**) | L1 | A5 | 2–3 |
+| A7 | The loop's shape and shared bodies | L0 | A1 | 1–2 |
+| A8 | Step specs, bridge, loop invariant, windows → `main_loop_ok` | L1→L3 | A3, A6, A7 | 3–5 |
+| A9 | Setup: curve checks, start values, END | L1→L3 | A8 | 2–4 |
+| A10 | Final: Horner, Q(z), the identity, the challenges, the ranges | L1→L3 | A9 | 2–4 |
+| A11 | Padding, binding, `main_impl`, `CheckImpl.v` | L3 | A10 | 2–3 |
+
+A3, A4 and A7 need only A1 (A3 needs only G0). Do A3 early so that track B is never kept waiting.
+
+### A1: The missing jets; `main` translates (L0)
+
+This milestone edits `../common/`, which A owns for this purpose only.
+
+- [x] Add `scalar_negate`, `is_zero_64`, `fe_is_zero`, `scalar_is_zero`, `and_8` and `sha_256_iv` to
+  `../common/theories/Simplicity/Jets.v` (their `jet_sem`, after Simplicity's spec and simplicity-sys 0.8's C), and
+  to `../common/tools/simpl2rocq.py`'s table. Test the arithmetic ones by computation against Python, in a new
+  file `../common/theories/Tests/JetTests.v` written by `gen_tests.py`.
+  Done: `Jets.v` (constructors `ScalarNegate`, `ScalarIsZero`, `FeIsZero`, `IsZero64`, `And8`, `Sha256Iv`; lemmas
+  `scalar_negate_word`, `scalar_is_zero_word`, `fe_is_zero_word`, `is_zero_64_word`, `and_8_words`,
+  `sha_256_iv_unit`), `simpl2rocq.py`'s table, `gen_tests.py --jets` → `Tests/JetTests.v` (51 examples, the IV from
+  the square roots of the first 8 primes), `just bls::jet-tests` (D-A-02).
+- [x] `sig_all_hash`: decide how the model sees the transaction, for example as a field of the environment or as a
+  section variable. **Log it as a decision**, since BN254's M7b needs the same jet. If BN254's session has already
+  added it on `feat/rocq-proofs-bls`, merge that commit instead of writing a second one, and log that.
+  Done: `jet_sig_all_hash` is translated as `Const 8 sighash` inside `Section Tx` with `Variable sighash : Z`
+  (D-A-01). BN254's session has not added it.
+- [x] Check that `just bls::translate` writes `Generated/Main.v` (move its output under `theories/Generated/`, in
+  `gen-impl`), and that it compiles. Record the compile time. If the padding or the binding uses a construct
+  the model lacks (`assertl`, `assertr`, hidden nodes), cut it out with `--sub`/`--only` as BN254 did, and log it.
+  Done: `gen-impl` writes `Generated/Main.v` (26,039 definitions, none refused, nothing cut: `main` has no
+  `assertl`, `assertr`, hidden nodes); it compiles in 147 s with 13.2 GB resident (14.1 GB peak), a 205 MB `.vo`,
+  so only `prove-run` compiles it (D-A-03).
+- [x] Record the sha256 of the translation of the shared step bodies, once A7 has found them (as BN254's
+  `functions_sha256`).
+  Done: `main` has named functions after all (D-A-10); `gen-impl` translates `BITS4, DIGIT4, AZ, STEP_A, STEP_D_,
+  STEP_D, STEP_DG, STEP_DGE, QCHUNK, BITS8, DIGIT8` into `Generated/Functions.v` (3,830 definitions, 1.8 s) and stops
+  unless their sha256 is `functions_sha256` (`1e5f1a90…`).
+
+### A2: `main` runs in the model on the fixture (L0 test)
+
+- [ ] `gen-impl` writes the fixture's witness with `../../tools/groth16_snarkjs.py witness` (from
+  `examples/multiplier_bls12381`'s `proof.json`, `public.json`, with `--leaves leaves.json` and the `--pad` that
+  `tests/test_bls_example.py` uses), then translates it with `../common/tools/wit2rocq.py` into
+  `Generated/Witness.v`.
+- [ ] `Run/RunVerifier.v` (copy): `main` accepts the fixture's witness, as the Bit Machine does. Run it by the
+  `prove-run` recipe, not by `prove`. If the run takes more than about 60 minutes, stop it, log the time and the
+  memory used, and leave this box as optional (a decision).
+- [ ] The `_other_sighash` files are a second valid spend with another sighash (`tests/test_bls_example.py` runs
+  both). `main` accepts it as well, with its own sighash.
+
+### A3: `Pairing/Relations.v` and its differential test → S1 (L3 spec)
+
+- [x] `Pairing/Relations.v` (copy from `ring_ops` on): `pairing.relations`, `last_relation`, `frob_w`,
+  `frob_even`, `parities`, `combine` and `schedule`/`COMMIT`, over `ring_ops`, which gains `full` and `conj_full`.
+  `num_ring z` is `pairing.NumRing`. It imports `Base.Params` (the F_p2 helpers, `XI`, `FROB*`, `FROB_W`, `STEPS`)
+  and `Base.Zp`, and nothing else from BLS12381.
+  Done: `values`, `ring_ops` (+ `rfull`, `rconj_full`), `end_point`, `step`, `xpow`, `frob_w`, `frob_even`,
+  `last_relation`, `relations`, `combine_rels` (r and r2 given), `parities`, `num_ring`, `deg_ring`, `shape`,
+  `schedule`, `COMMIT` (written out), `commit_schedule` (= `schedule 171`), `commit_shape` (104 relations, degree
+  158), `commit_count` (33 committed). It imports only `Base.Params` (D-A-04). 0.9 s.
+- [x] `tools/rel2rocq.py` (copy) and `Tests/RelationsTest.v`: on the fixture's witness, the relations at z and their
+  combination S are the generator's.
+  Done: `relations_fixture`, `relations_fixture_length`, `combine_fixture`, `steps_fixture`
+  (`Generated/RelTest.v`: 8 s; `Tests/RelationsTest.v`: 30 s; `rel2rocq.py`: 5 s).
+- [x] **Publish S1:** commit, then write `Published for track B: Pairing/Relations.v at <hash>` under **Resume
+  here**. After that, changes to `Relations.v` only add to it. A change to an existing definition is a decision
+  entry plus a request to track B.
+  Done: published at `c47f2f3` (2026-12-10).
+
+### A4: Two-word Montgomery and a pilot (L1)
+
+- [x] `Arith/Constants.v` (copy): q (it must equal `Base.Params.p`, by reflexivity), C1, the CRT constants, `FOLD`
+  (the 16 pairs (A_t, B_t), with A_t + B_t·ρ ≡ t·2^252 (mod q) by computation), and the word facts.
+  Done: `q_eq`, `q_split` (q = Q0 + Q1 ρ), `C1_spec`, `C3_spec`, `R_inv_spec`, `fold_table_ok` (the 16 pairs: A_t <
+  2^250, B_t <= FOLD1 < 2^132, A_t + B_t ρ ≡ t 2^252 mod q), `FOLD0_bounds` (< 2^253), `fold_room`, `ns_lt_ps`.
+- [x] `Arith/Montgomery.v` (copy): the two-step reduction. Both divisions are exact; the result is
+  Z ≡ X·Y·R⁻¹ (mod q); the bound on Z is the one fp.py's docstring gives. The fold keeps the residue, and after
+  it the first word is below 2^253 and the second below 2^137.
+  Done: `reduce2` (the jets' computation on the columns' residues, in `Fp._reduce`'s order), `reduce2_spec`
+  (Z ρ² = c0 + 2^128 h + ρ c1 + ρ² c2 + ρ² z + (m + m2 ρ) q; both divisions exact through `step_exact`, `div_rho_exact`),
+  `reduce2_words` (Z0 < ρ, Z = Z0 + Z1 ρ <= `red_zmax`), `reduce2_mod_q` (Z ≡ (…) R⁻¹ + z), `fold2_spec` (Z0' =
+  Z0 mod 2^252 + A_t <= FOLD0, Z1' = Z1 + B_t <= Z1 + FOLD1, same residue). The hypotheses are `Fp._plan`'s
+  bounds (`red_tmax`, `red_t2max` < n_s, `red_zmax` < ρ n_s). Z1' below 2^137 follows from the operands' bounds:
+  A5's blocks state it (D-A-05). All closed, 0.5 s.
+- [x] Pilot `Examples/FpMulCorrect.v`: cut the smallest product out of `main` (or generate one with fp.py), then
+  prove that it accepts exactly the right words, as BN254's `fp_mul_correct` does.
+  Done: `fp_mul_correct` (both directions, closed): the program of `tools/fp_mul.py` accepts exactly two elements
+  below 2^384 with fe(a)·fe(b) = fe(E). Lemmas: `n86_eval`, `core_eval` (the reduction's stages compute
+  `reduce2_lanes` on any lanes), `lanes_eval`, `zero_flag_spec`, `plan_bounds`, `body_input`, `n71_eval`;
+  `fp_mul_accepts_w0`. 9.5 s.
+
+### A5: The two-word block library (L1)
+
+- [x] `Arith/Blocks.v`: values, then products (the column sums in CRT form, the split of Y0, the 4-product term for
+  small first words, `reduce`, `fold`). Each lemma gives both words, their bounds, and the element mod q.
+  Done: `Arith/Blocks.v` (the fixed parts: `core_eval`, `fin_eval`, `fold_eval`) and `Arith/Dot.v` (`dot_t`,
+  `tree_eval`, `lane_eval`, `zl_eval`, `dot_spec`) (D-A-11).
+- [x] Linear blocks: `lin`, `plus`/`minus` after a reduction, `neg`/`sub` with a multiple of q whose words exceed
+  the operands', and the blocks that use `scalar_negate` (the negated columns).
+  Done: `lin_t`, `lin_spec`, `lin_value` (`Fp._lin`'s word path, the only one `main` uses); subtracted products and
+  values are part of `dot_spec`.
+- [ ] Checks: the zero check (on a reduction with `fold=False`), equality, the 2^384 check (`is_zero_64` on the top
+  half of the second word), `lt_const` for a_i < r, `fe_is_zero` and `scalar_is_zero` where `main` uses them.
+  Progress: the 2^384 check: `Blocks.topz_t`, `topz_eval`, `topz_ok` (any path to the word, 2026-12-14).
+- [x] `Tests/BlocksMain.v`, with a `samples` list in A's justfile section (as BN254's): definitions cut from `main`
+  *are* the blocks, by conversion.
+  Cover every block kind that `main` uses; list any kind that is left out.
+  Done differently: whole functions, `compile ir_<F> = <F>` by conversion, the IR written by `tools/ir2rocq.py`
+  (`ir_STEP_D__text`). Every `dot`/`lin` of a function is then `dot_t`/`lin_t` of its parameters.
+
+### A6: The checker for two-word blocks (L1, gate)
+
+- [x] `Cert/IR.v` (copy): `aval` with `AWord2 (b0 b1 : Z) (f : pexpr)`; one `blk` case, one `acheck` case and one
+  soundness case per A5 block; `acheck_sound`.
+  Done: `AElem b0 b1 f`, `BDot`, `BLin`, `BKonst`, `BAny`; `dcheck` recomputes `Fp._plan`'s conditions;
+  `dcheck_sound`, `lcheck_sound`, `acheck_sound` (partial correctness: a block may fail), closed.
+- [x] `Cert/Decompile.v` (copy): `decompile` for the new templates (do not let it grow; use `decompile_ck`), and
+  `Cert/Guards.v` (the 2^384 guard, `guards_sound`).
+  Replaced by `tools/ir2rocq.py` (D-A-11). The 2^384 checks are `BAny` in the IR; their meaning (the second words
+  below 2^128) is taken where a body's input is checked (A8), with A5's check blocks.
+- [x] **Gate:** a doubling body that does not commit must check by `vm_compute` in a few seconds. Record the time.
+  If it is far slower, decide what to do (split the body, cache sub-results, or something else) and log the
+  decision before A8.
+  Passed: `acheck ir_STEP_D_` succeeds by `vm_compute` at once (D-A-12).
+
+### A7: The loop's shape and its shared bodies (L0)
+
+- [x] `tools/loop2rocq.py` (copy) and `Main/Loop.v`, `Main/Steps.v` (copy): the 68 steps rebuild the program's loop;
+  step k is of kind `STEPS[k]` and commits as `COMMIT[k]`.
+- [x] `Main/Bodies.v` (copy): the distinct bodies (one per `fn_of` value), and that each step uses its body. Write the
+  number of distinct bodies here.
+  Done: 3 shared bodies, `n7159` (D, no commit, `STEP_D_`, 31 steps), `n11830` (D, commit, `STEP_D`, 27 steps),
+  `n11822` (A without windows, `STEP_A`, steps 4 and 51): `body_d_`, `body_dc`, `body_a`. 6 steps have their own
+  body (computed arguments): 1, 8, 18 (additions with windows), 63, 65, 67 (committing doublings with window
+  factors; 67 is the last): `main_loop_own`. `main_loop_term` (the list rebuilds `n25176`), `main_loop_kinds`.
+- [x] `Pairing/Bounds.v` (copy): the generator's bounds.
+  Done: `folded`, `KB`, `GB`, `R2B`, `UB`, `RAW`, `bD`..`bqz` as word pairs; `bounds_values` against the generator.
+
+### A8: Step specs, bridge, loop invariant, windows → `main_loop_ok` (L1→L3)
+
+- [x] `Functions/StepD.v`, `Functions/StepA.v` (copy): each body through `acheck` keeps `B_STATE`, and its words at
+  z are one step of `Relations.step` (`ring` in `Base.Zp`).
+  Done: `STEP_D__spec`, `STEP_D_spec` (`StepD.v`), `STEP_A_spec` (`StepA.v`), `STEP_DG_spec`, `STEP_DGE_spec`
+  (`StepDG.v`), all closed; each from `STEP_X_ir`, `stepX_check`, `stepX_next`, `stepX_tighten`. The checks:
+  `Functions/Tighten.v` (`tighten`, D-A-14). The specs are in F_q over the input's variables; that they are
+  `Relations.step` is box 3 (`Bridge.v`), as in BN254 (D-A-15).
+- [x] `Functions/Eval.v` (a(z)) and `Functions/QChunk.v` (Q's chunks), if `main` computes them in the loop's bodies.
+  Done: `AZ_spec` (a(z) − z, `az_in` → `GB`; no checks), `QCHUNK_spec` (qz z^8 + q_0 + .. + q_7 z^7 → `bqz`; 8
+  checks, `qchunk_tighten`), closed; 2.4 s and 3.6 s.
+- [x] `Pairing/Bridge.v` and `Main/StepOk.v` (copy): each step keeps `linv`, and with it the transcript.
+  Progress: `Bridge.v` done: `stepd_step`, `stepdc_step`, `stepa_step`, `stepdg_step`, `stepdge_step` (closed,
+  6 s), with `run_any`, `run_commit`, `line_words`, `at_z`, `wfold`, `stepX_val`. `Main/StepOk.v` started:
+  `sval`, `step_run`, `restv`, `run_keep`, `step_d_ok`, `step_dc_ok`, `step_a_ok` (closed, 1.1 s): the three
+  shared bodies keep the state under `sval`, with the transcript's update and the tight leaf. The steps with
+  their own bodies (windows) are box 5.
+- [x] `Main/LoopInv.v` (copy): `loop_inv`, `shared_step_ok`.
+  Done: `ksteps`, `tabs`, `tstep`, `leaf_low`, `pstep`, `linv`, `step_ok`, `loop_inv`, `leaf_ok`, `f12`,
+  `pstep_one`, `pstep_two`, `shared_step_ok` (closed, 0.7 s).
+- [ ] Windows (copy `Main/Windows.v`, `WinStep.v`, `WinSteps.v`, `WinLoop.v`, simplified): the factor a − w of each
+  window at its step; check whether τ and the tables are selected by bits (if so, copy `Functions/Words.v`).
+  Progress: the tables are selected by bits: `Functions/Words.v` (copied, + `BITS4`/`DIGIT4`); `Main/Windows.v`
+  `wcall_ok` (one window, closed); `Main/WinProd.v` (the 6 PRODs through `acheck`, closed); `tools/ir2rocq.py
+  --loop`, `Generated/IRLoop.v`; `Main/WinStep.v` (`win1_ok` … `win67_ok`: each own body's g_D, closed). To
+  do: the own bodies' decompositions and `step_ok` (with `vwin` from `values_of`, box 6), step 67. The
+  values' algebra: `Main/WinVal.v` (`wval_reven`, `wfold_gd`, closed); the bodies' decompositions:
+  `Main/WinSteps.v` (`body1` … `body67`, closed).
+- [ ] `Main/Values.v` (copy): `LINES` (δ's fixed lines; the constants are checked against the key in J2),
+  `values_of`, `main_loop_ok`.
+
+### A9: Setup (L1→L3)
+
+- [ ] `Main/Setup.v` (copy): the setup is cut out of `main`, and the loop starts from it.
+- [ ] `Main/SetupChecks.v` (copy, without the definitions that moved to `Base/OnCurve.v`): −A and C are on E
+  (`Base.OnCurve.on_g1`, b = 4), and B is on E′ (`on_g2`, b′ = 4ξ).
+- [ ] `Main/Start.v` (copy): the start values at z (the powers of z, t(z), a_c and π(a_c), the initial D); then
+  `main_start_ok`.
+- [ ] `Main/SetupEnd.v` (copy): the `END` values (pe, po, r4, r, z12, XE, YE), and τ selected → `main_end`.
+
+### A10: Final (L1→L3)
+
+- [ ] `Main/Horner.v` (copy): after the loop, `se` and `so` are the Horner sums of S_c and S_s in r2, so
+  S = S_c + r·S_s.
+- [ ] `Main/Final.v`, `Main/FinalMain.v` (copy): Q(z) from `wq`'s chunks; the zero check of S(z) − Q(z)·M(z); the
+  end relations (x and y of −ψ(B), conj(P) − P); r and z recomputed with SHA-256 from the transcript →
+  `main_final_identity`, `main_final_hashes`.
+- [ ] `Main/Range.v` (copy): a_i < r; and every witness element is below 2^384.
+
+### A11: Padding, binding, `main_impl` (L3)
+
+- [ ] Padding: the `wpad*`/`wpsel` part succeeds or fails independently of the check, and changes no value the
+  check reads (read `fflonk.verifier.Padding` first).
+- [ ] The binding: `root_check` with `sig_all_hash` (from A1): the public input is the leaf bound to the
+  transaction. Each witness node is used once in the tree unfolding (by computation), so the environment by name
+  is sound.
+- [ ] `Main/Impl.v` (copy): `main_impl`: acceptance implies the curve checks, a_i < r, the committed words below
+  2^384, combine of the relations at z = Q(z)·M(z), r = SHA(transcript), z = SHA(r, Q), and the binding. Its
+  assumptions on the witness's types are as in BN254 (`words_ok`, `leaves_typed`). State it with the names of
+  `Base/` and `Pairing/Relations.v` only, so that J1 can compose it with B's theorems.
+- [ ] `CheckImpl.v` (copy `Check.v`'s pattern): `Print Assumptions` of the main theorems prints "Closed under the
+  global context". Run `just bls::prove` from clean and record the time. **Track A done:** tell the coordinator
+  in **Resume here**.
+
+## Decisions
+
+The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain and G0's are D-G-10..D-G-13.
+
+- D-A-01 (2026-12-10) **`sig_all_hash` is the constant word `Const 8 sighash`, in a section `Tx` with `Variable
+  sighash : Z`.** Options: (a) a field of the environment (`Term.v`'s `env` and `eval` change); (b) a jet
+  constructor carrying the hash, `SigAllHash (h : Z)`, written in a section; (c) the jet as the existing `Const`
+  of a section variable. The jet's type is ONE -> TWO^256 and its value depends only on the transaction, so on
+  its only input it is that word, and `Const 8 x` evaluates to it on `VUnit` (and fails otherwise, as an
+  ill-typed input would). Tried (b) first: `common/theories/Cert/Lift.v`'s `jet_eq_dec` (`decide equality; apply
+  Nat.eq_dec`) fails on a `Z` argument ("Unable to unify sumbool (@eq nat ..) with sumbool (@eq Z h h0)"), and
+  `Lift.v` is not A's to edit; (a) changes `Term.v`, which every BN254 proof unfolds. Chose (c): only
+  `simpl2rocq.py` changes. After the section, the definitions that use the jet (in `main`: `n25910` and the ones
+  above it) take `sighash` as their first argument, so a theorem about `main sighash` holds for every
+  transaction. `--outside` refuses to leave out a definition that reads it. BN254's M7b can use the same.
+- D-A-02 (2026-12-10) **The six jets read their input as the C does, and are tested by `gen_tests.py --jets`.**
+  Checked against rust-simplicity's `simplicity-sys` 0.9.0 C (`jets-secp256k1.c`, `jets.c`; the roadmap says
+  0.8, the 0.9 sources are the ones on this machine, `../rust-simplicity`): `read_scalar` reduces mod n_s,
+  `read_fe` mod p_s, so `scalar_is_zero a` is `a mod n_s = 0` and `fe_is_zero a` is `a mod p_s = 0`;
+  `scalar_negate a` is `(−a) mod n_s`; `sha_256_iv` writes the 8 IV words, one 256-bit word (Sha256.v's `IV`);
+  `and_8`, `is_zero_64` are the `AND_`/`IS_ZERO_` macros. `JetTests.v` is listed in A's `_CoqProject` block and
+  rewritten by `just bls::jet-tests` (`../common/justfile` is not A's). `Sha256Tests.v` is unchanged by the new
+  generator (checked by `cmp`). The generated BN254 modules are unchanged by the new translator (compared from
+  line 2 on: line 1 holds the source path, which differs between worktrees).
+- D-A-03 (2026-12-10) **`Generated/Main.v`, the whole of `main`, is written by `gen-impl` and compiled only by
+  `prove-run`.** It compiles in 147 s and needs 13.2 GB resident (14.1 GB peak) for a 205 MB `.vo`: on this 24 GB
+  machine, every `prove` from clean would pay it, and two tracks building at once could run out of memory. As in
+  BN254 (`Verifier.v` only in `prove-run`), the proofs use parts cut with `--only`/`--sub`. `prove-run` compiles it
+  with `rocq compile` (it is not in `_CoqProject`, because `prove` builds every `bls12-381/` line). A2 decides how
+  `Run/RunVerifier.v`, which needs it, is listed.
+- D-A-04 (2026-12-10) **The port of `pairing.relations`.** Only the check with B a variable point (`lines_b`, B
+  fixed, serves fflonk: D-G-08). `values` has `vf` (the committed f, 12 coefficients, [] elsewhere) in place of
+  BN254's `va`, and `vwin` as the a's of each step's factors. The state carries `lfl`, the last committed value,
+  for `last_relation`'s conj(f). `combine_rels` takes the elements r and r2 (from_mont of the challenge's word and
+  of its low 128 bits, `pairing.combine`); that they are made so from the word is A10's. `frob_w` starts from its
+  first term, as the generator (BN254's from `k 0`). `COMMIT` is written out, and `commit_schedule` proves it is
+  `schedule 171` over `deg_ring` (a port of `DegRing` and `_shape`). It imports `Base.Params` only (`Base.Zp` is
+  not needed: the constants 2 and 3 replace BN254's `half3`).
+- D-A-05 (2026-12-10) **`reduce2` is the jets' computation on integers, one function for every variant.** It
+  takes the exact columns c0, h, c1, c2 and the added value z and reads only their residues (`x mod ρ`, `x mod
+  n_s`), with `fadd`/`fmul`/`sadd`/`smul`/`sneg` for the jets, in the order of `Fp._reduce`'s stages a–e and
+  `_finish`. A reduction without h (`has_h` false) or without z (`has_z` false) is `reduce2` with h = 0 or z = 0:
+  A5 shows the shorter text computes the same words. The hypotheses are the generator's own bounds (`Fp._plan`:
+  t_max, t2_max < n_s, z_max < ρ n_s), so A5 discharges them with the bounds `fp.py` computes. `fold2` selects
+  (A_t, B_t) by t = Z0 / 2^252 (the program selects by the top 4 bits: A5). Rejected: one lemma per variant
+  (BN254's `reduce` had one shape only). Note: n_s < ρ, so a word below ρ is not always below n_s.
+
+- D-A-06 (2026-12-10) **`reduce2` is `reduce2_lanes` on the residues, and a generated reduction is proven equal to
+  `reduce2_lanes` on any lane words.** First tried: evaluate the pilot's whole product (`n86`) symbolically on four
+  witness words in one go (`cbn [eval]` and rewriting each jet). It stopped where b0 is read both whole and in
+  halves (a `match encode 8 b0` that `cbn` cannot reduce, and no Ltac pattern for it), and once that was fixed
+  the integer expressions grew by copying through each stage (61 s for the first Montgomery step, Z1 printed over
+  thousands of lines), too large to compare with `reduce2`. Chose: split n86 into its stages (`parts`, by
+  `match` on the generated term, so nothing is copied by hand), give the tree of products its own lemma (split b0,
+  then join the halves with `join7`), and prove the reduction's stages over ten variables, `core_eval` (about
+  4 s, `reflexivity` after the jets are rewritten). This is the trap "state lemmas for any input". `reduce2_lanes`
+  takes the ten lane words; `reduce2` applies it to `x mod ρ`, `x mod n_s`, and `Montgomery.v`'s proofs are
+  unchanged. A5's block lemmas will use the same split.
+- D-A-07 (2026-12-10) **The pilot program is written by `tools/fp_mul.py`, a new track A tool, with `fp.py`'s own
+  blocks.** Options: cut a product out of `main` (its products are inside the step bodies, with folds, sums and
+  shared environments: hard to isolate), or generate one as BN254's `examples/fp_mul.py`. Chose to generate:
+  `w_in` is two elements; `topz` (the 2^384 checks, as `PairingCheck.topz`) for both; then `fp.zero_check(fp.dot([(a,
+  b)], minus=[E], fold=False))`, so the program uses the cut of b0 into halves (h), a subtracted constant (the z
+  lanes and the offset OFF0), both Montgomery steps and the zero check. The fold is left to A5 (its own test).
+  `gen-impl` writes `build/proofs/bls12-381/fp_mul.simpl` and `Generated/FpMul.v` (88 definitions, 77 jets).
+- D-A-08 (2026-12-11) **Closed parts of a generated term are proven by `vm_compute`, not by `sym_eval`.** The z
+  lanes of the pilot are constants only (E − E): `sym_eval` took 30 s on them (each jet rewritten on closed
+  constants, with bound side goals); `vm_compute` on the whole goal takes under 1 s, as the term does not read
+  its input. `sym_eval` stays for terms that read symbolic words. The pilot went from 39 s to 9.5 s.
+- D-A-09 (2026-12-11) **`Generated/MainLoop.v` (the loop, 18,059 definitions) is in `prove`, with its constants.** Its
+  7.1 MB are 16,640 constants, almost all the window tables (8-bit windows of a 255-bit input, 256 entries of
+  six coefficients); the definitions themselves are 450 KB. It compiles in 122 s with 10.6 GB resident, once per
+  clean build. Considered: a separate module for the constants (the same cost, only moved), or keeping the loop
+  out of `prove` like `Main.v` (D-A-03; but A8's theorems need it). Chose to keep it; `prove` has no other large
+  file, so `make -j` stays within 24 GB.
+- D-A-10 (2026-12-11) **`main` has named functions; the roadmap's "It has no named functions" was wrong.** `main` defines
+  `BITS4, DIGIT4, AZ, STEP_A, STEP_D_, STEP_D, STEP_DG, STEP_DGE, QCHUNK, BITS8, DIGIT8` and the padding's `PADW*,
+  PAD0..PAD8`. So the BN254 plan holds as it was: the step functions are proven once each (A8), and their text is
+  pinned by `functions_sha256` (A1's last box). The loop's module leaves them out (`--outside`).
+
+- D-A-11 (2026-12-11) **A5/A6's design: blocks as text written from parameters, proven once for any operands; a
+  function's IR written by a Python tool, checked by conversion.** A `dot` is a variable part (the operands' tree,
+  the lanes, the z lanes: `Arith/Dot.v`, generic lemmas by induction as BN254's `crt_dot_spec`) and fixed parts
+  that depend only on (h, z, fold) (`Generated/Cores.v`, proven once over variables in `Arith/Blocks.v`, as the
+  pilot's `core_eval`). Considered: (a) a reflective abstract interpreter on Simplicity terms with polynomials
+  mod ρ, n_s, q (no text to reproduce, but exact divisions and the fold's case tree need path-sensitive
+  reasoning: a larger proof); (b) BN254's Rocq `decompile` (parsing the dot's tree, lanes and z lanes back into
+  parameters is long and brittle). Chose the template approach with the parameters recorded by the generator
+  itself (`tools/ir2rocq.py`, to come): the tool cannot make a wrong proof, because `compile ir = F` is checked by
+  `reflexivity`. Traps met: `apply` of a lemma with a different shape (`0 <= ?x mod 2^128 < _` against a
+  variable) made the unifier reduce a modulus for minutes (bounds now by goal shape, `bnd`); `rewrite <-
+  !lemma` loops when the result matches again; `exact H` where H differs from the goal only by convertible
+  witnesses unfolded `encode 8` (24 s; use `eexists` from H).
+
+- D-A-12 (2026-12-11) **The A6 gate passes: `acheck` on `STEP_D_`'s IR succeeds by `vm_compute` at once.** The
+  BN254 gate's question (is a checker fast enough on a doubling body?) is answered without splitting or caching:
+  the IR is 6 KB, `compile ir_STEP_D_ = STEP_D_` checks in 0.2 s and `acheck` returns at once, with the new
+  state's bounds equal to `Fp._plan`'s. So the A8 plan stays BN254's: one checker run per step function.
+
+- D-A-13 (2026-12-14) **A body's 2^384 checks are a `stepX_tighten` lemma per function, not BN254's `guards`/`tighten`
+  in the checker.** The checks are `BAny` at the head of the IR (D-A-11), so `acheck` assumes their result (λ's
+  second words below 2^128, the `UB` bound) in `stepX_in`. `stepX_tighten`: if the body succeeds on `stepX_raw`
+  (the same input, λ's words only below 2^256), the input matches `stepX_in`; its proof reads the checks' success
+  from `IR.eval_first`/`eval_pair_some` and the bound from `Blocks.topz_ok` (the check's text is `topz_t P` for
+  the path P to the word, by conversion). Considered: BN254's `guards` in the checker (a new IR case, the
+  checker's soundness proof grows); here each body has one or two checks, at a fixed place, so the lemma is 15
+  lines. The specs (`stepd_spec`) are in F_q over the input's variables, as BN254's; `Relations.step` comes in
+  `Bridge.v`.
+- D-A-14 (2026-12-14) **The checks are proven by one generic tactic, `tighten` (`Functions/Tighten.v`), which finds
+  each check's word itself.** D-A-13's `stepd_tighten` named the path to each word by hand (`fun t => Take (Drop
+  ..)`); the committing bodies have 14 checks and `QCHUNK` 8, so that does not scale. `tighten`: `checks_of` splits
+  the run's checks into one hypothesis each (`eval_first`, `eval_comp_some`, `eval_pair_some`); `destr_matches`
+  turns the raw input into a tree of `elem X0 X1` (`matches_pair_inv`); `topz_fact` unfolds a check term, evaluates
+  its first selector on the input with `cbn [eval elem]` until it stops at `encode 8 Y`, and applies
+  `Blocks.topz_ok2` with that Y; `rebuild` proves the tight input's `matches` element by element. Inputs are
+  written once with the leaf's bound as a parameter (`stepdc_gen lb`), so raw and tight differ only there.
+  Trap: `cbn [matches]` on a `matches` of a variable reduces every nested `APair` into raw `match`es, so the
+  tactic uses the lemmas `matches_pair_inv`/`matches_pair_intro` instead; `cbv [fst snd]` turns `fst KB` into a
+  `let`, so `fst`/`snd` are left to `cbn`.
+- D-A-15 (2026-12-14) **`STEP_DG` and `STEP_DGE` are in their own file, `Functions/StepDG.v`; the specs stay in F_q
+  over the input's variables.** BN254 had no doubling with a window factor (its factors came in additions and
+  in Frobenius steps), so it has no file to copy. `StepD.v` already takes 35 s; the two bodies with 14 checks
+  each take 53 s more and 3 GB, so a separate file keeps `make -j` parallel and each file's memory low.
+  `stepdg_core` holds the values the two share (se', x', y', D^2 g_D l_B l_C); `fe_at`, `fo_at` are f's even
+  and odd parts at z. As in BN254, the link to `Relations.step` (`num_ring z`, the lines from `LINES`) is
+  `Pairing/Bridge.v`'s, not the body files'. `STEP_A` always commits (`COMMIT` commits every addition) and
+  takes (xB, yB, g_D): one variant only.
+- D-A-16 (2026-12-14) **The bridge takes a step's window product as a hypothesis, `wfold z wins D0 ≡ D0' · g_D`,
+  instead of computing g_D inside the lemma (BN254's `gfac`, `wmul`, `wfold_start`).** In BLS12-381 the factors
+  are a − w (one value each, `AZ`), not pairs (N, D) with an odd/even w rule, and the program multiplies them
+  into g_D in the loop's text before the call (`win_factors`), at additions starting from cp. So the bridge
+  states what the body needs (D·g_D, or D²·g_D at a doubling) and the loop's proof (box 4/5) shows that its g_D
+  is `wfold`'s product (from `AZ_spec` and the products between the calls). `stepa_step` covers both the
+  additions without windows (g_D = cp) and with them. Rejected: copying `gfac` (its N/D pairs and the odd count
+  rule have no BLS counterpart).
+- D-A-17 (2026-12-14) **A `matches` of a pair is split and built only through lemmas stated over abstract shapes
+  (`Tighten.matches_pair`, `matches_pair_inv`, `matches_pair_intro`), never by `destruct`, `cbn [matches]` or
+  `split` on it.** `Main/StepOk.v` took 147 s, all of it the kernel at `Qed` (`run_keep` 98 s, `step_d_ok` 49 s;
+  every tactic was fast). Found by bisection in scratch files: each weakening alone checks in 0 s; neither the
+  `Section`, nor `destruct run; try contradiction`, nor `wk`'s `reflexivity`/`lia` steps matter; splitting the
+  hypothesis `matches rho (VPair ra rc) step_run` with `destruct` does. Its parts then have, for the kernel,
+  types with the `matches` fixpoint unfolded, and their later uses against the constant `matches` make the
+  kernel unfold and compare large terms. Through `matches_pair_inv`: 0.006 s. Tried before without effect:
+  syntactic `reflexivity` goals in `wk`, `Z.le_refl` for `b <= b`.
+- D-A-18 (2026-12-14) **A step's window product (PROD) goes through the checker, cut out of the step's body and of its
+  IR by one `match`; the windows (selection and `AZ`) are proven by hand.** In BN254 the factors' products were
+  in `fin`, also checked by `acheck`; here they sit inside each own body, between the windows' `AZ` calls and
+  the step function's call. Options: (a) a checker case for calls with a known spec (`AZ` as a block): the
+  checker and its soundness grow; (b) PROD by hand with `Dot.dot_spec` per product: 7 products a step, long;
+  (c) `ir2rocq.py --loop` writes each own body's IR (`Generated/IRLoop.v`, its bodies only: the steps' text
+  `comp (pair prev leaf) body` would inline the whole loop before them, 575 KB), and Rocq cuts PROD out of both
+  by `match` (`prod_a`/`tprod_a`, `prod_d`/`tprod_d`) with `cbv delta [one name]`, so `compile` is checked on
+  PROD only (0.5 s; on the whole body 69 s at `Qed`, the tables being normalized too). Chose (c). The window
+  values enter PROD with `AZ`'s exact bound `azb` (`Eval.az_state` now keeps it; `GB` is too loose for the
+  products' plan).
+- D-A-19 (2026-12-14) **The last step (67) gets its own invariant, after `loop_inv` is cut at 67 steps.** Step 67
+  (`STEP_DGE`) leaves the state (fe, fo, se, x, y), so `linv` (which reads (D, se, x, y)) cannot hold after
+  it. Options: (a) one `linv` with a case for the last shape (every step lemma would carry it); (b) the fold
+  over the first 67 steps with `linv` (`loop_inv`'s proof already shows each prefix), then step 67 alone into
+  `linv_last`. Chose (b): BN254's end (`step86_ok`, `step87_ok`) is also proven apart. `StepOk.step_dgew_ok`
+  states step 67's result under [fe; fo; se r2 + rel; x'; y'; so r2 + crel], with fe + fo ≡ D' and fe − fo ≡
+  `rconj_full` of the last committed value, what `Relations.last_relation` reads.
+
+## Log
+
+- 2026-12-10: roadmap written by the coordinator. Not started.
+- 2026-12-10: track A started after G0 (`6d8fe1d`), in the same session as the coordinator (D-G-13). `just bls::prove`
+  in the fresh worktree, without BN254's generated files: 17 s, `bls12-381: built 3 files`.
+- 2026-12-10: A1 boxes 1–3 and A3 boxes 1–2 done (one session). `Main.v` translation 0.2 s, compile 147 s, 13.2 GB.
+  `Relations.v` 0.9 s, `RelTest.v` 8 s, `RelationsTest.v` 30 s, `JetTests.v` 0.4 s. Trap: a jet constructor with a
+  `Z` argument breaks `Lift.v`'s `jet_eq_dec` (D-A-01). A4's Extra High effort: the user switched to it on
+  2026-12-10.
+- 2026-12-10: A4 boxes 1–2 done: `Arith/Constants.v` 0.2 s, `Arith/Montgomery.v` 0.5 s, all closed. `just bls::prove`
+  from clean 61 s (8 files). Traps: `rewrite A by lia || rewrite B` parses `lia || rewrite B` as A's side tactic
+  (parenthesize); nested `fadd`s need flattening innermost first (`flat_adds`); `&&` in an Ltac pattern needs
+  `andb`.
+- 2026-12-10: A4 pilot started. `tools/fp_mul.py` → `Generated/FpMul.v` (88 definitions). `FpMulCorrect.v` so far:
+  `n86_parts`, `tree_eval`, `core_eval` (compiles in about 4 s). One-shot symbolic evaluation abandoned (D-A-06).
+  `just bls::prove`: 10 files.
+- 2026-12-10: moved to the one branch `feat/rocq-proofs-bls` (D-G-14): track A's branch merged at `e1c909a`.
+- 2026-12-11: A4 done: the pilot `fp_mul_correct` (both directions, closed under the global context, 9.5 s). Sessions for
+  A4: 1 (estimate 2–3). Traps: `Ltac` names that equal constants (`E1`) cannot be intro patterns; `injection H as
+  <-` substitutes the wrong way when H is `Some v = Some (input ..)` (use `subst`); `Z.div_unique_pos` states `q' = a
+  / b`; `ltac:(lia)` arguments are elaborated before later evars are known (give the values).
+- 2026-12-11: A7 done (and A1's last box): `Main/Steps.v`, `Main/Loop.v`, `Main/Bodies.v`, `Pairing/Bounds.v`,
+  `tools/loop2rocq.py`; `Generated/Functions.v` 1.8 s, `Generated/MainLoop.v` 122 s and 10.6 GB (D-A-09). `just
+  bls::prove` 132 s, 17 files. Sessions for A7: under 1.
+
+- 2026-12-11: A5 in progress: `Generated/Cores.v` (185 definitions), `Arith/Blocks.v` 7 s, `Arith/Dot.v` 25 s (its
+  `dot_spec` Qed 23 s: a kernel conversion to find later). `dot_t` equals the pilot's product by `reflexivity`.
+- 2026-12-11: A6 done (gate passed, D-A-12); A5 done but its checks box. `Cert/IR.v` 1 s (`acheck_sound`,
+  `dcheck_sound`, `lcheck_sound`, closed). `tools/ir2rocq.py`: 131 dots and 36 lins recorded in `main`, 4 s.
+  Sessions so far for A5 + A6: about 1.
+- 2026-12-14: A8 started: `Functions/StepD.v` for `STEP_D_` (`STEP_D__spec`, closed, 11 s, 0.7 GB), `Cert/IR.v`
+  (`cert_sound`, `weaken_ok`, `matches_weaken`, `els`, `eval_first`), `Arith/Blocks.v` (`topz_eval`, `topz_ok`).
+  `just bls::prove` 25 s incremental, 24 files. Traps: in `destruct v as [..[..]..]; cbn [matches] in Hm`, the
+  wrong shapes leave `False` inside a conjunction, which `contradiction` misses (destruct one level at a time);
+  `apply (lemma .. _ ..)` refuses a hole that a later hypothesis fixes (`refine (lemma .. E1)`); in zsh an
+  unquoted `$FLAGS` is not split into words.
+- 2026-12-14: A8: `STEP_D` done (`STEP_D_spec`, closed) with the generic `tighten` (D-A-14); `StepD.v` 35 s,
+  1.6 GB (both bodies); `just bls::prove` 49 s incremental, 25 files. Traps: `cbn` does not unfold a plain definition such as `fz_at` (`unfold` it first, or
+  `ring` sees an atom: "not a valid ring equation"). Session ended at the user's request (stop near 70% of the
+  limit).
+- 2026-12-14: A8 box 1 done: `STEP_A_spec` (`StepA.v` 26 s, 1.8 GB), `STEP_DG_spec`, `STEP_DGE_spec` (`StepDG.v` 53 s,
+  3.0 GB), all closed, each at the first try with `tighten`. `just bls::prove` 27 files, 66 s incremental.
+  Sessions for A8 box 1: under 1.
+- 2026-12-14: A8 box 2 done: `AZ_spec` (`Eval.v` 2.4 s), `QCHUNK_spec` (`QChunk.v` 3.6 s), closed, at the first try.
+  `just bls::prove` 29 files.
+- 2026-12-14: A8 box 3, first half: `Pairing/Bridge.v` (5 lemmas, closed, 6 s, 0.7 GB). `just bls::prove` 30 files.
+  Trap: rewrite the step's hypotheses (`nth i (vf v) [] = [..]`) only after unfolding the valuation too, or
+  the spec's side keeps `nth i (vf v) []` and `ring` fails. The user extended the session to 18:20.
+- 2026-12-14: A8 box 3, second half started: `Main/StepOk.v` (`run_keep`, `step_d_ok`, closed) compiles in 147 s,
+  2.2 GB: the kernel at `Qed` (`run_keep` 98 s, `step_d_ok` 49 s); two fixes tried without effect (Resume
+  here). `just bls::prove` 31 files. Session ended 18:12 (the user's window: 18:20).
+- 2026-12-14: `StepOk.v`'s slow `Qed` found and fixed (D-A-17): 147 s → under 0.1 s. The bisection took about 10
+  minutes in scratch files (each slow variant 100 s). `just bls::prove` 31 files.
+- 2026-12-14: A8 box 3 done: `step_dc_ok`, `step_a_ok` (`StepOk.v` 1.1 s, all `Qed` under 0.02 s), at the first try
+  but an argument count. `just bls::prove` 31 files. Sessions for A8 boxes 1–3: about 1.5.
+- 2026-12-14: A8 box 4 done: `Main/LoopInv.v` (0.7 s), at the first try. `just bls::prove` 32 files.
+- 2026-12-14: A8 box 5 started: `Functions/Words.v`, `Main/Windows.v` (`wcall_ok`). Traps: `lia` hung for minutes
+  on goals whose atoms were `fst (eword (c1 / modulus 10 / modulus 9))` (ran > 10 min, stopped): state the
+  bounds in a lemma over abstract words (`elem_matches`, `ent_range`) and `set` the entry first; a final
+  `reflexivity` between `nth 0 (az_spec …) 0 mod q` and `wval … mod q` (equal by one delta) hung too: `unfold
+  wval` first. Always compile new files under `timeout` while they are being written. `tab_ok6` on one table
+  (256 entries) took 40 s + 38 s at `Qed` with `Z.div` by 2^1024 (the VM's long division); with `Z.shiftr`
+  and `Z.land` (`eword`, `ent`): 0.3 s + 0.09 s. A window's text is `wcall q tbl` by `reflexivity` (0 s).
+- 2026-12-14: A8 box 5: `Main/WinProd.v` (6 PRODs through `acheck`, closed, 25 s), `ir2rocq.py --loop`
+  (`Generated/IRLoop.v`, 108 KB), `wcall` over any env, `Eval.azb`. `just bls::prove` 36 files.
+- 2026-12-14: A8 box 5: `Main/WinStep.v` (`win1_ok`, 18 s). Trap: a `repeat match … => … end` whose branch fails
+  (here it named `zv` after `destruct zv` had replaced it) stops silently; test the branch once alone. After a
+  `destruct … eqn:E` in a nested option `match`, `cbn beta iota in H` before `discriminate H`.
+- 2026-12-14: A8 box 5: `win8_ok`, `win18_ok`, `win63_ok`, `win65_ok`, `win67_ok` (generated from the text by a
+  Python parse, at the first try); `WinStep.v` 56 s. `just bls::prove` 37 files.
+- 2026-12-14: A8 box 5: `Main/WinVal.v` (`wval_reven`, `wfold_gd`, 0.1 s). Trap: no `fold_left_map` in Stdlib 9.0.
+- 2026-12-14: A8 box 5: `Main/WinSteps.v` (the 6 own bodies' decompositions, generated, at the first try, 0.1 s).
+  `just bls::prove` 39 files.
+- 2026-12-14: A8 box 5: `step_aw_ok`, `step_dgw_ok` (`StepOk.v`), at the first try. `just bls::prove` 39 files.
+- 2026-12-14: A8 box 5: `step_dgew_ok` (`StepOk.v`, 0.4 s). Session ended at 19:27 at the user's request, at a
+  clean point: box 5's ingredients are all proven; its assembly (`Main/WinLoop.v`) is next (Resume here).
+  This session: A8 boxes 1–4 done and box 5's parts, 23 commits from `3f2943a`.
