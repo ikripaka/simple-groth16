@@ -49,9 +49,12 @@ prefix: `bls-math:`.
   `links`, the key's checks and the program's curve checks) and `relations_verify` (the same as `verify = true`),
   closed but for `Hasse.hasse`; `bilinear_l` is an argument. Request R-B-03 to A: `main_impl`'s facts should give
   `links` (P = −A, B, C, the windows' a's = the key's table entries at x's digits).
-  **Next:** B8's last box, `root_count` for the program (B8-rc3: the count of bad (r, r2), and r, z from SHA), which
-  may be a request to the coordinator; then `CheckMath.v` (`Print Assumptions` of `root_count`, `relations_sound`,
-  the key checker).
+  Then B8-rc3 (D-B-26, the user chose to prove it): `Algebra/BadCount.v`, `bad_words` (≤ 13·(1 + 70)·2^128 hash
+  words give a bad (r, r2)) and `bad_z_words` (< size G words give a bad z), closed. Request R-B-04 to the
+  coordinator. **B8 is done.**
+  **Next:** `CheckMath.v` (`Print Assumptions` of `root_count_prog`, `relations_sound`, `relations_verify`,
+  `bad_words`, `bad_z_words`, `deg_SQM` and the key checker): it must list exactly the labelled axioms; then
+  tell the coordinator here that track B is done.
   Run `cd proofs && just bls::prove` first.
 - **S1 (A's `Pairing/Relations.v`): published at `c47f2f3`** on `local_origin/feat/rocq-proofs-bls`, the one branch for
   all work since D-G-14 (2026-12-10). Correction (2026-12-14): the sessions here said "S1 not published, A not
@@ -87,6 +90,14 @@ To the coordinator or track A. Each one gets an ID (R-B-nn), a date and its stat
   (`ent (top_of c) (dig x (top_of c))`), where c is the key's constants (`Keys.Constants.kconst`) that
   `keys_ok vk c` accepts; and the lines the relations use are `k_lines c`. Could `main_impl`'s facts state these
   (on Z: then B adds a6 of a table entry's coefficients = `psi6` of it), or say which of them J1 should prove?
+- R-B-04 (2026-12-16, open, to the coordinator, for J1/J3) **The challenges as words, for `BadCount`.** `bad_words`
+  and `bad_z_words` count words w = 2^128·h + l (h, l of a finite type T with an injective `half` into [0, 2^128),
+  e.g. `'I_(2^128)`) for r = c·φ(w), r2 = c·φ(l), z = c·φ(w) with c ≠ 0 (the program's from_mont: c = φ(ρ²)⁻¹ with ρ =
+  secp256k1's p (`fp.py`'s R), if `main_impl` gives r, r2, z as `pairing.combine` reads them). J1 should show that the
+  Z values `root_count_prog` takes satisfy φ(r) = c·φ(w), φ(r2) = c·φ(w mod 2^128), φ(z) = c′·φ(w_z) (c′ = 1 if z is read without from_mont), with w, w_z the
+  SHA-256 words of `main_impl`, and take G = S − Q·M with `Degree.deg_SQM`'s size bound. The probability over the hash
+  (per query ≤ 923/2^128 < 2^-118 for (r, r2), < max(159, |Q| + 12)/2^256 for z) stays outside Rocq (labelled item 5).
+
 ## Facts to rely on (from `groth/bls12_381/ref.py`, `poly.py`, `pairing.py`)
 
 - x = −0xd201000000010000, r = x⁴ − x² + 1, p = (x − 1)²·r/3 + x (381 bits), h1 = (x − 1)²/3, #E(F_p) = h1·r = p − x.
@@ -135,6 +146,7 @@ against A's constant by computation.
 | `Algebra/Link.v` | none | `Relations` in F_p12: the run's points (`steps_ok`, the end −ψ(B)), the lines | proven |
 | `Algebra/LinkMiller.v` | none | `Relations` in F_p12: D along the run is `Core.drun`, the last relation is conj(X) = X | proven |
 | `Algebra/Sound.v` | none (BN254's M6b is open) | written new, over `Relations.v`: `relations_sound`, `relations_verify` | proven |
+| `Algebra/BadCount.v` | none | the number of hash words that give a bad (r, r2) or a bad z | proven |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
 `common/` is used as it is: `Math/Prime.v`, `Affine.v`, `GroupLaw.v` (any field, with 2, 3, b ≠ 0: true for b = 4
@@ -263,8 +275,9 @@ is its own open box.
   Done (D-B-11): for any finite field, monic M and relations R_j, with combine(r) = Σ r^j R_j: `root_count` (M |
   every R_j, or r ∈ `bad_r_set` (a root of a nonzero P_k(Y) = Σ_j (R_j mod M)_k Y^j), or z is a root of the nonzero
   combine(r) − Q·M), `bad_r_card` (#`bad_r_set` ≤ size(M)·n), `card_roots`. Closed.
-- [ ] `root_count` for the program: with `Relations`' list, r = SHA(transcript), z = SHA(r, Q), and a bound on
-  deg(combine(r) − Q·M). Split (2026-12-16, D-B-21) into:
+- [x] `root_count` for the program: with `Relations`' list, r = SHA(transcript), z = SHA(r, Q), and a bound on
+  deg(combine(r) − Q·M). Split (2026-12-16, D-B-21) into rc1–rc3, all done; that r and z are SHA's words is
+  `main_impl`'s (A11), their reading as c·φ(w) is J1's (R-B-04, D-B-26):
   - [x] B8-rc1, two challenges: `Algebra/RootCount2.v` (`root_count2`: Σ_j r^(a_j) r2^(b_j) R_j with distinct
     pairs; bad pairs `bad2_set`, roots of nonzero P_k(Y1, Y2) ∈ {poly {poly F}}) and `Algebra/RootProg.v`
     (`exps`, `exps_uniq`, `combine_poly`: `combine_rels` over `poly_ring` is `combine2`; `size_relations`: 104;
@@ -276,9 +289,13 @@ is its own open box.
     `deg_S_prog`: size S ≤ 159, `deg_SQM`: size (S − Q M) ≤ max(159, size Q + 12)). Hypotheses on the witness:
     `sizes_ok v`, |a_c| = 6, the windows' counts = `WIN_PLAN` (R-B-02). Closed. The (NEG, odd) of the last
     relation was not needed: it is not the largest degree.
-  - [ ] B8-rc3, the bad pairs' count: how many words give a bad (r, r2) (pairing.py: about #relations / 2^128 per
+  - [x] B8-rc3, the bad pairs' count: how many words give a bad (r, r2) (pairing.py: about #relations / 2^128 per
     hash query; a_j ≤ 1, so P_k is affine in Y1). For the coordinator's statement of the end theorem; may stay
     outside Rocq as a labelled argument (a request then).
+    Done in Rocq (D-B-26, the user chose it): `Algebra/BadCount.v`. Words w = 2^128 h + l (halves of any finite
+    type T, injective into [0, 2^128)), r = c·φ(w), r2 = c·φ(l), z = c·φ(w), c ≠ 0: `card_affine` (one P affine in
+    Y1: ≤ #L + d·#H bad words), `card_bad2` (≤ size M·(#L + d·#H)), `bad_words` (the program: ≤ 13·(1 + DB)·#T,
+    `DB_eq`: DB = 70, so ≤ 923·2^128 of 2^256 words), `bad_z_words` (< size G words make z a root of G ≠ 0). Closed.
 - [x] `Algebra/Steps.v`: the slope relations say each step is the group law on E′ (one slope; T ≠ ±B by B6).
   Done (D-B-11): `dbl_rel`/`dbl_next`, `add_rel`/`add_next` (the relations and next points of
   `pairing.relations`, on F_p2 values), `step_dbl` (y ≠ 0), `step_add` (T ≠ B; x ≠ x_B follows), `no_2tors`,
@@ -585,6 +602,19 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   `-time`); (2) `done` after `verify_equation` hung comparing the hypotheses by conversion: give the parts by
   name; (3) `conj` is `Torus.conj` here (F_p12's conjugation), so `conj HA HC` fails to typecheck: use `split`.
   By: me.
+- D-B-26 (2026-12-16) **B8-rc3 is proven in Rocq as a count of words; only the probability stays outside.**
+  Options put to the user: (a) the count as a written argument under labelled item 5, a request to the
+  coordinator; (b) the count in Rocq (recommended). The user: "yeah, continue" (2026-12-16), taken as (b).
+  One word w < 2^256 < p gives r = from_mont(w mod p) = c·φ(w) and r2 = from_mont(w mod 2^128) = c·φ(l), l the low
+  half: so r is injective in the high half h for a fixed l, and r2 injective in l. Stated for any finite type of
+  halves with an injective `half` into [0, 2^128) and any c ≠ 0, not over `'I_(2^128)`: no unary 2^128 in B, and
+  J1 picks the type (R-B-04). Proof: for a fixed l, P_k(Y1, r2) is a nonzero affine polynomial (≤ 1 root, so ≤ 1
+  h) or 0, and then r2 is a root of P_k's nonzero top coefficient in Y1 (< d values of l); union over the 13 k.
+  The bound 13·(1 + DB) with DB = 70 (the larger parity count; b_j < it) is a union bound, weaker than
+  pairing.py's estimate (#relations / 2^128) by about 13·71/104: still < 2^-118 per query. Traps: (1) `/=` on
+  `2 ^ 128 * x` (Z) unfolded `Z.mul` into a match: use `cbn [fst snd]`, then `two128` and `lia`; (2) `== 0` and
+  `*` inside `(...)%N` are nat's: write `0%R`, `(...)%R`; (3) `rho_inj l` with `injective (rho^~ l)`: l is
+  implicit, write `@rho_inj l`. By: me (user agreed).
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -694,3 +724,6 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   naming the line pairs.
 - 2026-12-16: `Algebra/Sound.v` done (D-B-25, 6 s): `relations_sound`, `relations_verify` (`Print Assumptions`:
   `Hasse.hasse` only). Request R-B-03 to A (the values' links). B8: 11 of 12 boxes.
+- 2026-12-16: B8-rc3 done (D-B-26): `Algebra/BadCount.v` (2 s); `card_affine`, `card_bad2`, `bad_words`,
+  `bad_z_words`, `DB_eq` closed (`Print Assumptions`: closed under the global context). B8: all boxes done.
+  Request R-B-04 to the coordinator.

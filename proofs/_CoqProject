@@ -176,4 +176,5 @@ bls12-381/theories/Algebra/Degree.v
 bls12-381/theories/Algebra/Link.v
 bls12-381/theories/Algebra/LinkMiller.v
 bls12-381/theories/Algebra/Sound.v
+bls12-381/theories/Algebra/BadCount.v
 # ---- end of track B
