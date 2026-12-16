@@ -42,28 +42,14 @@ prefix: `bls-math:`.
   Then B8-rc2 (D-B-22): `ParamRel.v`, `Degree.v`, `deg_S_prog` (size S ≤ 159), `deg_SQM` closed; request R-B-02
   to A for the witness's shape. Then the points' links (D-B-23): `Algebra/Link.v`, `link_points` (slopes →
   `steps_ok`, end relations → −ψ(B)), `line12` closed.
-  **Stopped here (2026-12-16, at the user's request), in the Miller value's box.** Work in progress, NOT committed
-  and NOT in `_CoqProject` (the build is unaffected): `theories/Algebra/LinkMiller.v`.
-  - Compiles (checked): `Fr_eval`, `iter_Fr_eval`, `conj_eval` (π/conj of a(y) is a at π(y)/conj(y)); `a6`,
-    `reven12` (reven a = C12 (a6 a): w^2 = v); `rfull12`, `rconj_full12` (rconj_full a = conj (rfull a));
-    `xpow12`, `fold_ext`, `frob_w12` (t = Fr w12, via `Frobenius.frob_w1`); `fold_left_rev`, `horner_pphi`,
-    `horner_top`, `frob_even12` (frob_even a = Fr (reven a)).
-  - Appended, never compiled (the compile was stopped): `Pv`, `Cv`, `vfac` (window factors' product),
-    `wfold12`, `embN`, `line_sum` (a line's two parts' sum, any c3 c4), `step12D` (if a step's relations are 0, its
-    lD is (lD^2 or lD·cp) · (vfac · (sline (Pv v) T λ · Keys.Lines.cline (Cv v) (nth i lines)))). Compile it first.
-  - Still to write: `run12D` (induction as `Link.run12`: lD after the fold = `Core.run cp (lD s) (map snd l) ms`,
-    ms = mul2 (map (vfac v ∘ fst) l) (mul2 (slines (Pv v) T (f2run v l T)) (map (cline (Cv v) ∘ nth lines ∘ fst) l)));
-    the last step commits (`nth 67 COMMIT false = true`, checked by vm_compute; `STEPS` has 68 steps, its last is KD):
-    split l = l' ++ [last] and read lfl/lD of a committed step (rfull (lfl s) = lD s by definition);
-    `link_miller`: Forall zero (relations R12 v lines commit) → nth 67 commit = true → size lines = size STEPS →
-    `slines (Cv v) Dl sD = map (cline (Cv v)) lines` (from `Keys.Lines.lines_sound`) → conj X = X, X = `drun cp (Pv v)
-    (Cv v) (Bv v) Dl (sB v) sD (vs v) * Fr cp * (C12 (a6 (vtau v)) + w12)`, cp = C12 (a6 (vac v)) + w12, vs v =
-    map (vfac v) (iota 0 68). The last relation: num = conj(lD)·(a − t)·(aτ − w), den = lD·(a + t)·(aτ + w), with
-    a = Fr (C12 ac) (`frob_even12`, `reven12`), t = Fr w12 (`frob_w12`): num = conj(den) by `conjM`, `conj_C12`,
-    `conj_w`, conj ∘ Fr = Fr ∘ conj. Also `vs` nonzero: each factor is C12 (a6 a) − w12 ≠ 0 (`Torus.aw_neq0`).
-  - Traps met here (beyond D-B-23's): after `rewrite ... -(lemma)` the side condition came FIRST (use `first by`);
-    `/=` computed `phi 0`, so use `cbv beta`; `case` on a `Pt : Z * Z` before `cbn delta [fst snd]`.
-  Then: tick the Miller value's box, D-B-24, Reuse map row, add `LinkMiller.v` to `_CoqProject`, prove, commit.
+  Then the Miller value's box (D-B-24): `Algebra/LinkMiller.v`, `run12D` (D along the run is `Core.run`),
+  `link_miller` (all relations 0, the last step commits, the key's lines are δ's ⇒ conj(X) = X for X =
+  `Core.drun cp (Pv v) (Cv v) (Bv v) Dl (sB v) sD (vs v) · π(cp) · (a_τ + w)`), `vs_ok` (68 nonzero factors), closed.
+  **Next:** `Sound.v`'s composition. Its pieces: `Link.link_points` and `LinkMiller.link_miller` feed
+  `Core.core_sound` (with A = (P.1, −P.2), check `Pv`'s sign against `core_sound`'s `(A.1, - A.2)`), `vs_ok` its
+  `size vs`/`all (!= 0)`; `COMMIT_last` its commit hypothesis. Still open between them: `vs v` (the witness's
+  window factors, `vfac`) against the key's `vs_of x (plan_of c)` in the constants' hypothesis, and C's/δ's lines
+  (`Keys.Lines.lines_sound` gives `slines (Cv v) Dl sD = map cline lines`).
   B8-rc3 (the count of bad (r, r2)) may wait or be a request to the coordinator. Then the constants' hypothesis is
   `Keys/Bilinear.v`'s `keys_sound_bilinear` (from the general `bilinear_l`, D-B-18), δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
   (`vs_size`, `Windows.vs_neq0`) and w + a_τ is `end_of x (top_of c)`. `Sound.v` is then a composition, and
@@ -141,6 +127,7 @@ against A's constant by computation.
 | `Algebra/ParamRel.v` | none | parametricity of `Relations` with a relation (two values, two rings) | proven |
 | `Algebra/Degree.v` | none | degree bounds: polynomials against `deg_ring`; deg S ≤ 158 for `WIN_PLAN` | proven |
 | `Algebra/Link.v` | none | `Relations` in F_p12: the run's points (`steps_ok`, the end −ψ(B)), the lines | proven |
+| `Algebra/LinkMiller.v` | none | `Relations` in F_p12: D along the run is `Core.drun`, the last relation is conj(X) = X | proven |
 | `Algebra/Sound.v` | none (BN254's M6b is open) | write new, over `Relations.v` | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
@@ -306,7 +293,10 @@ is its own open box.
   step's slope), `miller_link` (if `steps_ok B B ss` over `STEPS`: `pmiller P B ss` = the spec's f_{|x|,B′}(P) ·
   w^(3c), c = `wc STEPS 0`, the same for every pair, and the spec's loop ends at the untwisted end of the run). Only
   `Hasse.hasse`.
-- [ ] `Relations`' Miller value (its committed values and the last relation) is `Core.drun`, and conj(X) = X.
+- [x] `Relations`' Miller value (its committed values and the last relation) is `Core.drun`, and conj(X) = X.
+  Done (D-B-24): `Algebra/LinkMiller.v`: `step12D`/`run12D` (a committed f equals the D it replaces, so D is
+  `Core.run` with factors `vfac · (sline · cline)`), `step_commit`, `COMMIT_last` (`nth 67 COMMIT = true`),
+  `last12`/`frob_even12`/`frob_w12` (the last relation read in F_p12), `link_miller` (conj(X) = X), `vs_ok`. Closed.
 - [x] `Algebra/Core.v` → `core_sound`: on F_p12 values, valid steps for B and δ, the end −ψ(B), conj(X) = X and the
   constants' equation give [r]B = O, e(A, B) ≠ 0 and e(A, B) = e(α, β)·e(L, γ)·e(C, δ). Done (D-B-15). Only
   `Hasse.hasse`.
@@ -559,6 +549,20 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   rewrites miss: `embB`/`embM`/`emb_nat` state them with plain `emb`; (4) `rk R12 2` is `E (phi 2)` under the
   rmorphism structure, so a lemma about plain `E (phi 2)` does not match: state it as `rk R12 2`, then reduce;
   (5) `cbn ... in H1 H2` was a syntax error here: `move: H1 H2; cbn ...; move=> H1 H2`. By: me.
+- D-B-24 (2026-12-16) **The Miller value is read from D, not from the committed values.** In F_p12 a committed
+  step's relation D − f = 0 makes its f the D it replaces (`step12D`), so D after the loop is `Core.run` over the
+  step factors and f plays no part but at the end, where the last step commits (`COMMIT_last`, by `vm_compute`;
+  a hypothesis `nth 67 commit = true` in `link_miller`, `step_commit`) and so rfull(lfl) = D. The last relation is
+  then conj(D)·π(a_c − w)·(a_τ − w) = D·π(cp)·(a_τ + w), which is conj(X) = X by conj ∘ π = π ∘ conj. The
+  public input's factors are the witness's (`vfac`, product over the step's windows of a − w), so `vs` is defined
+  from the witness here; matching them with the key's `vs_of` is `Sound.v`'s. Traps: (1) a 6-minute unfolding:
+  after `case` on the line pairs, `rewrite surjective_pairing` over the step was slow; name the pair with
+  `case EP: (line ..) => [eb ob]` and get eb + ob from a lemma on `EP` (`line_sum`, `cline12`); (2) `have H : T
+  by tac; rest` in a `;` chain: `by` takes the rest too, so use separate `all:` sentences; (3) `congr` on
+  `Core.run` hung (it reduces to close the sides): rewrite with stated equalities; (4) `cbn [fold_left]` with the
+  `set` list `l` in context unfolded it and ran the 67 steps: generalize the prefix (`move: (removelast l)`);
+  (5) `++` under ssreflect is `cat`, `fold_left_app` needs `List.app`; (6) `//=` after `elim` unfolded `reven`.
+  By: me.
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -663,3 +667,6 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   closed.
 - 2026-12-16: the Miller value's box started, stopped at the user's request: `Algebra/LinkMiller.v` (uncommitted,
   out of `_CoqProject`), its first part compiles (π, conj, a_c, t); the stop point is in "Resume here".
+- 2026-12-16: the Miller value's box done (D-B-24): `Algebra/LinkMiller.v` (40 s); `link_miller`, `run12D`,
+  `vs_ok` closed (`Print Assumptions`). `step12D`'s first version took 6 min to unfold, then failed; 5 s after
+  naming the line pairs.
