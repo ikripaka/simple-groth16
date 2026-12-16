@@ -175,4 +175,5 @@ bls12-381/theories/Algebra/ParamRel.v
 bls12-381/theories/Algebra/Degree.v
 bls12-381/theories/Algebra/Link.v
 bls12-381/theories/Algebra/LinkMiller.v
+bls12-381/theories/Algebra/Sound.v
 # ---- end of track B

@@ -45,15 +45,13 @@ prefix: `bls-math:`.
   Then the Miller value's box (D-B-24): `Algebra/LinkMiller.v`, `run12D` (D along the run is `Core.run`),
   `link_miller` (all relations 0, the last step commits, the key's lines are δ's ⇒ conj(X) = X for X =
   `Core.drun cp (Pv v) (Cv v) (Bv v) Dl (sB v) sD (vs v) · π(cp) · (a_τ + w)`), `vs_ok` (68 nonzero factors), closed.
-  **Next:** `Sound.v`'s composition. Its pieces: `Link.link_points` and `LinkMiller.link_miller` feed
-  `Core.core_sound` (with A = (P.1, −P.2), check `Pv`'s sign against `core_sound`'s `(A.1, - A.2)`), `vs_ok` its
-  `size vs`/`all (!= 0)`; `COMMIT_last` its commit hypothesis. Still open between them: `vs v` (the witness's
-  window factors, `vfac`) against the key's `vs_of x (plan_of c)` in the constants' hypothesis, and C's/δ's lines
-  (`Keys.Lines.lines_sound` gives `slines (Cv v) Dl sD = map cline lines`).
-  B8-rc3 (the count of bad (r, r2)) may wait or be a request to the coordinator. Then the constants' hypothesis is
-  `Keys/Bilinear.v`'s `keys_sound_bilinear` (from the general `bilinear_l`, D-B-18), δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
-  (`vs_size`, `Windows.vs_neq0`) and w + a_τ is `end_of x (top_of c)`. `Sound.v` is then a composition, and
-  `CheckMath.v` its `Print Assumptions`. `Sound.v`'s theorem takes `bilinear_l` as a hypothesis (R-B-01, answered).
+  Then `Algebra/Sound.v` (D-B-25): `relations_sound` ([r]B = O, e(A, B) ≠ 0 and the equation, from `rels_hold`,
+  `links`, the key's checks and the program's curve checks) and `relations_verify` (the same as `verify = true`),
+  closed but for `Hasse.hasse`; `bilinear_l` is an argument. Request R-B-03 to A: `main_impl`'s facts should give
+  `links` (P = −A, B, C, the windows' a's = the key's table entries at x's digits).
+  **Next:** B8's last box, `root_count` for the program (B8-rc3: the count of bad (r, r2), and r, z from SHA), which
+  may be a request to the coordinator; then `CheckMath.v` (`Print Assumptions` of `root_count`, `relations_sound`,
+  the key checker).
   Run `cd proofs && just bls::prove` first.
 - **S1 (A's `Pairing/Relations.v`): published at `c47f2f3`** on `local_origin/feat/rocq-proofs-bls`, the one branch for
   all work since D-G-14 (2026-12-10). Correction (2026-12-14): the sessions here said "S1 not published, A not
@@ -81,6 +79,14 @@ To the coordinator or track A. Each one gets an ID (R-B-nn), a date and its stat
   `pairing.window_plan(1)`; the fixture's witness in `Generated/RelTest.v` has exactly these, checked
   2026-12-16). And Q's size (`pairing.q_words(158)` = 152 coefficients), for `deg_SQM`. Could `main_impl`'s facts
   state these (or say where they come from)?
+
+- R-B-03 (2026-12-16, open, to track A) **The values' links, for `Sound.relations_sound`.** B's end theorem takes
+  `Sound.links vk c pf x v`, about the values v that `main` gives the relations (read in F_p): `Pv v` = (A.x, −A.y)
+  (the program's P is −A), `Bv v` = `pt2 (pr_b pf)`, `Cv v` = C, `map (map a6) (vwin v)` = the key's table entries
+  at x's digits (`map (map (fun w => ent w (dig x w))) (plan_of c)`) and `a6 (vtau v)` = the top window's entry
+  (`ent (top_of c) (dig x (top_of c))`), where c is the key's constants (`Keys.Constants.kconst`) that
+  `keys_ok vk c` accepts; and the lines the relations use are `k_lines c`. Could `main_impl`'s facts state these
+  (on Z: then B adds a6 of a table entry's coefficients = `psi6` of it), or say which of them J1 should prove?
 ## Facts to rely on (from `groth/bls12_381/ref.py`, `poly.py`, `pairing.py`)
 
 - x = −0xd201000000010000, r = x⁴ − x² + 1, p = (x − 1)²·r/3 + x (381 bits), h1 = (x − 1)²/3, #E(F_p) = h1·r = p − x.
@@ -128,7 +134,7 @@ against A's constant by computation.
 | `Algebra/Degree.v` | none | degree bounds: polynomials against `deg_ring`; deg S ≤ 158 for `WIN_PLAN` | proven |
 | `Algebra/Link.v` | none | `Relations` in F_p12: the run's points (`steps_ok`, the end −ψ(B)), the lines | proven |
 | `Algebra/LinkMiller.v` | none | `Relations` in F_p12: D along the run is `Core.drun`, the last relation is conj(X) = X | proven |
-| `Algebra/Sound.v` | none (BN254's M6b is open) | write new, over `Relations.v` | todo |
+| `Algebra/Sound.v` | none (BN254's M6b is open) | written new, over `Relations.v`: `relations_sound`, `relations_verify` | proven |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
 `common/` is used as it is: `Math/Prime.v`, `Affine.v`, `GroupLaw.v` (any field, with 2, 3, b ≠ 0: true for b = 4
@@ -145,7 +151,7 @@ and b′ = 4ξ), `PointGroup.v`, `Hasse.v` (the labelled axiom), `GroupModel.v`.
 | B5 | Frobenius, ψ, constants | L2 | B4 | 2 | done |
 | B6 | Group orders, G2 membership | L2 | B5 | 3–4 | done |
 | B7 | The torus and the residue witness | L3 | B5 | 3–5 | done |
-| B8 | Relations ⇒ pairing (`root_count`, `relations_sound`) | L3 | B6, B7, **S1** | 4–8 | in progress: 7 of 12 boxes (S1 merged 2026-12-16) |
+| B8 | Relations ⇒ pairing (`root_count`, `relations_sound`) | L3 | B6, B7, **S1** | 4–8 | in progress: 11 of 12 boxes (S1 merged 2026-12-16; open: `root_count` for the program) |
 | B9 | Spec, Groth16 Verify, the key's constants | L4 | B8 | 3–4 | in progress: 2 of 3 boxes |
 
 B6 and B7 are independent of each other.
@@ -300,9 +306,12 @@ is its own open box.
 - [x] `Algebra/Core.v` → `core_sound`: on F_p12 values, valid steps for B and δ, the end −ψ(B), conj(X) = X and the
   constants' equation give [r]B = O, e(A, B) ≠ 0 and e(A, B) = e(α, β)·e(L, γ)·e(C, δ). Done (D-B-15). Only
   `Hasse.hasse`.
-- [ ] `Algebra/Sound.v` → `relations_sound`: the same from `Relations`' relations as polynomial identities, with the
+- [x] `Algebra/Sound.v` → `relations_sound`: the same from `Relations`' relations as polynomial identities, with the
   constants from `Keys/Bilinear.v` and `bilinear_l` as a hypothesis (D-B-18), modulo exactly the labelled axioms in
-  `roadmap.md`.
+  `roadmap.md`. Done (D-B-25): `relations_sound` (`rels_hold`: M divides every relation, `root_count_prog`'s first
+  case; `links`: the values from the proof and the key; `keys_ok`, `chk_points`, 0 ≤ x < 2²⁵⁵, A, C on E, B on E′
+  ⇒ [r]B = O, e(A, B) ≠ 0, e(A, B) = e(α, β)·e(L, γ)·e(C, δ)), `relations_verify` (⇒ `verify t vk pf [:: x]`,
+  with `inputs_ok`), `vs_link` (the witness's factors are the key's). Only `Hasse.hasse`.
 
 ### B9: Spec, Groth16 Verify, the key's constants (L4)
 
@@ -563,6 +572,19 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   `set` list `l` in context unfolded it and ran the 67 steps: generalize the prefix (`move: (removelast l)`);
   (5) `++` under ssreflect is `cat`, `fold_left_app` needs `List.app`; (6) `//=` after `elim` unfolded `reven`.
   By: me.
+- D-B-25 (2026-12-16) **`relations_sound` takes the program's side as one record, read in F_p.** The values v that
+  `main` passes to `Relations` are A's (R-B-03): rather than guess their Z form (P = −A as (x, −y mod p)? the
+  windows' a's as 6 coefficients of which basis?), `Sound.links` states what B needs in F_p and F_p6 (`Pv`, `Bv`,
+  `Cv`, `a6`), so A or J1 proves it from whatever form `main` has. `rels_hold` is `root_count_prog`'s first case
+  word for word, so J1 joins the two. The window factors: the witness's (`vfac`, a fold) are the key's (`facs`, a
+  foldr) when each window's a's are the table's entries at x's digits (`fold_facs`, `vs_link`); the plan's size
+  is 68 from `keys_ok`'s `plan_chk` (`plan_chk_size`). `relations_verify` adds the program's curve and range
+  checks and reads the result as `verify` (`Equation.verify_equation`). Traps: (1) `core_sound` applied to the
+  constants' equation took > 8 min: it holds `fM α β` and `core_sound` wants `miller …`, and unification unfolded
+  `miller`; unfold `fM`/`fm` in the hypothesis first (found by applying the hypotheses one `have` at a time under
+  `-time`); (2) `done` after `verify_equation` hung comparing the hypotheses by conversion: give the parts by
+  name; (3) `conj` is `Torus.conj` here (F_p12's conjugation), so `conj HA HC` fails to typecheck: use `split`.
+  By: me.
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -670,3 +692,5 @@ and the toolchain D-G-15 (which supersedes D-G-10).
 - 2026-12-16: the Miller value's box done (D-B-24): `Algebra/LinkMiller.v` (40 s); `link_miller`, `run12D`,
   `vs_ok` closed (`Print Assumptions`). `step12D`'s first version took 6 min to unfold, then failed; 5 s after
   naming the line pairs.
+- 2026-12-16: `Algebra/Sound.v` done (D-B-25, 6 s): `relations_sound`, `relations_verify` (`Print Assumptions`:
+  `Hasse.hasse` only). Request R-B-03 to A (the values' links). B8: 11 of 12 boxes.
