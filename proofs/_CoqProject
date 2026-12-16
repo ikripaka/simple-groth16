@@ -136,6 +136,7 @@ bls12-381/theories/Generated/MainSetup.v
 bls12-381/theories/Generated/IRSetup.v
 bls12-381/theories/Generated/IRSetup1.v
 bls12-381/theories/Main/Setup.v
+bls12-381/theories/Main/Start.v
 # ---- end of track A
 #
 #
