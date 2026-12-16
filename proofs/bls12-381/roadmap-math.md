@@ -38,11 +38,9 @@ prefix: `bls-math:`.
   fixture's whole key (`fixture_keys_ok`, `fixture_constants`, `fixture_delta`).
   Fifth part (2026-12-16): rebased onto A's branch (D-B-19), then `Algebra/Param.v` (D-B-20: `relations_at_z`,
   `combine_at_z`; `eval_hom` with e = `Flat.E`, x = `w12` gives the relations in F_p12).
-  **Next: `root_count` for the program** (B8's box after `Param.v`). Trap found: the program's combination is not
-  `RootCount.combine` (Σ r^j R_j): `Relations.combine_rels` is S_o + r·S_e, each half by Horner's rule in r2,
-  and r2 is the low 128 bits of r's word, not r². So first write S as Σ_j c_j R_j with c_j = r2^a or r·r2^b
-  (`combine_rels` over `poly_ring` is linear in the relations), and restate `root_count` for given coefficients
-  c_j(r, r2), or as a polynomial in two variables; decide which, as a D-B entry. Then map
+  Then B8-rc1 (D-B-21): `Algebra/RootCount2.v`, `Algebra/RootProg.v`, `root_count_prog` closed.
+  **Next: B8-rc2, the degree of S** (see its box: the lengths as hypotheses, and num(−w) = den for the last
+  relation), or, if that waits, the link boxes below (they do not need it). Then map
   `Relations`' list at the flat ring to `core_sound`'s hypotheses (slopes and points → `steps_ok`, `last_pt`;
   committed values substituted → `drun`; the last relation → conj(X) = X); the constants' hypothesis is
   `Keys/Bilinear.v`'s `keys_sound_bilinear` (from the general `bilinear_l`, D-B-18), δ's side `delta_sound` (its lines in the program's form: `Lines.cline`), `vs` is `vs_of x (plan_of c)`
@@ -109,6 +107,8 @@ against A's constant by computation.
 | `Spec/BLS12381.v`, `Spec/Groth16.v`, `Spec/Instance.v`, `Spec/Equation.v`, `Algebra/PairNeg.v`, `Spec/ZInst.v`, `Spec/Morph.v`, `Spec/ZMorph.v`, `Spec/RunFixture.v`, `tools/keys2rocq.py` | none (BN254's M7a is open) | new: the pairing and Verify written once over a record of field operations; MathComp's fields for the theorems, a Z tower to run them on the fixture (D-B-12) | proven |
 | `Spec/Bilinear.v`, `Keys/*.v` | none (BN254's M7a is open) | new: the key's constants and their checker, bilinearity as a hypothesis (D-B-17, D-B-18) | proven |
 | `Algebra/Param.v` | none (BN254's M6b is open) | new: `ring_ops` morphisms carry `Relations`' relations; polynomials at z | proven |
+| `Algebra/RootCount2.v` | `Algebra/RootCount.v` (this tree) | two challenges: distinct monomials r^a r2^b, bad pairs in {poly {poly F}} | proven |
+| `Algebra/RootProg.v` | none | the program's exponents, `combine_rels` as `combine2`, `root_count_prog` | proven |
 | `Algebra/Sound.v` | none (BN254's M6b is open) | write new, over `Relations.v` | todo |
 | `CheckMath.v` | `Check.v` | track B's theorems only | todo |
 
@@ -239,7 +239,19 @@ is its own open box.
   every R_j, or r ∈ `bad_r_set` (a root of a nonzero P_k(Y) = Σ_j (R_j mod M)_k Y^j), or z is a root of the nonzero
   combine(r) − Q·M), `bad_r_card` (#`bad_r_set` ≤ size(M)·n), `card_roots`. Closed.
 - [ ] `root_count` for the program: with `Relations`' list, r = SHA(transcript), z = SHA(r, Q), and a bound on
-  deg(combine(r) − Q·M).
+  deg(combine(r) − Q·M). Split (2026-12-16, D-B-21) into:
+  - [x] B8-rc1, two challenges: `Algebra/RootCount2.v` (`root_count2`: Σ_j r^(a_j) r2^(b_j) R_j with distinct
+    pairs; bad pairs `bad2_set`, roots of nonzero P_k(Y1, Y2) ∈ {poly {poly F}}) and `Algebra/RootProg.v`
+    (`exps`, `exps_uniq`, `combine_poly`: `combine_rels` over `poly_ring` is `combine2`; `size_relations`: 104;
+    `root_count_prog`: the program's S(z) = Q(z) M(z) in F_p ⇒ M | every relation, or (r, r2) bad, or z a root of
+    the nonzero S − Q M). Closed.
+  - [ ] B8-rc2, the degree: deg S ≤ 158 (`Relations.commit_shape`), so S − Q M has fewer than max(159, size Q + 12)
+    roots. Needs the witness's lists' lengths (a's: 6, f's: 12) as hypotheses and, for `last_relation`, that
+    num(−w) = den (the last step commits, t = π(w) is odd in w): over `poly_ring` `rconj_sub` is a plain
+    subtraction, so `deg_ring`'s (NEG, odd) is a fact about these values, not about the ring.
+  - [ ] B8-rc3, the bad pairs' count: how many words give a bad (r, r2) (pairing.py: about #relations / 2^128 per
+    hash query; a_j ≤ 1, so P_k is affine in Y1). For the coordinator's statement of the end theorem; may stay
+    outside Rocq as a labelled argument (a request then).
 - [x] `Algebra/Steps.v`: the slope relations say each step is the group law on E′ (one slope; T ≠ ±B by B6).
   Done (D-B-11): `dbl_rel`/`dbl_next`, `add_rel`/`add_next` (the relations and next points of
   `pairing.relations`, on F_p2 values), `step_dbl` (y ≠ 0), `step_add` (T ≠ B; x ≠ x_B follows), `no_2tors`,
@@ -464,6 +476,19 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   state: use `fold_left_cons`; (3) `Relations`' `++` is `List.app` and `nth` is `List.nth`, not ssreflect's
   (`map_lapp`); (4) `rewrite` does not go under the folds' `fun`: give the mapped value (`h_horner`'s t2').
   By: me.
+- D-B-21 (2026-12-16) **Root counting with two challenges, as a polynomial in two variables.** The program's S is
+  S_o + r·S_e in r2 (`Relations.combine_rels`, `pairing.combine`), not `RootCount.combine`'s Σ r^j R_j. Options:
+  (a) `root_count` with given coefficients c_j(r, r2) and a bad set of coefficient vectors; (b) the monomials
+  r^(a_j) r2^(b_j) as a polynomial in two variables, bad = a root of a nonzero P_k(Y1, Y2). The user: "continue
+  with root_count, pick the two-variable version" (2026-12-16). So (b): {poly {poly F}}, Y1 (r) outside, Y2 (r2)
+  inside, `ev2 P r r2 = (map_poly (horner_eval r2) P).[r]`; P_k ≠ 0 because the pairs are distinct
+  (`coefp2_at`). `RootCount.v` stays (generic, one challenge). The box is split into rc1 (this), rc2 (the degree
+  of S) and rc3 (the count of bad pairs), each its own commit. The number of relations (104) is computed through
+  `unit_ring`, the one-point `ring_ops`: every map into it is an `rhom`, so `relations_hom` gives the length and
+  `vm_compute` runs on open values. Traps: (1) with `Set Implicit Arguments`, `cstep`'s ring and
+  `combine_poly`'s lists became implicit (`@cstep R`); (2) `ring` on {poly F} needs `ring_tactic` imported (else
+  Stdlib's: "Cannot find a declared ring structure"); (3) a `rewrite` with a side condition put the condition
+  first here: prove it before, with `have`. By: the user (the form), me (the rest).
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -559,3 +584,5 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   CPU); common 14 files, BN254 65 (`Check.v`'s report: all closed), BLS12-381 73. No `Admitted`, no `Axiom`.
 - 2026-12-16: B8 box `Algebra/Param.v` done (D-B-20): `relations_at_z`, `combine_at_z` closed (`Print Assumptions`).
   The file compiles in 4 s; `just bls::prove`: 74 files, exit 0, 4 min 48 s.
+- 2026-12-16: B8-rc1 done (D-B-21): `RootCount2.v` (1 s), `RootProg.v` (3 s); `root_count2`, `root_count_prog`,
+  `combine_poly` closed (`Print Assumptions`).

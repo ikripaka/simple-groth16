@@ -169,4 +169,6 @@ bls12-381/theories/Spec/Bilinear.v
 bls12-381/theories/Keys/Bilinear.v
 bls12-381/theories/Generated/KeysFixture.v
 bls12-381/theories/Algebra/Param.v
+bls12-381/theories/Algebra/RootCount2.v
+bls12-381/theories/Algebra/RootProg.v
 # ---- end of track B
