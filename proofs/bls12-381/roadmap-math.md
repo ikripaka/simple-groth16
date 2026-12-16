@@ -52,9 +52,13 @@ prefix: `bls-math:`.
   Then B8-rc3 (D-B-26, the user chose to prove it): `Algebra/BadCount.v`, `bad_words` (≤ 13·(1 + 70)·2^128 hash
   words give a bad (r, r2)) and `bad_z_words` (< size G words give a bad z), closed. Request R-B-04 to the
   coordinator. **B8 is done.**
-  **Next:** `CheckMath.v` (`Print Assumptions` of `root_count_prog`, `relations_sound`, `relations_verify`,
-  `bad_words`, `bad_z_words`, `deg_SQM` and the key checker): it must list exactly the labelled axioms; then
-  tell the coordinator here that track B is done.
+  Then `CheckMath.v` (D-B-27): every listed theorem is closed or rests on `Hasse.hasse` only.
+  **TRACK B IS DONE (2026-12-16), for the coordinator:** B1–B9 ticked; `CheckMath.v` lists only labelled axiom 2
+  (bilinearity is a hypothesis, D-B-18). Open requests: R-B-02 and R-B-03 (to A, through `main_impl`'s facts)
+  and R-B-04 (to the coordinator, J1: the challenges as words for `BadCount`). The end theorems for J1:
+  `RootProg.root_count_prog`, `Degree.deg_SQM`, `BadCount.bad_words`, `BadCount.bad_z_words`,
+  `Sound.relations_sound` / `Sound.relations_verify`, `Constants.keys_ok` with `keys_sound`.
+  **Next for B:** nothing, unless A or the coordinator answers a request with a change.
   Run `cd proofs && just bls::prove` first.
 - **S1 (A's `Pairing/Relations.v`): published at `c47f2f3`** on `local_origin/feat/rocq-proofs-bls`, the one branch for
   all work since D-G-14 (2026-12-10). Correction (2026-12-14): the sessions here said "S1 not published, A not
@@ -147,7 +151,7 @@ against A's constant by computation.
 | `Algebra/LinkMiller.v` | none | `Relations` in F_p12: D along the run is `Core.drun`, the last relation is conj(X) = X | proven |
 | `Algebra/Sound.v` | none (BN254's M6b is open) | written new, over `Relations.v`: `relations_sound`, `relations_verify` | proven |
 | `Algebra/BadCount.v` | none | the number of hash words that give a bad (r, r2) or a bad z | proven |
-| `CheckMath.v` | `Check.v` | track B's theorems only | todo |
+| `CheckMath.v` | `Check.v` | track B's theorems only | proven |
 
 `common/` is used as it is: `Math/Prime.v`, `Affine.v`, `GroupLaw.v` (any field, with 2, 3, b ≠ 0: true for b = 4
 and b′ = 4ξ), `PointGroup.v`, `Hasse.v` (the labelled axiom), `GroupModel.v`.
@@ -346,8 +350,11 @@ is its own open box.
   Done (D-B-17): `keys_ok`, sound by `keys_sound` (the constants' equation
   for every x < 2^255, given `bilin_at`, which `Keys/Bilinear.v` derives from
   `bilinear_l`: `keys_sound_bilinear`, D-B-18) and `delta_sound`; `Keys/RunKeys.v` runs it on the fixture's key: accepted.
-- [ ] `CheckMath.v`: `Print Assumptions` of `root_count`, `relations_sound` and the key checker lists exactly the
+- [x] `CheckMath.v`: `Print Assumptions` of `root_count`, `relations_sound` and the key checker lists exactly the
   labelled axioms. **Track B done:** tell the coordinator in **Resume here**.
+  Done (D-B-27): `theories/CheckMath.v`, in `prove`: 23 theorems from B1 to B9 (`p_prime` … `root_count_prog`,
+  `deg_SQM`, `bad_words`, `bad_z_words`, `relations_sound`, `relations_verify`, `keys_sound`, `delta_sound`,
+  `keys_sound_bilinear`); each prints "Closed under the global context" or `Hasse.hasse` alone.
 
 ## Decisions
 
@@ -615,6 +622,12 @@ and the toolchain D-G-15 (which supersedes D-G-10).
   `2 ^ 128 * x` (Z) unfolded `Z.mul` into a match: use `cbn [fst snd]`, then `two128` and `lia`; (2) `== 0` and
   `*` inside `(...)%N` are nat's: write `0%R`, `(...)%R`; (3) `rho_inj l` with `injective (rho^~ l)`: l is
   implicit, write `@rho_inj l`. By: me (user agreed).
+- D-B-27 (2026-12-16) **`CheckMath.v` lists the end theorems and one or two per milestone, with qualified names,
+  and runs in `prove`.** Names are qualified (`Sound.relations_sound`) and the files are `Require`d, not imported,
+  so lemmas with the same name (`loop_inv` in `Steps.v` and in A's `LoopInv.v`, `lines_sound`) cannot clash at the
+  join. The fixture runs (`Spec/RunFixture.v`, `Keys/RunKeys.v`) stay out (20 min each, D-B-12, D-B-17).
+  Hasse's statement prints in full under each theorem that uses it (about 70 lines each): kept, as BN254's
+  `Check.v` does. By: me.
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -727,3 +740,6 @@ and the toolchain D-G-15 (which supersedes D-G-10).
 - 2026-12-16: B8-rc3 done (D-B-26): `Algebra/BadCount.v` (2 s); `card_affine`, `card_bad2`, `bad_words`,
   `bad_z_words`, `DB_eq` closed (`Print Assumptions`: closed under the global context). B8: all boxes done.
   Request R-B-04 to the coordinator.
+- 2026-12-16: `CheckMath.v` done (D-B-27, under 1 s): 23 theorems, each closed or `Hasse.hasse` only.
+  `just bls::prove`: 83 files, exit 0, 49 s from BadCount's and CheckMath's rebuild. **Track B done**: B1–B9
+  ticked. B8 took the sessions of 2026-12-11 to 2026-12-16 (about six).
