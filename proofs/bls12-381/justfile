@@ -63,11 +63,11 @@ ir_functions := 'STEP_D_,STEP_D,STEP_A,STEP_DG,STEP_DGE,AZ,QCHUNK'
 # The loop's steps with bodies of their own (windows), whose bodies' IR tools/ir2rocq.py writes (theories/Generated/IRLoop.v).
 ir_loop := 'n11814,n15906,n19996,n21780,n23478,n25176'
 # main's setup (A9): its part before the loop, at this path of main (simpl2rocq.py --sub), and the path in it of the
-# chain after its first push, whose IR tools/ir2rocq.py writes with τ's AZ call, the checks and END opaque.
+# chain after its first push, whose IR tools/ir2rocq.py writes with τ's AZ call and END opaque (the zero checks: BZero).
 main_setup_path := '2111121111'
 setup_rest_path := '12112'
 setup_l1_path := '12111'
-setup_opaque := '2222211222,22222211,222222122'
+setup_opaque := '2222211222,222222122'
 
 # The translators keep an unchanged file, so only what changed is rebuilt.
 # Write track A's generated files into theories/Generated (Main*.v, Witness*.v, Rel*.v, Samples*.v).

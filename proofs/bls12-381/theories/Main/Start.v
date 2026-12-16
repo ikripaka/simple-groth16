@@ -61,7 +61,7 @@ Qed.
 
 Lemma ptrack_ok w x : forall b T y u, pt_ok x T y -> eval w (compile b) y = Some u -> pt_ok x (ptrack b T) u.
 Proof.
-  induction b as [p | a IHa c IHc | | a IHa c IHc | k0 k1 | d | pl mi k0 k1 | t]; intros T y u HT He;
+  induction b as [p | a IHa c IHc | | a IHa c IHc | k0 k1 | d | pl mi k0 k1 | t | d IHd n | q c IHc]; intros T y u HT He;
     cbn [ptrack compile] in *; try exact I.
   - rewrite eval_at_path in He. destruct (get_path p y) as [y'|] eqn:Eg; [|discriminate He].
     cbn [eval] in He. injection He as <-. exact (pget_ok x p T y y' HT Eg).

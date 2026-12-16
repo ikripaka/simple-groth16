@@ -8,7 +8,8 @@ It generates the program as `groth16_snarkjs.py program <key> --values 1` does, 
 sum of products (fp.Fp._dot: its terms, the cut of each, the products left out, the column offsets, the values
 added, the fold) and of every sum without products (fp.Fp._lin's word path) by the text it writes.  Then it reads
 each named function's text: a part whose text is a recorded block becomes BDot / BLin, pairs, comps, projections
-and the unit become the structural blocks, a constant element becomes BKonst, and anything else BAny (the term
+and the unit become the structural blocks, a constant element becomes BKonst, a recorded zero check (fp.Fp.zero_check)
+BZero, and anything else BAny (the term
 itself).  The module defines ir_<NAME> : blk for each function.  With --loop the names are steps of the loop
 (theories/Generated/MainLoop.v, `comp (pair prev leaf) body`): the module defines ir_<NAME> for the body alone
 (Main/Steps.v's body_of), and imports that module too.
@@ -104,7 +105,18 @@ def _lin(self, plus, minus, canon=False):
     return out
 
 
-F.Fp._plan, F.Fp._dot, F.Fp._lin = _plan, _dot, _lin
+ZEROS: dict[str, int] = {}
+_orig_zero = F.Fp.zero_check
+
+
+def _zero_check(self, d):
+    out = _orig_zero(self, d)
+    if self.sym:
+        ZEROS[out.e.t] = d.hi // self.P  # the last candidate's index: is_zero_flag's range(d.hi // P + 1)
+    return out
+
+
+F.Fp._plan, F.Fp._dot, F.Fp._lin, F.Fp.zero_check = _plan, _dot, _lin, _zero_check
 
 TOKEN = re.compile(r'\(|\)|[^\s()]+')
 ARITY = {'comp': 2, 'pair': 2, 'case': 2, 'take': 1, 'drop': 1, 'injl': 1, 'injr': 1}
@@ -202,6 +214,13 @@ class Emitter:
             e = e[1]
         return out if e[0] == 'iden' else None
 
+    def zero(self, e: Any, n: int) -> str:
+        """Fp.zero_check: comp (comp d flag) verify, as BZero d n."""
+        while len(e) == 1 and e[0] in self.defs:
+            e = self.tree(e[0])
+        assert e[0] == 'comp' and e[2] == ('jet_verify',) and e[1][0] == 'comp', 'not a zero check'
+        return f'(BZero {self.emit(e[1][1])} {n}%nat)'
+
     def emit(self, e: Any) -> str:
         if e[0] == '__opaque__':
             return f'(BAny {rocq(e[1])})'
@@ -210,6 +229,8 @@ class Emitter:
             return '(' + DOTS[c] + ')'
         if c in LINS:
             return '(' + LINS[c] + ')'
+        if c in ZEROS:
+            return self.zero(e, ZEROS[c])
         head = e[0]
         if len(e) == 1 and head in self.defs:
             text = self.defs[head]
@@ -217,6 +238,8 @@ class Emitter:
                 return '(' + DOTS[text] + ')'
             if text in LINS:
                 return '(' + LINS[text] + ')'
+            if text in ZEROS:
+                return self.zero(self.tree(head), ZEROS[text])
             m = re.fullmatch(r'comp unit \(const 0x([0-9a-f]{128})\)', text)
             if m:
                 v = int(m.group(1), 16)
@@ -227,6 +250,13 @@ class Emitter:
         p = self.path(e)
         if p is not None:
             return '(BPath [' + '; '.join('true' if b else 'false' for b in p) + '])'
+        if head in ('take', 'drop'):  # a zero check on a part of the input: BUnder
+            q, inner = [], e
+            while inner[0] in ('take', 'drop'):
+                q.append(inner[0] == 'drop')
+                inner = inner[1]
+            if canon(inner) in ZEROS:
+                return f'(BUnder [{"; ".join("true" if b else "false" for b in q)}] {self.emit(inner)})'
         if head == 'comp':
             return f'(BComp {self.emit(e[1])} {self.emit(e[2])})'
         if head == 'pair':
@@ -289,7 +319,7 @@ def main(key: str, out: str, names: list[str], loop: bool = False, sub: list[str
         return
     with open(out, 'w') as f:
         f.write(t)
-    print(f'wrote {out}: {len(names)} functions, {len(DOTS)} dots and {len(LINS)} sums recorded')
+    print(f'wrote {out}: {len(names)} functions, {len(DOTS)} dots, {len(LINS)} sums and {len(ZEROS)} zero checks recorded')
 
 
 if __name__ == '__main__':

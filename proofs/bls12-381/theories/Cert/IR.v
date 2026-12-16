@@ -77,6 +77,16 @@ Qed.
 
 Definition konst_t (k0 k1 : Z) : term := Comp Unit (Const 9 (k0 * 2 ^ 256 + k1)).
 
+(** [Fp.is_zero_flag d] ([fp.py]): d's two words (X0, X1) compared with (k0, k1) = [fp.split] (i q) for every
+    i <= n = d.hi // q, or-ed left to right; [Fp.zero_check] verifies the flag ([BZero], A9). *)
+Definition and1_t (a b : term) : term := Comp (Pair a b) (Jet And1).
+Definition or1_t (a b : term) : term := Comp (Pair a b) (Jet Or1).
+Definition zk0 (i : nat) : Z := (Z.of_nat i * q) mod p_s.
+Definition zk1 (i : nat) : Z := (Z.of_nat i * q) / p_s.
+Definition zcand (i : nat) : term :=
+  and1_t (Comp (Pair (Take Iden) (kw (zk0 i))) (Jet Eq256)) (Comp (Pair (Drop Iden) (kw (zk1 i))) (Jet Eq256)).
+Definition zero_flag (n : nat) : term := fold_left or1_t (map zcand (seq 1 n)) (zcand 0).
+
 Inductive blk : Type :=
 | BPath (p : list bool)
 | BPair (a b : blk)
@@ -85,7 +95,9 @@ Inductive blk : Type :=
 | BKonst (k0 k1 : Z)
 | BDot (d : dotp)
 | BLin (plus minus : list zop) (k0 k1 : Z)
-| BAny (t : term).
+| BAny (t : term)
+| BZero (d : blk) (n : nat)  (** [Fp.zero_check]: d = 0 in F_q, or the program fails; see [afacts] *)
+| BUnder (p : list bool) (b : blk).  (** b on the input's part at p ([take]/[drop] around b) *)
 
 Fixpoint compile (b : blk) : term :=
   match b with
@@ -97,6 +109,8 @@ Fixpoint compile (b : blk) : term :=
   | BDot d => dot_t d
   | BLin pl mi k0 k1 => lin_t pl mi k0 k1
   | BAny t => t
+  | BZero d n => Comp (Comp (compile d) (zero_flag n)) (Jet Verify)
+  | BUnder p b => at_path p (compile b)
   end.
 
 (** ** The checker *)
@@ -206,6 +220,8 @@ Fixpoint acheck (b : blk) (A : aval) : option aval :=
   | BDot d => dcheck A d
   | BLin pl mi k0 k1 => lcheck A pl mi k0 k1
   | BAny _ => Some AAny
+  | BZero d n => match acheck d A with Some _ => Some AUnit | None => None end
+  | BUnder p b => match aget_path p A with Some X => acheck b X | None => None end
   end.
 
 (** ** Soundness *)
@@ -602,7 +618,7 @@ Qed.
 Theorem acheck_sound rho w b : forall A R v r,
   acheck b A = Some R -> matches rho v A -> eval w (compile b) v = Some r -> matches rho r R.
 Proof.
-  induction b as [q | a IHa b IHb | | a IHa b IHb | k0 k1 | d | pl mi k0 k1 | t];
+  induction b as [q | a IHa b IHb | | a IHa b IHb | k0 k1 | d | pl mi k0 k1 | t | d IHd n | p b IHb];
     intros A R v r Hc Hm He; cbn [acheck compile] in *.
   - rewrite eval_at_path in He. destruct (matches_path rho q v A R Hm Hc) as (x & Hx & HR).
     rewrite Hx in He. cbn [eval] in He. injection He as <-. exact HR.
@@ -621,6 +637,13 @@ Proof.
   - eapply dcheck_sound; eassumption.
   - eapply lcheck_sound; eassumption.
   - injection Hc as <-. exact I.
+  - destruct (acheck d A) as [X|]; [|discriminate]. injection Hc as <-. cbn [eval] in He.
+    destruct (eval w (compile d) v) as [x|]; [|discriminate].
+    destruct (eval w (zero_flag n) x) as [y|]; [|discriminate]. cbn [eval jet_sem] in He.
+    destruct y as [| | [| | |] |]; try discriminate. injection He as <-. reflexivity.
+  - destruct (aget_path p A) as [X|] eqn:Ep; [|discriminate].
+    destruct (matches_path rho p v A X Hm Ep) as (x & Hx & HX).
+    rewrite eval_at_path, Hx in He. eapply IHb; eassumption.
 Qed.
 
 (** ** From the checker's result to a spec *)
@@ -664,3 +687,136 @@ Proof. cbn [compile eval]. destruct (eval w (compile a) v); [eauto | discriminat
 Lemma eval_pair_some w s u v r :
   eval w (Pair s u) v = Some r -> (exists c, eval w s v = Some c) /\ (exists c, eval w u v = Some c).
 Proof. cbn [eval]. destruct (eval w s v), (eval w u v); try discriminate. eauto. Qed.
+
+(** ** Checks: the facts a run that succeeds has checked (A9)
+
+    [afacts b A]: [acheck b A]'s result, and the equations in F_q (pairs of field expressions over A's variables)
+    that the [BZero]s of b check.  [None] if a check's operand is not an element, or its
+    candidates' second words are not words ([zero_ok]).  Only soundness is needed: if the flag is set, d's words
+    are those of a multiple of q, so d = 0 in F_q. *)
+Definition zero_ok (n : nat) : bool := Z.of_nat n * q <? p_s * 2 ^ 256.
+
+Fixpoint afacts (b : blk) (A : aval) : option (aval * list (pexpr * pexpr)) :=
+  match b with
+  | BPath q => option_map (fun X => (X, [])) (aget_path q A)
+  | BPair a c =>
+      match afacts a A, afacts c A with Some (X, F1), Some (Y, F2) => Some (APair X Y, F1 ++ F2) | _, _ => None end
+  | BUnit => Some (AUnit, [])
+  | BComp a c =>
+      match afacts a A with
+      | Some (X, F1) => match afacts c X with Some (Y, F2) => Some (Y, F1 ++ F2) | None => None end
+      | None => None
+      end
+  | BZero d n =>
+      match afacts d A with
+      | Some (AElem _ _ f, F) => if zero_ok n then Some (AUnit, F ++ [(f, PConst 0)]) else None
+      | _ => None
+      end
+  | BUnder p c => match aget_path p A with Some X => afacts c X | None => None end
+  | _ => option_map (fun X => (X, [])) (acheck b A)
+  end.
+
+Definition fact_ok (rho : nat -> Z) (e : pexpr * pexpr) : Prop := pden rho (fst e) mod q = pden rho (snd e) mod q.
+
+Lemma eval_or_fold w v t b ts bs :
+  eval w t v = Some (bit b) -> Forall2 (fun t b => eval w t v = Some (bit b)) ts bs ->
+  eval w (fold_left or1_t ts t) v = Some (bit (fold_left orb bs b)).
+Proof.
+  intros Ht H. revert t b Ht. induction H as [|t' b' ts bs Ht' H IH]; intros t b Ht; [exact Ht|].
+  cbn [fold_left]. apply IH. unfold or1_t. cbn [eval]. rewrite Ht, Ht'. apply or_1_bits.
+Qed.
+
+Lemma fold_orb bs b : fold_left orb bs b = b || existsb (fun x => x) bs.
+Proof.
+  revert b. induction bs as [|c bs IH]; intros b; cbn; [destruct b; reflexivity|].
+  rewrite IH. destruct b, c; reflexivity.
+Qed.
+
+Lemma zk_words n i : zero_ok n = true -> (i <= n)%nat -> 0 <= zk0 i < 2 ^ 256 /\ 0 <= zk1 i < 2 ^ 256.
+Proof.
+  unfold zero_ok, zk0, zk1. intros Hn Hi. apply Z.ltb_lt in Hn. pose proof p_s_bounds. pose proof q_pos.
+  pose proof (Z.mod_pos_bound (Z.of_nat i * q) p_s ltac:(lia)).
+  assert (Z.of_nat i * q <= Z.of_nat n * q) by nia.
+  split; [lia|]. split; [apply Z.div_pos; nia|]. apply Z.div_lt_upper_bound; lia.
+Qed.
+
+Lemma zcand_eval w X0 X1 i :
+  0 <= X0 < 2 ^ 256 -> 0 <= X1 < 2 ^ 256 -> 0 <= zk0 i < 2 ^ 256 -> 0 <= zk1 i < 2 ^ 256 ->
+  eval w (zcand i) (elem X0 X1) = Some (bit ((X0 =? zk0 i) && (X1 =? zk1 i))).
+Proof.
+  intros H0 H1 K0 K1. unfold zcand, and1_t, kw, elem. cbn [eval].
+  rewrite (eq_256_words X0 (zk0 i) H0 K0), (eq_256_words X1 (zk1 i) H1 K1). apply and_1_bits.
+Qed.
+
+(** A zero check that succeeds: d's words are a multiple of q split in base p_s. *)
+Lemma zero_check_sound w n X0 X1 y r :
+  zero_ok n = true -> 0 <= X0 < 2 ^ 256 -> 0 <= X1 < 2 ^ 256 ->
+  eval w (zero_flag n) (elem X0 X1) = Some y -> jet_sem Verify y = Some r -> fe2 X0 X1 = 0.
+Proof.
+  intros Hn H0 H1 Hy Hv.
+  assert (Hc : forall i, (i <= n)%nat -> eval w (zcand i) (elem X0 X1) = Some (bit ((X0 =? zk0 i) && (X1 =? zk1 i)))).
+  { intros i Hi. destruct (zk_words n i Hn Hi). apply zcand_eval; assumption. }
+  unfold zero_flag in Hy.
+  rewrite (eval_or_fold w _ _ ((X0 =? zk0 0) && (X1 =? zk1 0)) _
+             (map (fun i => (X0 =? zk0 i) && (X1 =? zk1 i)) (seq 1 n))) in Hy.
+  - injection Hy as <-. rewrite verify_bit in Hv. rewrite fold_orb in Hv.
+    destruct (_ || _) eqn:E in Hv; [|discriminate]. clear Hv.
+    assert (Hi : exists i, (X0 =? zk0 i) && (X1 =? zk1 i) = true).
+    { apply Bool.orb_true_iff in E as [E|E]; [exists 0%nat; exact E|].
+      apply existsb_exists in E as (b & Hb & ->). apply in_map_iff in Hb as (i & Hi & _). exists i. exact Hi. }
+    destruct Hi as (i & Hi). apply andb_prop in Hi as [E0 E1]. apply Z.eqb_eq in E0, E1. subst X0 X1.
+    unfold fe2, zk0, zk1. pose proof p_s_bounds. pose proof q_pos.
+    rewrite (Z.add_comm ((Z.of_nat i * q) mod p_s)), (Z.mul_comm (_ / p_s)), <- Z.div_mod by lia.
+    replace (Z.of_nat i * q * R_inv) with ((Z.of_nat i * R_inv) * q) by ring. apply Z_mod_mult.
+  - apply Hc. lia.
+  - assert (Hs : forall i, In i (seq 1 n) -> (i <= n)%nat) by (intros i Hi; apply in_seq in Hi; lia).
+    clear -Hc Hs. induction (seq 1 n) as [|i l IH]; cbn; constructor.
+    + apply Hc, Hs. left. reflexivity.
+    + apply IH. intros j Hj. apply Hs. right. exact Hj.
+Qed.
+
+(** [afacts] runs as [acheck] (its result is what [acheck] gives), and collects the facts on the way: one pass,
+    where calling [acheck] at each [BComp] would be quadratic along a chain of lets. *)
+Theorem afacts_sound rho w b : forall A R F v r,
+  afacts b A = Some (R, F) -> matches rho v A -> eval w (compile b) v = Some r ->
+  matches rho r R /\ Forall (fact_ok rho) F.
+Proof.
+  induction b as [q' | a IHa c IHc | | a IHa c IHc | k0 k1 | d | pl mi k0 k1 | t | d IHd n | p c IHc];
+    intros A R F v r Hc Hm He; cbn [afacts compile] in *.
+  - destruct (aget_path q' A) as [X|] eqn:Ep; [|discriminate]. cbn [option_map] in Hc. injection Hc as <- <-.
+    split; [|constructor]. exact (acheck_sound rho w (BPath q') A X v r Ep Hm He).
+  - destruct (afacts a A) as [[X F1]|] eqn:E1; [|discriminate].
+    destruct (afacts c A) as [[Y F2]|] eqn:E2; [|discriminate]. injection Hc as <- <-. cbn [eval] in He.
+    destruct (eval w (compile a) v) as [x|] eqn:Ex; [|discriminate].
+    destruct (eval w (compile c) v) as [y|] eqn:Ey; [|discriminate]. injection He as <-.
+    destruct (IHa _ _ _ _ _ E1 Hm Ex) as [HX FX]. destruct (IHc _ _ _ _ _ E2 Hm Ey) as [HY FY].
+    split; [split; assumption | apply Forall_app; split; assumption].
+  - injection Hc as <- <-. cbn [eval] in He. injection He as <-. split; [reflexivity | constructor].
+  - destruct (afacts a A) as [[X F1]|] eqn:E1; [|discriminate].
+    destruct (afacts c X) as [[Y F2]|] eqn:E2; [|discriminate]. injection Hc as <- <-.
+    cbn [eval] in He. destruct (eval w (compile a) v) as [x|] eqn:Ex; [|discriminate].
+    destruct (IHa _ _ _ _ _ E1 Hm Ex) as [HX FX]. destruct (IHc _ _ _ _ _ E2 HX He) as [HY FY].
+    split; [exact HY | apply Forall_app; split; assumption].
+  - destruct (acheck (BKonst k0 k1) A) as [X|] eqn:E; [|discriminate]. cbn [option_map] in Hc.
+    injection Hc as <- <-. split; [|constructor]. exact (acheck_sound rho w _ A X v r E Hm He).
+  - destruct (acheck (BDot d) A) as [X|] eqn:E; [|discriminate]. cbn [option_map] in Hc.
+    injection Hc as <- <-. split; [|constructor]. exact (acheck_sound rho w _ A X v r E Hm He).
+  - destruct (acheck (BLin pl mi k0 k1) A) as [X|] eqn:E; [|discriminate]. cbn [option_map] in Hc.
+    injection Hc as <- <-. split; [|constructor]. exact (acheck_sound rho w _ A X v r E Hm He).
+  - destruct (acheck (BAny t) A) as [X|] eqn:E; [|discriminate]. cbn [option_map] in Hc.
+    injection Hc as <- <-. split; [|constructor]. exact (acheck_sound rho w _ A X v r E Hm He).
+  - destruct (afacts d A) as [[[b0 b1 f| | |] F1]|] eqn:E1; try discriminate.
+    destruct (zero_ok n) eqn:Hn; [|discriminate]. injection Hc as <- <-.
+    cbn [eval] in He. destruct (eval w (compile d) v) as [x|] eqn:Ex; [|discriminate].
+    destruct (IHd _ _ _ _ _ E1 Hm Ex) as [Hx FX]. cbn [matches] in Hx.
+    destruct Hx as (X0 & X1 & -> & HX0 & HX1 & W0 & W1 & Hf).
+    destruct (eval w (zero_flag n) (elem X0 X1)) as [y|] eqn:Ey; [|discriminate]. cbn [eval] in He.
+    pose proof (zero_check_sound w n X0 X1 y r Hn ltac:(lia) ltac:(lia) Ey He) as Z0.
+    split.
+    + cbn [jet_sem] in He. destruct y as [| | [| | |] |]; try discriminate. injection He as <-. reflexivity.
+    + apply Forall_app. split; [exact FX|]. constructor; [|constructor].
+      unfold fact_ok. cbn [fst snd pden]. rewrite <- Hf, Z0. reflexivity.
+  - destruct (aget_path p A) as [X|] eqn:Ep; [|discriminate].
+    destruct (matches_path rho p v A X Hm Ep) as (x & Hx & HX).
+    rewrite eval_at_path, Hx in He. eapply IHc; eassumption.
+Qed.

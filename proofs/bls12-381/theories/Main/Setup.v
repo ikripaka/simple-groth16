@@ -2,7 +2,7 @@
 
     Copied in spirit from groth16-bn254/theories/Main/Setup.v (commit a0290b7).  Changed: BLS12-381's setup
     ([pairing.py: PairingCheck.setup]) and track A's IR written by [tools/ir2rocq.py] (D-A-11) in place of BN254's
-    [decompile]; the first layer by hand; τ's [AZ] call, the collected checks and the END values opaque (D-A-23).
+    [decompile]; the first layer by hand; τ's [AZ] call and the END values opaque (D-A-23); the zero checks are [BZero] (D-A-25).
 
     [main_setup] is [main]'s part before the loop (path 2111121111, [simpl2rocq.py --sub]; the loop runs on
     (its output, (r, z)), so the loop's state S0 is its output's first part).  On its input (the public input's
@@ -118,7 +118,8 @@ Qed.
 Definition y1_in : aval :=
   APair (APair (APair (AElem zb0 zb1 (PVar 0)) (AElem zb0 zb1 (PVar 1))) (AElem (fst R2B) (snd R2B) (PVar 2)))
         (APair AAny (APair setup_tight AAny)).
-Definition rest_out : aval := Eval vm_compute in match acheck ir_setup_rest y1_in with Some R => R | None => AUnit end.
+(* No type annotation: with [: aval] the definition took 35 s, without it a few (D-A-25). *)
+Definition rest_out := Eval vm_compute in match acheck ir_setup_rest y1_in with Some R => R | None => AUnit end.
 Lemma rest_check : acheck ir_setup_rest y1_in = Some rest_out.
 Proof. vm_compute. reflexivity. Qed.
 Definition sr_out : aval := Eval vm_compute in match rest_out with APair a _ => a | _ => AUnit end.
@@ -154,6 +155,29 @@ Qed.
 
 (** ** The setup's output *)
 
+(** A run of the setup that succeeds runs [setup_rest] on an input y1 matching [y1_in]. *)
+Lemma setup_rest_run rho w xs xpa RW ZW s0 :
+  matches rho xpa setup_raw -> 0 <= RW < 2 ^ 256 -> 0 <= ZW < 2 ^ 256 ->
+  rho 0%nat = wval ZW -> rho 1%nat = wval RW -> rho 2%nat = fe2 (RW mod 2 ^ 128) 0 ->
+  eval w main_setup (VPair xs (VPair xpa (VPair (encode 8 RW) (encode 8 ZW)))) = Some s0 ->
+  exists y1 out h, eval w setup_rest y1 = Some out /\ matches rho y1 y1_in /\
+    eval w setup_h (VPair xs (VPair xpa (VPair (encode 8 RW) (encode 8 ZW)))) = Some h /\
+    eval w setup_rep (VPair out h) = Some s0.
+Proof.
+  intros Hm HR HZ H0 H1 H2 Hs.
+  destruct (setup_split w _ s0 Hs) as (t & y1 & out & h & Ht & H1e & Hr & Hh & Hp).
+  pose proof (setup_tighten rho w xs xpa _ t Hm Ht) as Htight.
+  destruct (l1_eval w xs xpa RW ZW y1 H1e) as (zv & rv & Ez & Er & ->).
+  exists (VPair (VPair (VPair zv rv) (VPair (VPair (encode 7 0) (encode 7 RW)) (encode 8 0)))
+                (VPair xs (VPair xpa (VPair (encode 8 RW) (encode 8 ZW))))), out, h.
+  split; [exact Hr|]. split; [|split; [exact Hh | exact Hp]].
+  unfold y1_in. apply matches_pair_intro; [apply matches_pair_intro; [apply matches_pair_intro |] |].
+  - exact (word_at w rho ZW 0 HZ H0 zv Ez).
+  - exact (word_at w rho RW 1 HR H1 rv Er).
+  - exact (r2_matches rho RW HR H2).
+  - apply matches_pair_intro; [exact I | apply matches_pair_intro; [exact Htight | exact I]].
+Qed.
+
 Theorem setup_spec rho w xs xpa RW ZW s0 :
   matches rho xpa setup_raw -> 0 <= RW < 2 ^ 256 -> 0 <= ZW < 2 ^ 256 ->
   rho 0%nat = wval ZW -> rho 1%nat = wval RW -> rho 2%nat = fe2 (RW mod 2 ^ 128) 0 ->
@@ -163,16 +187,7 @@ Theorem setup_spec rho w xs xpa RW ZW s0 :
     matches rho (VPair start run) sr_out.
 Proof.
   intros Hm HR HZ H0 H1 H2 Hs.
-  destruct (setup_split w _ s0 Hs) as (t & y1 & out & h & Ht & H1e & Hr & Hh & Hp).
-  pose proof (setup_tighten rho w xs xpa _ t Hm Ht) as Htight.
-  destruct (l1_eval w xs xpa RW ZW y1 H1e) as (zv & rv & Ez & Er & ->).
-  assert (Hin : matches rho (VPair (VPair (VPair zv rv) (VPair (VPair (encode 7 0) (encode 7 RW)) (encode 8 0)))
-                                   (VPair xs (VPair xpa (VPair (encode 8 RW) (encode 8 ZW))))) y1_in).
-  { unfold y1_in. apply matches_pair_intro; [apply matches_pair_intro; [apply matches_pair_intro |] |].
-    - exact (word_at w rho ZW 0 HZ H0 zv Ez).
-    - exact (word_at w rho RW 1 HR H1 rv Er).
-    - exact (r2_matches rho RW HR H2).
-    - apply matches_pair_intro; [exact I | apply matches_pair_intro; [exact Htight | exact I]]. }
+  destruct (setup_rest_run rho w xs xpa RW ZW s0 Hm HR HZ H0 H1 H2 Hs) as (y1 & out & h & Hr & Hin & Hh & Hp).
   rewrite <- ir_rest_ok in Hr. pose proof (acheck_sound rho w _ _ _ _ _ rest_check Hin Hr) as HO.
   rewrite rest_out_eq in HO. apply matches_pair_inv in HO as (sr & en & -> & Hsr & _).
   destruct (matches_pair_inv _ _ _ _ Hsr) as (start & run & -> & _ & _).
