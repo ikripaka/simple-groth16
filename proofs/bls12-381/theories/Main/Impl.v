@@ -13,7 +13,11 @@
 
 From Stdlib Require Import List ZArith Lia String.
 From Common Require Import Simplicity.Value Simplicity.Sha256 Simplicity.Jets Simplicity.Term.
-From BLS12381 Require Import Generated.MainTop.
+From BLS12381 Require Import Base.Params Base.Zp Base.OnCurve Pairing.Bounds Pairing.Relations.
+From BLS12381 Require Import Generated.MainSetup Generated.MainLoop Generated.MainSteps Generated.MainFinal.
+From BLS12381 Require Import Generated.MainRange Generated.MainTop.
+From BLS12381 Require Import Main.LoopInv Main.Values Main.Setup Main.Start Main.SetupChecks Main.SetupEnd.
+From BLS12381 Require Import Main.WinVal Main.WinLoop Main.Final Main.FinalMain Main.Range.
 Import ListNotations. Open Scope Z_scope.
 
 (** ** main's parts *)
@@ -221,3 +225,133 @@ Proof.
   rewrite E, !compress_mod, (Z.mod_small e) by exact He. unfold bound_x. rewrite sha256_64, Z.land_ones by lia.
   reflexivity.
 Qed.
+
+(** ** The check's run (A11 box 3) *)
+
+Lemma check_split w a c :
+  eval w main_check a = Some c ->
+  exists s1 en rz S Q u1 u2,
+    eval w Generated.MainSetup.main_setup a = Some (VPair s1 en) /\ eval w (Drop (Drop Iden)) a = Some rz /\
+    eval w main_loop_last (VPair (VPair s1 en) rz) = Some S /\ w "wq"%string = Some Q /\
+    eval w Generated.MainFinal.main_final (VPair (VPair S en) (VPair Q rz)) = Some u1 /\
+    eval w Generated.MainRange.n25909 a = Some u2.
+Proof.
+  unfold main_check. intros H.
+  apply eval_comp_some in H as (c1 & H & _).
+  apply eval_pair_some in H as (c2 & u2 & H & Hr & _).
+  apply eval_comp_some in H as (sr & Hsr & H).
+  apply eval_pair_some in Hsr as (s & rz & Hs & Hrz & ->).
+  apply eval_comp_some in H as (fi & Hfi & Hf).
+  apply eval_pair_some in Hfi as (Sen & Qrz & HS & HQ & ->).
+  apply eval_pair_some in HS as (S & en' & HS & Hen & ->).
+  apply eval_pair_some in HQ as (Q & rz' & HQ & Hrz' & ->).
+  cbn [eval] in Hen, Hrz', HQ. unfold wq in HQ. cbn [eval] in HQ. injection Hrz' as <-.
+  destruct s as [| | |s1 en]; try discriminate Hen. injection Hen as <-.
+  exists s1, en, rz, S, Q, c2, u2. repeat split; assumption.
+Qed.
+
+(** What a run of main that succeeds has: −A, B, C on their curves, the public input X below r, every witness
+    element below 2^384 (−A, B, C, a_c; Q's; the committed leaves' [leaf_low]), the relations combined at z
+    equal Q(z)·M(z) in F_p, r = SHA-256 of the transcript, z = SHA-256(r, Q), and X bound to the transaction. *)
+Definition impl_spec (sighash : Z) (E : nat -> Z * Z) (X RW ZW e : Z) (w : env) (Qe : nat -> Z * Z) : Prop :=
+  let rho := rho_of E RW ZW in let z := rho 0%nat in let r0 := rho 1%nat in let r2 := rho 2%nat in
+  (on_g1 (rho 3%nat) (rho 4%nat) /\ on_g2 (rho 5%nat, rho 6%nat) (rho 7%nat, rho 8%nat) /\
+   on_g1 (rho 9%nat) (rho 10%nat)) /\
+  X < r /\
+  (forall i, (3 <= i < 17)%nat -> snd (E i) <= TOP) /\
+  (forall i, (i < 152)%nat -> snd (Qe i) <= TOP) /\
+  (forall n, (n < 68)%nat -> leaf_low w n) /\
+  eqp (combine_rels (num_ring z) (relations (num_ring z) (main_values E X RW ZW w) LINES COMMIT) (parities COMMIT) r0 r2)
+      (peval (q_coefs Qe) z * (z ^ 12 - 2 * z ^ 6 + 2)) /\
+  (exists h0 h, eval w setup_h (input_of E X RW ZW) = Some h0 /\ fold_left (tstep w) ksteps (Some h0) = Some h /\
+     sha_finalize h = Some (encode 8 RW)) /\
+  match zctx RW (q_value Qe) with Some c => sha_finalize c | None => None end = Some (encode 8 ZW) /\
+  X = bound_x sighash e.
+
+(** The witness's types (as BN254's [words_ok], [leaves_typed]): w_in's value is (main's input, e) with words
+    below 2^256 ([elems_ok] for the 14 elements), wq's is [q_value Qe] with [qs_ok Qe], the leaves are typed. *)
+Definition inputs_ok (E : nat -> Z * Z) (X RW ZW e : Z) : Prop :=
+  elems_ok E /\ 0 <= X < 2 ^ 256 /\ 0 <= RW < 2 ^ 256 /\ 0 <= ZW < 2 ^ 256 /\ 0 <= e < 2 ^ 256.
+
+(** Stated for any term and input, so that no step converts a run on main's input (D-A-28). *)
+Lemma eval_take_iden w t a b : eval w (Comp (Take Iden) t) (VPair a b) = eval w t a.
+Proof. reflexivity. Qed.
+
+Lemma input_rz w E X RW ZW :
+  eval w (Drop (Drop Iden)) (input_of E X RW ZW) = Some (VPair (encode 8 RW) (encode 8 ZW)).
+Proof. reflexivity. Qed.
+
+Theorem main_impl sighash E X RW ZW e Qe w u :
+  inputs_ok E X RW ZW e -> leaves_typed w -> qs_ok Qe ->
+  w "w_in"%string = Some (VPair (input_of E X RW ZW) (encode 8 e)) -> w "wq"%string = Some (q_value Qe) ->
+  eval w (main_top sighash) VUnit = Some u -> impl_spec sighash E X RW ZW e w Qe.
+Proof.
+  intros (HE & HX & HR & HZ & He) Ht HQ Hw Hq H.
+  destruct (main_top_run sighash w u H) as (V & HV & (c & Hc) & (b & Hb) & _).
+  rewrite Hw in HV. injection HV as <-.
+  assert (HB : X = bound_x sighash e) by exact (main_bind_spec sighash w X _ e b HX He Hb).
+  rewrite eval_take_iden in Hc.
+  destruct (check_split w _ c Hc) as (s1 & en & rz & S & Q & u1 & u2 & Hs & Hrz & HS & HQw & Hf & Hr).
+  rewrite input_rz in Hrz. injection Hrz as <-. rewrite Hq in HQw. injection HQw as <-.
+  destruct (main_final_ok E X RW ZW w s1 en S Qe u1 HE HR HZ Ht HQ Hs HS Hf) as (Hid & HQl & Hh & Hz & Hl).
+  unfold impl_spec. split; [exact (main_on_curve E X RW ZW w _ HE HR HZ Hs)|].
+  split; [exact (main_range E X RW ZW w u2 HX Hr)|].
+  split; [exact (main_elems_low E X RW ZW w _ HE Hs)|].
+  split; [exact HQl|]. split; [exact Hl|]. split; [exact Hid|]. split; [exact Hh|]. split; [exact Hz|].
+  exact HB.
+Qed.
+
+(** ** The values' shape and links, for track B (R-B-02, R-B-03; D-A-21)
+
+    On Z, with the names of [Pairing/Relations.v]: [WIN_COUNTS] is the text of track B's [Degree.WIN_PLAN]
+    (J1 checks the two equal by reflexivity); P, B, C, a_c are the elements −A, B, C, a_c of main's input; the
+    windows' a's are the table entries at X's digits ([win_of], [Values.wins_at]); τ's is [tau_vals X]; the
+    lines are [LINES] (δ's constants in each step's text).  That a table entry is the key's ([psi6], [kconst])
+    is J1's: track A does not import B's files. *)
+Definition WIN_COUNTS : list nat :=
+  map (fun i => match i with 1 => 8 | 8 => 7 | 18 => 7 | 63 => 3 | 65 => 3 | 67 => 3 | _ => 0 end)%nat
+      (List.seq 0 68).
+
+Lemma f_of_length c o : (List.length (f_of c o) <= 12)%nat.
+Proof.
+  unfold f_of. destruct c; [|cbn; lia]. destruct o as [l|]; [|cbn; lia].
+  repeat match goal with |- context [match ?x with _ => _ end] => destruct x end; cbn; lia.
+Qed.
+
+Lemma win_of_length X n a : In a (win_of X n) -> List.length a = 6%nat.
+Proof.
+  unfold win_of. destruct (nth n main_loop _); try solve [intros []]. unfold wins_at.
+  assert (Hw : forall tq, In a (map ent_a (wents tq X)) -> List.length a = 6%nat).
+  { intros tq Ha. apply in_map_iff in Ha as (t & <- & Ht). unfold ent_a. rewrite length_map.
+    exact (proj1 (Forall_forall _ _) (wents_len tq X) t Ht). }
+  repeat (destruct n as [|n]; [first [exact (Hw _) | intros []]|]). intros [].
+Qed.
+
+Lemma main_values_shape E X RW ZW w :
+  let v := main_values E X RW ZW w in
+  List.length (vac v) = 6%nat /\ List.length (vtau v) = 6%nat /\
+  (forall i, (List.length (nth i (vf v) []) <= 12)%nat) /\
+  (forall i a, In a (nth i (vwin v) []) -> List.length a = 6%nat) /\ map (@List.length _) (vwin v) = WIN_COUNTS.
+Proof.
+  cbn zeta. split; [reflexivity|]. split; [reflexivity|]. split; [|split].
+  - intros i. unfold main_values, values_of. cbn [vf].
+    destruct (nth_in_or_default i (map (fun n => f_of (nth n COMMIT false) (leafv w n)) (seq 0 68)) [])
+      as [Hin|Hd]; [|rewrite Hd; cbn; lia].
+    apply in_map_iff in Hin as (n & <- & _). apply f_of_length.
+  - intros i a Ha. unfold main_values, values_of in Ha. cbn [vwin] in Ha.
+    destruct (nth_in_or_default i (map (win_of X) (seq 0 68)) []) as [Hin|Hd]; [|rewrite Hd in Ha; destruct Ha].
+    apply in_map_iff in Hin as (n & Hn & _). rewrite <- Hn in Ha. exact (win_of_length X n a Ha).
+  - reflexivity.
+Qed.
+
+Lemma main_values_links E X RW ZW w :
+  let rho := rho_of E RW ZW in let v := main_values E X RW ZW w in
+  vP v = (rho 3%nat, rho 4%nat) /\ vB v = ((rho 5%nat, rho 6%nat), (rho 7%nat, rho 8%nat)) /\
+  vC v = (rho 9%nat, rho 10%nat) /\
+  vac v = [rho 11%nat; rho 12%nat; rho 13%nat; rho 14%nat; rho 15%nat; rho 16%nat] /\
+  vwin v = map (win_of X) (seq 0 68) /\ vtau v = tau_vals X.
+Proof. repeat split. Qed.
+
+Lemma q_coefs_length Qe : List.length (q_coefs Qe) = 152%nat.
+Proof. unfold q_coefs. rewrite length_map, length_seq. reflexivity. Qed.
+
