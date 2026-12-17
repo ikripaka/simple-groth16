@@ -11,7 +11,7 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at (2026-12-17, last commit is the one with this text):** A11 box 1 done (see below). A10 done (boxes 1 `Main/Horner.v`, 2
+- **Stopped at (2026-12-17, last commit is the one with this text):** A11 boxes 1, 2 done (see below). A10 done (boxes 1 `Main/Horner.v`, 2
   `Main/Final.v`/`Main/FinalMain.v`, 3 `Main/Range.v`); A11 is next. A8 and A9 done (boxes 1 `Main/Setup.v`:
   `setup_spec`; 3 `Main/Start.v`: `main_start_ok`; 2 `Main/SetupChecks.v`: `main_on_curve`; 4 `Main/SetupEnd.v`:
   `main_end`). A10 (final) is next (see below). `just bls::prove` builds 93 files (track B's included), green.
@@ -127,10 +127,13 @@ prefix: `bls-impl:`.
 - **A11 box 1 (padding) done (D-A-30):** `Generated/MainTop.v` (`main_top sighash`, `tools/top2rocq.py`,
   justfile `main_top_cuts`) and `Main/Impl.v` (`main_top_shape`: main_top = Comp w_in (Comp (Pair (Comp (Pair
   (Comp (Take Iden) main_check) (main_bind sighash)) Unit) main_pad) Unit); `pad_names`, `pad_indep`,
-  `main_top_run`). Next: box 2, the binding `main_bind` = Comp (Pair (n25914 sighash) (Take (Take Iden))) n25918
-  on w_in's value (input, e): n25914 is SHA-256 of the 64 bytes sighash ‖ e (two `sha_256_block`s, the second on
-  the padding constant k25913), n25918 compares the input's word with it, its top 3 bits cleared (`and_8` with
-  0x1f on the top byte). State X = Z.land (sha256 (sh·2^256 + e) 64) (Z.ones 253) with `Sha256.sha256`.
+  `main_top_run`).
+- **A11 box 2 (binding) done (D-A-31):** `Main/Impl.v`: `main_bind_spec sighash w X R e b`: X, e below 2^256 and
+  `main_bind sighash` succeeding on (VPair (VPair (encode 8 X) R) (encode 8 e)) ⇒ X = `bound_x sighash e` =
+  Z.land (sha256 ((sighash mod 2^256)·2^256 + e) 64) (Z.ones 253). Next: box 3, `main_impl` in `Main/Impl.v`:
+  from `main_top_run`, w_in = (input_of E X RW ZW, encode 8 e), wq = q_value Qe; the check's run splits into
+  setup s1 = VPair s1' en, loop, final, range (main_check's shape); compose `main_on_curve`, `main_range`,
+  `main_elems_low`, `main_final_ok`, `main_bind_spec`.
 - **Earlier plan for A11 (padding, binding, `main_impl`, `CheckImpl.v`):** main = `comp w_in (comp (pair (comp (pair CHECK
   unit) ...) PAD) unit)` at the top (paths from `main`: 211 the check part = `comp (pair (comp (pair main_setup
   (drop (drop iden))) (comp (pair (pair n25176 (take (drop iden))) (pair wq (drop iden))) main_final)) n25909)
@@ -251,7 +254,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Functions/Words.v` | `Functions/Words.v` | `main` selects table entries by bits (8-bit digits); no `TOP2`; `BITS4`/`DIGIT4` added | proven |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | `Setup.v` proven (`setup_spec`, by `ir2rocq.py --sub`, D-A-23); `Start.v` proven (`main_start_ok`, D-A-24); `SetupChecks.v` proven (`main_on_curve`, D-A-25); `SetupEnd.v` proven (`main_end`, D-A-26) |
 | `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | `Horner.v` proven (`horner_loop`, `combine_relations`); `Final.v`, `FinalMain.v` proven (`main_final_ok`, D-A-28); `Range.v` proven (`main_range`, `main_elems_low`, D-A-29) |
-| `Main/Impl.v`, `tools/top2rocq.py` | `Main/Impl.v` | main's own text (`MainTop.v`, D-A-30); padding, binding, `main_impl` | adapted (padding proven) |
+| `Main/Impl.v`, `tools/top2rocq.py` | `Main/Impl.v` | main's own text (`MainTop.v`, D-A-30); padding, binding, `main_impl` | adapted (padding, binding proven) |
 | (none) | `Main/Export.v`, `tools/export.py` | not needed: no BLS export (D-G-08) | – |
 | `CheckImpl.v` | `Check.v` | track A's theorems only | todo |
 
@@ -474,9 +477,12 @@ This milestone edits `../common/`, which A owns for this purpose only.
   Done: `tools/top2rocq.py`, `Generated/MainTop.v` (`main_top`: main's own text, its setup, loop, final and range
   parts the constants proven about them, D-A-30); `Main/Impl.v`: `main_top_shape`, `wnames`, `eval_names`,
   `pad_names` (the padding reads only wpsel, wpad0 .. wpad8), `pad_indep` (nor main's input), `main_top_run`, closed.
-- [ ] The binding: `root_check` with `sig_all_hash` (from A1): the public input is the leaf bound to the
+- [x] The binding: `root_check` with `sig_all_hash` (from A1): the public input is the leaf bound to the
   transaction. Each witness node is used once in the tree unfolding (by computation), so the environment by name
   is sound.
+  Done: `Main/Impl.v`: `bits_tac`, `encode8_tree`, `enc_low`, `mask_eval`, `words_mod`, `compress_mod`, `sha256_64`,
+  `sha_block_words`, `sha_block_pad`, `bound_x`, `main_bind_spec` (X = SHA-256(sighash ‖ e) mod 2^253), closed.
+  The "used once" check is not needed (D-A-30).
 - [ ] `Main/Impl.v` (copy): `main_impl`: acceptance implies the curve checks, a_i < r, the committed words below
   2^384, combine of the relations at z = Q(z)·M(z), r = SHA(transcript), z = SHA(r, Q), and the binding. Its
   assumptions on the witness's types are as in BN254 (`words_ok`, `leaves_typed`). State it with the names of
@@ -782,6 +788,14 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   needed for soundness: the theorem is for every environment by name, and a real run, whose witness values sit on
   DAG nodes, gives one (each name is one line of the text, one node; nodes merged by the encoder only force equal
   values). By: me.
+- D-A-31 (2026-12-17) **The binding is stated with `Common.Simplicity.Sha256.sha256`, not as the program's two
+  compressions.** `bound_x sighash e` = Z.land (sha256 ((sighash mod 2^256)·2^256 + e) 64) (Z.ones 253), i.e.
+  `binding.bound_signal(sighash, [e])` (one sibling: the fixture's key binds x to the leaf pair). `sha256_64`
+  unfolds the model's SHA-256 of 64 bytes into two `compress`es (the second on `PAD64`, the program's k25913),
+  `compress_mod` drops the jets' mod 2^256 on the midstate (`words` reads only its low 256 bits). The masked
+  compare (`and_8` with 0x1f on the top byte) is `mask_eval`, by testbit reasoning (`bits_tac`). sighash is
+  taken mod 2^256 because `Const 8 sighash` is (D-A-01). Trap: in Ltac, `rewrite A by lia || rewrite B` parses as
+  `by (lia || rewrite B)`: use `first [rewrite A by lia | …]`. By: me.
 
 ## Log
 
@@ -896,3 +910,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   files, 47 s.
 - 2026-12-17: A11 box 1 done: `tools/top2rocq.py`, `Generated/MainTop.v` (0.5 s), `Main/Impl.v` (`main_top_shape`
   by reflexivity, `pad_names`, `pad_indep`, `main_top_run`; under 1 s). `just bls::prove` 102 files, 48 s.
+- 2026-12-17: A11 box 2 done: the binding in `Main/Impl.v` (`main_bind_spec`, 2 s for the file), at the first
+  design; one Ltac precedence trap (D-A-31).
