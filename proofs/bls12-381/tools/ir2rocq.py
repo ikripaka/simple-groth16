@@ -2,7 +2,7 @@
 """The block IR (theories/Cert/IR.v) of functions of a BLS12-381 program, as a Rocq module.
 
     ir2rocq.py verification_key.json Module.v NAME,NAME,... [--loop]
-    ir2rocq.py verification_key.json Module.v --sub NAME DEF PATH [OPAQUE,OPAQUE,...]
+    ir2rocq.py verification_key.json Module.v --sub NAME DEF PATH [OPAQUE,OPAQUE,...] [--from MODULE]
 
 It generates the program as `groth16_snarkjs.py program <key> --values 1` does, recording the parameters of every
 sum of products (fp.Fp._dot: its terms, the cut of each, the products left out, the column offsets, the values
@@ -16,7 +16,8 @@ itself).  The module defines ir_<NAME> : blk for each function.  With --loop the
 
 With --sub, the module defines ir_NAME for DEF's subexpression at PATH (child indices as simpl2rocq.py --sub
 counts them: 1 or 2 for a comp's or pair's parts, 1 for a take's or drop's; a name on the way is entered), with
-the subexpressions at the OPAQUE paths (relative to PATH) as BAny: parts the checker does not read (A9).
+the subexpressions at the OPAQUE paths (relative to PATH) as BAny: parts the checker does not read (A9).  The
+module imports Generated.MainSetup, or the module --from names (the one with DEF's part, A10: Generated.MainFinal).
 
 The IR is not trusted: theories/ proves `compile ir_<NAME> = <NAME>` by conversion, so a wrong IR only makes that
 check fail (D-A-11).  An unchanged module is not rewritten.
@@ -284,7 +285,8 @@ def mark(em: Emitter, e: Any, path: str) -> Any:
     return (*e[:i], mark(em, e[i], path[1:]), *e[i + 1:])
 
 
-def main(key: str, out: str, names: list[str], loop: bool = False, sub: list[str] | None = None) -> None:
+def main(key: str, out: str, names: list[str], loop: bool = False, sub: list[str] | None = None,
+         src: str = 'Generated.MainSetup') -> None:
     vk = SJ.groth16_key(SJ.load(key))
     text, g, _ = V.Groth16.compile(vk, 1)
     defs = {name: expr for name, expr, _ in g.fp.be.em.defs}
@@ -295,7 +297,7 @@ def main(key: str, out: str, names: list[str], loop: bool = False, sub: list[str
         'From Stdlib Require Import ZArith List.',
         'From Common Require Import Simplicity.Jets Simplicity.Term.',
         'From BLS12381 Require Import Arith.Dot Cert.IR Generated.Functions'
-        + (' Generated.MainLoop.' if loop else ' Generated.MainSetup.' if sub else '.'),
+        + (' Generated.MainLoop.' if loop else f' {src}.' if sub else '.'),
         'Import ListNotations.',
         'Open Scope Z_scope.',
         '',
@@ -324,8 +326,13 @@ def main(key: str, out: str, names: list[str], loop: bool = False, sub: list[str
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if a != '--loop']
+    src = 'Generated.MainSetup'
+    if '--from' in args:
+        i = args.index('--from')
+        src = args[i + 1]
+        del args[i : i + 2]
     if len(args) >= 5 and args[2] == '--sub':
-        main(args[0], args[1], [], sub=args[3:])
+        main(args[0], args[1], [], sub=args[3:], src=src)
         sys.exit(0)
     if len(args) != 3:
         sys.exit(__doc__)

@@ -11,7 +11,8 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at (2026-12-17, last commit is the one with this text):** A10 box 1 done (`Main/Horner.v`). A8 and A9 done (boxes 1 `Main/Setup.v`:
+- **Stopped at (2026-12-17, last commit is the one with this text):** A10 boxes 1 (`Main/Horner.v`) and 2
+  (`Main/Final.v`, `Main/FinalMain.v`) done; box 3 (`Main/Range.v`) is next. A8 and A9 done (boxes 1 `Main/Setup.v`:
   `setup_spec`; 3 `Main/Start.v`: `main_start_ok`; 2 `Main/SetupChecks.v`: `main_on_curve`; 4 `Main/SetupEnd.v`:
   `main_end`). A10 (final) is next (see below). `just bls::prove` builds 93 files (track B's included), green.
   Load: `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make first on PATH
@@ -103,13 +104,23 @@ prefix: `bls-impl:`.
   r2 v lines`: with cp = `start_cp z v`, the fold of `pstep` from ((`start_s0 z v`, []), (0, 0)) ending in s, se,
   so, `combine_rels` of `relations` at z ≡ so·r2 + R3 + r·((se·r2 + R1)·r2 + R2), R1 = x − φ(x of −ψ(B)), R2 =
   y − φ(y of −ψ(B)) (`end_point`), R3 = `last_relation v (rconj_full (lfl s)) (lD s)`.
-- **Next, A10 box 2 (`Main/Final.v`, `Main/FinalMain.v`):** the program's `final` (`pairing.py`, `final`):
-  S(z) = so·r2 + fe·pe + fo·po + r·(se·r4 + x·r2 − XE·r2 + y − YE), then `zero_check(qz·(−M(z)) + S)` with
-  −M(z) = z6 + z6 − z12 − 2, then the two hashes (`challenges`). So R3 ≡ fe·pe + fo·po from `linv_last`'s
-  fe + fo ≡ D, fe − fo ≡ conj(f) and `SetupEnd`'s pe, po (`end_pn`, `end_pd`); R1·r2 + R2 from XE, YE = φ of
-  `end_point B`, r4 = r2². The END values come from `SetupEnd.main_end` (`end_val`, variables as in `rho_tau`);
-  for the `zero_check` of a canon `dot` (`fold=False`), check what `ir2rocq.py` records (box 2 of A9 added
-  `Fp.zero_check`). Read BN254's `Main/Final.v`, `Main/FinalMain.v` and its Log of 2026-12-04 first.
+- **A10 box 2, `Main/Final.v` (15 s), `Main/FinalMain.v` (15 s), closed (D-A-28):** `Generated/MainFinal.v`
+  (`main_final`, main's path 2111121122 = `justfile` `main_final_path`; input ((S, END), (Q, (r, z)))) and
+  `Generated/IRFinal.v` (`ir_final_id`, the identity check at `final_id_path` 11 with the Q(z) chain opaque,
+  `final_id_opaque` 111; `ir2rocq.py --from Generated.MainFinal`). `main_final_shape`: `Comp (Pair ID_t (Pair
+  n25889 n25891)) Unit`. `id_identity` (checker, `bshp QZP`, input aval `id_in`: st 0 .. 5, run 6 .. 23, c_p/X_B/Y_B
+  24 .. 26, END 27 .. 33, Q(z) 34): `s_val` ≡ Q(z)·`mz_val`. `qz_chain` (induction over `qz_t`, the 19 `QCHUNK`
+  calls, `QCHUNK_spec`/`qchunk_tighten`): Q(z) = `qzv`, every chunk's elements tight (`QU`). `final_hashes`: r =
+  `sha_finalize h`, z = `sha_finalize` of `zctx RW Q`. `FinalMain.main_final_ok E X RW ZW w s1 en S Qe u`: setup
+  on `input_of` gives (s1, en), the loop on ((s1, en), (RW, ZW)) gives S, `main_final` on ((S, en), (`q_value Qe`,
+  (RW, ZW))) succeeds ⇒ `combine_rels` of `relations` at z (`main_values`, τ = `tau_vals X`) ≡ `peval (q_coefs
+  Qe) z`·(z^12 − 2z^6 + 2) with z, r, r2 = `rho_of E RW ZW` 0, 1, 2; every Q element's second word ≤ `TOP`; r =
+  SHA(h) of the transcript after the loop (from `setup_h`); z = SHA(r, Q); every step's `leaf_low`. Q is
+  `q_value Qe` (19 balanced chunks of 8 elements, `qs_ok Qe`: words below 2^256), as BN254 assumed Q's words:
+  A11 gets it from `wq`'s type.
+- **Next, A10 box 3 (`Main/Range.v`):** a_i < r (main's `n25909` at path 21111212, applied on main's input; read
+  BN254's `Main/Range.v`: `lt_const_t` by computation, `lt_const_spec`), and the witness elements below 2^384
+  (Q's: `main_final_ok`; the points' and a_c's: `setup_tighten`; the leaves': `leaf_low`). Then A11.
 - **Traps (2026-12-14, 16; more in the Log):** no `f_equal` on goals holding the tables' terms (D-A-20); split `matches` of pairs only by `matches_pair`,
   `matches_pair_inv`, `matches_pair_intro` (D-A-17: else 100 s at `Qed`); no `lia` on atoms like `c / modulus
   10` (it hung: state bounds over abstract words); no `Z.div` by 2^1024 in `vm_compute` (use shifts); a
@@ -220,7 +231,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v` | not needed: no Frobenius additions, no T6 | – |
 | `Functions/Words.v` | `Functions/Words.v` | `main` selects table entries by bits (8-bit digits); no `TOP2`; `BITS4`/`DIGIT4` added | proven |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | `Setup.v` proven (`setup_spec`, by `ir2rocq.py --sub`, D-A-23); `Start.v` proven (`main_start_ok`, D-A-24); `SetupChecks.v` proven (`main_on_curve`, D-A-25); `SetupEnd.v` proven (`main_end`, D-A-26) |
-| `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | `Horner.v` proven (`horner_loop`, `combine_relations`); the others todo |
+| `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | `Horner.v` proven (`horner_loop`, `combine_relations`); `Final.v`, `FinalMain.v` proven (`main_final_ok`, D-A-28); `Range.v` todo |
 | `Main/Impl.v` | `Main/Impl.v` | padding, binding, `main_impl` | todo |
 | (none) | `Main/Export.v`, `tools/export.py` | not needed: no BLS export (D-G-08) | – |
 | `CheckImpl.v` | `Check.v` | track A's theorems only | todo |
@@ -427,9 +438,12 @@ This milestone edits `../common/`, which A owns for this purpose only.
   S = S_c + r·S_s.
   Done: `Main/Horner.v` (0.5 s): `pstep_fst`, `step_rels`, `hstep`, `hsum`, `hinv`, `horner_fold`, `horner_loop`,
   `combine_rels_hsum`, `combine_relations`, closed.
-- [ ] `Main/Final.v`, `Main/FinalMain.v` (copy): Q(z) from `wq`'s chunks; the zero check of S(z) − Q(z)·M(z); the
+- [x] `Main/Final.v`, `Main/FinalMain.v` (copy): Q(z) from `wq`'s chunks; the zero check of S(z) − Q(z)·M(z); the
   end relations (x and y of −ψ(B), conj(P) − P); r and z recomputed with SHA-256 from the transcript →
   `main_final_identity`, `main_final_hashes`.
+  Done: `Generated/MainFinal.v`, `Generated/IRFinal.v`; `Main/Final.v` (`id_identity`, `qz_chain`, `final_hashes`,
+  `final_id_run`); `Main/FinalMain.v` (`q_value`, `chunk_w`, `chunk_u`, `qzv_peval`, `fin_matches`, `final_alg`,
+  `end_vals_main`, `main_final_ok`: identity and hashes in one theorem), closed.
 - [ ] `Main/Range.v` (copy): a_i < r; and every witness element is below 2^384.
 
 ### A11: Padding, binding, `main_impl` (L3)
@@ -702,6 +716,26 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `from_mont` values is box 2's). `hsum` starts from `rk 0` (= `combine_rels`' start, so `combine_rels_hsum` is
   `reflexivity`). Otherwise BN254's proof unchanged (it compiled at the first try).
 
+- D-A-28 (2026-12-17) **The final: the identity through the checker with Q(z) read from the input; Q(z) by an
+  induction over the 19 `QCHUNK` calls; `main_final_ok` one theorem.** Options for Q(z): (a) BN254's `guardsp`
+  (lift the `QCHUNK`s' 2^384 checks to the input; the IR has no guard blocks here: a new IR constructor, and
+  track A rebuilds in ~3 min); (b) all of `ID_t` by the checker with Q at `UB` and the tightness proven
+  separately (the same chain induction anyway); (c) the chain opaque in the IR (`final_id_opaque`), read from the
+  input by `SetupEnd.bshp` (D-A-26), and the chain by induction (`qz_t`, checked against the text by
+  `reflexivity`; each level `QCHUNK_spec`, `qchunk_tighten`). Chose (c): the checker sees 3 dots, a lin and the
+  zero check (0.2 s, accepted at the first try), the chain gives Q(z) and Q's tightness. Q(z) = `peval` of the
+  152 coefficients (`qzv_peval`). Q's value is `q_value Qe` (balanced as `els`), Q's words below 2^256
+  (`qs_ok`), as BN254's `q_value Qw`. BN254 had `main_final_identity` and `main_final_hashes`; here one
+  `main_final_ok` (the same hypotheses). `ir2rocq.py` gains `--from MODULE` (the `--sub` module's import).
+  Traps found (each cost a hang at `Qed` or in the elaborator, none at the tactics): (1) `cbv` on `weaken_ok`
+  goals unfolds the bounds and `Z.modulo` (use the restricted `cbv [weaken_ok els balanced ...]`); (2) `eq_refl`
+  for `RF 27 = rsub ...` and the kernel's check of `change`/`reflexivity` reduce `rsub` through `Z.modulo` on a
+  concrete z (`rho_of … 0`): state the step for any z (`final_alg`, `z_weak`, `end_list`) and spell END's values
+  as the Horner side does (`end_vals_main`, by `rewrite`, not conversion); (3) `cbn [eval]` or `cbn [get_path]`
+  on main's concrete input (Q = `q_value Qe`) makes the kernel expand Q's `encode`d words at `Qed` (> 280 s):
+  use lemmas for any input (`final_id_run`, `eval_zz`, `get_path_q`). Bisecting with `Axiom todo` stubs in
+  scratch copies, compiled in parallel, found each one.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -806,3 +840,7 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   with `abstr`); `apply` of a leaf lemma whose x is not in the goal needs x given.
 - 2026-12-17: A10 box 1 done: `Main/Horner.v` (0.5 s), `horner_loop`, `combine_relations` closed, at the first try
   (BN254's file with r2 given, c_p alone and the G2 check against `end_point`).
+- 2026-12-17: A10 box 2 done: `Main/Final.v` (15 s; `id_ir_ok` 5 s by `reflexivity`, `id_fact` 2.5 s),
+  `Main/FinalMain.v` (15 s), `Generated/MainFinal.v` (83 KB, 0.5 s), `Generated/IRFinal.v` (16 KB, 0.2 s);
+  `main_final_ok` closed. `just bls::prove` 98 files, 48 s. Traps: three kernel-side hangs at `Qed` (D-A-28),
+  found by bisecting with stubbed copies.

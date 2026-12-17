@@ -71,6 +71,11 @@ setup_opaque := '2222211222,222222122'
 # A9 box 4: the chain's tail after its 5th let (τ's AZ call and END), with only τ's select opaque (D-A-26).
 setup_post_path := '22222'
 setup_post_opaque := '1122211'
+# A10: main's final after the loop (on ((S, END), (Q, (r, z)))), at this path of main; its identity check at
+# final_id_path in it, whose IR tools/ir2rocq.py writes with the Q(z) chain (19 QCHUNK calls) opaque.
+main_final_path := '2111121122'
+final_id_path := '11'
+final_id_opaque := '111'
 
 # The translators keep an unchanged file, so only what changed is rebuilt.
 # Write track A's generated files into theories/Generated (Main*.v, Witness*.v, Rel*.v, Samples*.v).
@@ -90,6 +95,8 @@ gen-impl: main
     {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRSetup.v --sub setup_rest main {{ main_setup_path }}{{ setup_rest_path }} {{ setup_opaque }}
     {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRSetup1.v --sub setup_l1 main {{ main_setup_path }}{{ setup_l1_path }}
     {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRSetupEnd.v --sub setup_post main {{ main_setup_path }}{{ setup_rest_path }}{{ setup_post_path }} {{ setup_post_opaque }}
+    {{ python }} {{ common }}/simpl2rocq.py {{ out }}/main.simpl {{ gen }}/MainFinal.v --sub main_final main {{ main_final_path }} --only main_final --outside BLS12381.Generated.Functions {{ functions }}
+    {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRFinal.v --sub final_id main {{ main_final_path }}{{ final_id_path }} {{ final_id_opaque }} --from Generated.MainFinal
     {{ python }} tools/rel2rocq.py {{ fixture }} {{ gen }}/RelTest.v
     {{ python }} tools/fp_mul.py {{ out }}/fp_mul.simpl
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/fp_mul.simpl {{ gen }}/FpMul.v
