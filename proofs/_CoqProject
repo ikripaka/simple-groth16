@@ -140,6 +140,7 @@ bls12-381/theories/Main/Start.v
 bls12-381/theories/Main/SetupChecks.v
 bls12-381/theories/Generated/IRSetupEnd.v
 bls12-381/theories/Main/SetupEnd.v
+bls12-381/theories/Main/Horner.v
 # ---- end of track A
 #
 #

@@ -11,7 +11,7 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at (2026-12-17, last commit is the one with this text):** A8 and A9 done (boxes 1 `Main/Setup.v`:
+- **Stopped at (2026-12-17, last commit is the one with this text):** A10 box 1 done (`Main/Horner.v`). A8 and A9 done (boxes 1 `Main/Setup.v`:
   `setup_spec`; 3 `Main/Start.v`: `main_start_ok`; 2 `Main/SetupChecks.v`: `main_on_curve`; 4 `Main/SetupEnd.v`:
   `main_end`). A10 (final) is next (see below). `just bls::prove` builds 93 files (track B's included), green.
   Load: `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make first on PATH
@@ -98,10 +98,18 @@ prefix: `bls-impl:`.
   `setup_end_spec` (setup_spec's premises + rho 17 .. 22 = τ) and `main_end E X RW ZW w s0` (on `input_of`, with
   `rho_tau E X RW ZW` = `rho_of` below 17, τ above; `tau_of (rho_tau ..) = tau_vals X`): s0 = (((start, h), run),
   en) and `matches (end_val rho) en (els END_B 0)`. `Print Assumptions main_end`: closed.
-- **Next, A10 box 1 (`Main/Horner.v`):** after the loop, se and so are the Horner sums of S_c and S_s in r2, so
-  S = S_c + r·S_s. Read BN254's `Main/Horner.v` and A10 in `../groth16-bn254/roadmap.md` first. The END values for
-  the final come from `SetupEnd.main_end` (`end_val`, variables as in `rho_tau`); for its `eq_check` (a
-  `zero_check` of a canon `lin`) `ir2rocq.py` does not record canon lins yet.
+- **A10 box 1, `Main/Horner.v` (0.5 s, closed, D-A-27):** `horner_loop z r2 v lines cp s0` (after the loop from
+  se = so = 0, `hsum` of the steps' relations with their parities is (se, so) in F_p) and `combine_relations z r
+  r2 v lines`: with cp = `start_cp z v`, the fold of `pstep` from ((`start_s0 z v`, []), (0, 0)) ending in s, se,
+  so, `combine_rels` of `relations` at z ≡ so·r2 + R3 + r·((se·r2 + R1)·r2 + R2), R1 = x − φ(x of −ψ(B)), R2 =
+  y − φ(y of −ψ(B)) (`end_point`), R3 = `last_relation v (rconj_full (lfl s)) (lD s)`.
+- **Next, A10 box 2 (`Main/Final.v`, `Main/FinalMain.v`):** the program's `final` (`pairing.py`, `final`):
+  S(z) = so·r2 + fe·pe + fo·po + r·(se·r4 + x·r2 − XE·r2 + y − YE), then `zero_check(qz·(−M(z)) + S)` with
+  −M(z) = z6 + z6 − z12 − 2, then the two hashes (`challenges`). So R3 ≡ fe·pe + fo·po from `linv_last`'s
+  fe + fo ≡ D, fe − fo ≡ conj(f) and `SetupEnd`'s pe, po (`end_pn`, `end_pd`); R1·r2 + R2 from XE, YE = φ of
+  `end_point B`, r4 = r2². The END values come from `SetupEnd.main_end` (`end_val`, variables as in `rho_tau`);
+  for the `zero_check` of a canon `dot` (`fold=False`), check what `ir2rocq.py` records (box 2 of A9 added
+  `Fp.zero_check`). Read BN254's `Main/Final.v`, `Main/FinalMain.v` and its Log of 2026-12-04 first.
 - **Traps (2026-12-14, 16; more in the Log):** no `f_equal` on goals holding the tables' terms (D-A-20); split `matches` of pairs only by `matches_pair`,
   `matches_pair_inv`, `matches_pair_intro` (D-A-17: else 100 s at `Qed`); no `lia` on atoms like `c / modulus
   10` (it hung: state bounds over abstract words); no `Z.div` by 2^1024 in `vm_compute` (use shifts); a
@@ -212,7 +220,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v` | not needed: no Frobenius additions, no T6 | – |
 | `Functions/Words.v` | `Functions/Words.v` | `main` selects table entries by bits (8-bit digits); no `TOP2`; `BITS4`/`DIGIT4` added | proven |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | `Setup.v` proven (`setup_spec`, by `ir2rocq.py --sub`, D-A-23); `Start.v` proven (`main_start_ok`, D-A-24); `SetupChecks.v` proven (`main_on_curve`, D-A-25); `SetupEnd.v` proven (`main_end`, D-A-26) |
-| `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | todo |
+| `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | `Horner.v` proven (`horner_loop`, `combine_relations`); the others todo |
 | `Main/Impl.v` | `Main/Impl.v` | padding, binding, `main_impl` | todo |
 | (none) | `Main/Export.v`, `tools/export.py` | not needed: no BLS export (D-G-08) | – |
 | `CheckImpl.v` | `Check.v` | track A's theorems only | todo |
@@ -415,8 +423,10 @@ This milestone edits `../common/`, which A owns for this purpose only.
 
 ### A10: Final (L1→L3)
 
-- [ ] `Main/Horner.v` (copy): after the loop, `se` and `so` are the Horner sums of S_c and S_s in r2, so
+- [x] `Main/Horner.v` (copy): after the loop, `se` and `so` are the Horner sums of S_c and S_s in r2, so
   S = S_c + r·S_s.
+  Done: `Main/Horner.v` (0.5 s): `pstep_fst`, `step_rels`, `hstep`, `hsum`, `hinv`, `horner_fold`, `horner_loop`,
+  `combine_rels_hsum`, `combine_relations`, closed.
 - [ ] `Main/Final.v`, `Main/FinalMain.v` (copy): Q(z) from `wq`'s chunks; the zero check of S(z) − Q(z)·M(z); the
   end relations (x and y of −ψ(B), conj(P) − P); r and z recomputed with SHA-256 from the transcript →
   `main_final_identity`, `main_final_hashes`.
@@ -685,6 +695,13 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `abstr`/`pden_abstr`, `ttail`/`eval_ttail`, `bshp`/`eval_bshp` do not depend on the curve: candidates for
   `common/` (with `Cert/IR.v`).
 
+- D-A-27 (2026-12-17) **`Horner.v`: `combine_relations` is stated on Start.v's `start_cp` and `start_s0`, with r
+  and r2 as given numbers.** BN254's took (cm, cp) and its own s0; here `relations` starts from c_p alone, and
+  `start_s0 z v` is convertible to its s0, so the lemma composes with `main_start_ok`'s `linv` and `loop_last`
+  without a rewrite. r and r2 stay parameters, as `combine_rels` has them (that they are the challenge word's
+  `from_mont` values is box 2's). `hsum` starts from `rk 0` (= `combine_rels`' start, so `combine_rels_hsum` is
+  `reflexivity`). Otherwise BN254's proof unchanged (it compiled at the first try).
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -787,3 +804,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   93 files, 41 s. Traps: `rewrite !ext_lt by lia` stops at the first instance whose side goal fails (rewrite
   the named variables first); one `ring` on a dot that copies big operands verbatim is slow (D-A-26: name them
   with `abstr`); `apply` of a leaf lemma whose x is not in the goal needs x given.
+- 2026-12-17: A10 box 1 done: `Main/Horner.v` (0.5 s), `horner_loop`, `combine_relations` closed, at the first try
+  (BN254's file with r2 given, c_p alone and the G2 check against `end_point`).
