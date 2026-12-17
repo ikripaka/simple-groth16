@@ -11,7 +11,7 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at (2026-12-17, last commit is the one with this text):** A10 done (boxes 1 `Main/Horner.v`, 2
+- **Stopped at (2026-12-17, last commit is the one with this text):** A11 box 1 done (see below). A10 done (boxes 1 `Main/Horner.v`, 2
   `Main/Final.v`/`Main/FinalMain.v`, 3 `Main/Range.v`); A11 is next. A8 and A9 done (boxes 1 `Main/Setup.v`:
   `setup_spec`; 3 `Main/Start.v`: `main_start_ok`; 2 `Main/SetupChecks.v`: `main_on_curve`; 4 `Main/SetupEnd.v`:
   `main_end`). A10 (final) is next (see below). `just bls::prove` builds 93 files (track B's included), green.
@@ -124,7 +124,14 @@ prefix: `bls-impl:`.
   `main_elems_low E X RW ZW w s0`: `elems_ok E` and the setup on `input_of` succeeds ⇒ `snd (E i) ≤ TOP` for
   i = 3 .. 16 (−A, B, C, a_c below 2^384). With `main_final_ok` (Q's) and `leaf_low` (the committed leaves'),
   every witness element is below 2^384. `lt_const_t`/`lt_const_spec` copied from BN254's `Arith/Blocks.v`.
-- **Next, A11 (padding, binding, `main_impl`, `CheckImpl.v`):** main = `comp w_in (comp (pair (comp (pair CHECK
+- **A11 box 1 (padding) done (D-A-30):** `Generated/MainTop.v` (`main_top sighash`, `tools/top2rocq.py`,
+  justfile `main_top_cuts`) and `Main/Impl.v` (`main_top_shape`: main_top = Comp w_in (Comp (Pair (Comp (Pair
+  (Comp (Take Iden) main_check) (main_bind sighash)) Unit) main_pad) Unit); `pad_names`, `pad_indep`,
+  `main_top_run`). Next: box 2, the binding `main_bind` = Comp (Pair (n25914 sighash) (Take (Take Iden))) n25918
+  on w_in's value (input, e): n25914 is SHA-256 of the 64 bytes sighash ‖ e (two `sha_256_block`s, the second on
+  the padding constant k25913), n25918 compares the input's word with it, its top 3 bits cleared (`and_8` with
+  0x1f on the top byte). State X = Z.land (sha256 (sh·2^256 + e) 64) (Z.ones 253) with `Sha256.sha256`.
+- **Earlier plan for A11 (padding, binding, `main_impl`, `CheckImpl.v`):** main = `comp w_in (comp (pair (comp (pair CHECK
   unit) ...) PAD) unit)` at the top (paths from `main`: 211 the check part = `comp (pair (comp (pair main_setup
   (drop (drop iden))) (comp (pair (pair n25176 (take (drop iden))) (pair wq (drop iden))) main_final)) n25909)
   unit`-shaped: 2111121 = pair (comp (pair main_setup' ..) final') n25909; 212 = the padding: `comp wpsel (comp
@@ -244,7 +251,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Functions/Words.v` | `Functions/Words.v` | `main` selects table entries by bits (8-bit digits); no `TOP2`; `BITS4`/`DIGIT4` added | proven |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | `Setup.v` proven (`setup_spec`, by `ir2rocq.py --sub`, D-A-23); `Start.v` proven (`main_start_ok`, D-A-24); `SetupChecks.v` proven (`main_on_curve`, D-A-25); `SetupEnd.v` proven (`main_end`, D-A-26) |
 | `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | `Horner.v` proven (`horner_loop`, `combine_relations`); `Final.v`, `FinalMain.v` proven (`main_final_ok`, D-A-28); `Range.v` proven (`main_range`, `main_elems_low`, D-A-29) |
-| `Main/Impl.v` | `Main/Impl.v` | padding, binding, `main_impl` | todo |
+| `Main/Impl.v`, `tools/top2rocq.py` | `Main/Impl.v` | main's own text (`MainTop.v`, D-A-30); padding, binding, `main_impl` | adapted (padding proven) |
 | (none) | `Main/Export.v`, `tools/export.py` | not needed: no BLS export (D-G-08) | – |
 | `CheckImpl.v` | `Check.v` | track A's theorems only | todo |
 
@@ -462,8 +469,11 @@ This milestone edits `../common/`, which A owns for this purpose only.
 
 ### A11: Padding, binding, `main_impl` (L3)
 
-- [ ] Padding: the `wpad*`/`wpsel` part succeeds or fails independently of the check, and changes no value the
+- [x] Padding: the `wpad*`/`wpsel` part succeeds or fails independently of the check, and changes no value the
   check reads (read `fflonk.verifier.Padding` first).
+  Done: `tools/top2rocq.py`, `Generated/MainTop.v` (`main_top`: main's own text, its setup, loop, final and range
+  parts the constants proven about them, D-A-30); `Main/Impl.v`: `main_top_shape`, `wnames`, `eval_names`,
+  `pad_names` (the padding reads only wpsel, wpad0 .. wpad8), `pad_indep` (nor main's input), `main_top_run`, closed.
 - [ ] The binding: `root_check` with `sig_all_hash` (from A1): the public input is the leaf bound to the
   transaction. Each witness node is used once in the tree unfolding (by computation), so the environment by name
   is sound.
@@ -756,6 +766,22 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   from `Cert/IR.v`). They do not depend on the curve: candidate for `common/`. The 2^384 bounds come from three
   places in the program: the setup's topz checks (`main_elems_low`, from `Setup.setup_tighten`), the QCHUNKs'
   (`main_final_ok`), the steps' (`leaf_low`); A11's `main_impl` states them together. Proven at the first try.
+- D-A-30 (2026-12-17) **`main_impl` is about `Generated/MainTop.main_top`, main's own text with its large parts
+  named (`tools/top2rocq.py`), not a term written by hand.** Options: (a) BN254's `main_with B`, the glue written
+  by hand from main's tree (unchecked until the whole `Main.v` compiles); (b) compile `Generated/Main.v` (2.5 min,
+  14 GB, D-A-03) and convert: `MainSetup.n…` and `Main.n…` are different constants over a shared DAG, so the
+  kernel's unfolding could blow up; (c) a generator that translates main's own line with simpl2rocq.py's `parse`
+  (imported, not copied), the subterms at given paths replaced by the constants of the modules that have them
+  (`MainSetup.main_setup` at 2111121111, `MainLoop.n25176` at 211112112111, `MainFinal.main_final` at 2111121122,
+  `MainRange.n25909` at 21111212; the justfile builds the list from the same path variables as the `--sub` calls),
+  and the rest (binding, padding, w_in, wq) translated in place. Chose (c): `top2rocq.py` refuses a module whose
+  header does not name the same source sha256 and, for a `--sub` part, that path; its only new trusted step is
+  the path walk, the same as `sub_source`'s. `MainTop.v` has 51 definitions (0.5 s). The padding (box 1) is then a
+  lemma on the term: it reads only its witness nodes (`wnames`, `eval_names`, by `vm_compute`) and not its input
+  (its first step is the witness wpsel), and its result is dropped. The box's "each witness node used once" is not
+  needed for soundness: the theorem is for every environment by name, and a real run, whose witness values sit on
+  DAG nodes, gives one (each name is one line of the text, one node; nodes merged by the encoder only force equal
+  values). By: me.
 
 ## Log
 
@@ -868,3 +894,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
 - 2026-12-17: A10 box 3 done: `Main/Range.v` (1.7 s), `Generated/MainRange.v` (18 definitions), `main_range` and
   `main_elems_low` closed at the first try. **A10 done** (3 boxes, about 1.5 sessions). `just bls::prove` 100
   files, 47 s.
+- 2026-12-17: A11 box 1 done: `tools/top2rocq.py`, `Generated/MainTop.v` (0.5 s), `Main/Impl.v` (`main_top_shape`
+  by reflexivity, `pad_names`, `pad_indep`, `main_top_run`; under 1 s). `just bls::prove` 102 files, 48 s.
