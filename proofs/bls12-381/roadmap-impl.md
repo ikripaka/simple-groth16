@@ -11,8 +11,8 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at (2026-12-17, last commit is the one with this text):** A10 boxes 1 (`Main/Horner.v`) and 2
-  (`Main/Final.v`, `Main/FinalMain.v`) done; box 3 (`Main/Range.v`) is next. A8 and A9 done (boxes 1 `Main/Setup.v`:
+- **Stopped at (2026-12-17, last commit is the one with this text):** A10 done (boxes 1 `Main/Horner.v`, 2
+  `Main/Final.v`/`Main/FinalMain.v`, 3 `Main/Range.v`); A11 is next. A8 and A9 done (boxes 1 `Main/Setup.v`:
   `setup_spec`; 3 `Main/Start.v`: `main_start_ok`; 2 `Main/SetupChecks.v`: `main_on_curve`; 4 `Main/SetupEnd.v`:
   `main_end`). A10 (final) is next (see below). `just bls::prove` builds 93 files (track B's included), green.
   Load: `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make first on PATH
@@ -118,9 +118,21 @@ prefix: `bls-impl:`.
   SHA(h) of the transcript after the loop (from `setup_h`); z = SHA(r, Q); every step's `leaf_low`. Q is
   `q_value Qe` (19 balanced chunks of 8 elements, `qs_ok Qe`: words below 2^256), as BN254 assumed Q's words:
   A11 gets it from `wq`'s type.
-- **Next, A10 box 3 (`Main/Range.v`):** a_i < r (main's `n25909` at path 21111212, applied on main's input; read
-  BN254's `Main/Range.v`: `lt_const_t` by computation, `lt_const_spec`), and the witness elements below 2^384
-  (Q's: `main_final_ok`; the points' and a_c's: `setup_tighten`; the leaves': `leaf_low`). Then A11.
+- **A10 box 3, `Main/Range.v` (1.7 s, closed, D-A-29):** `Generated/MainRange.v` (`n25909`, justfile `main_range`;
+  at main's path 21111212, run on main's input). `n25909_eq`: `n25909 = lt_const_t [false] r` (`Base.Params.r`,
+  by `vm_compute`); `main_range E X RW ZW w u`: X < 2^256 and a run on `input_of E X RW ZW` that succeeds ⇒ X < r.
+  `main_elems_low E X RW ZW w s0`: `elems_ok E` and the setup on `input_of` succeeds ⇒ `snd (E i) ≤ TOP` for
+  i = 3 .. 16 (−A, B, C, a_c below 2^384). With `main_final_ok` (Q's) and `leaf_low` (the committed leaves'),
+  every witness element is below 2^384. `lt_const_t`/`lt_const_spec` copied from BN254's `Arith/Blocks.v`.
+- **Next, A11 (padding, binding, `main_impl`, `CheckImpl.v`):** main = `comp w_in (comp (pair (comp (pair CHECK
+  unit) ...) PAD) unit)` at the top (paths from `main`: 211 the check part = `comp (pair (comp (pair main_setup
+  (drop (drop iden))) (comp (pair (pair n25176 (take (drop iden))) (pair wq (drop iden))) main_final)) n25909)
+  unit`-shaped: 2111121 = pair (comp (pair main_setup' ..) final') n25909; 212 = the padding: `comp wpsel (comp
+  (pair .. wpad0 .. ) unit)`; read with the scratch tree printer idea in Log 2026-12-17). Read BN254's
+  `Main/Impl.v` and its M5 box on `main_impl` first (it had the binding as a parameter, `main_with B`). Compose:
+  `Start.main_start_ok` (loop), `SetupEnd.main_end`, `SetupChecks.main_on_curve`, `FinalMain.main_final_ok`,
+  `Range.main_range`, `Range.main_elems_low`; the witness's types as assumptions (`leaves_typed w`, Q =
+  `q_value Qe` with `qs_ok`, from `wq`), as BN254. R-B-02/R-B-03 (Requests) name what `main_impl` must also give.
 - **Traps (2026-12-14, 16; more in the Log):** no `f_equal` on goals holding the tables' terms (D-A-20); split `matches` of pairs only by `matches_pair`,
   `matches_pair_inv`, `matches_pair_intro` (D-A-17: else 100 s at `Qed`); no `lia` on atoms like `c / modulus
   10` (it hung: state bounds over abstract words); no `Z.div` by 2^1024 in `vm_compute` (use shifts); a
@@ -231,7 +243,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v` | not needed: no Frobenius additions, no T6 | – |
 | `Functions/Words.v` | `Functions/Words.v` | `main` selects table entries by bits (8-bit digits); no `TOP2`; `BITS4`/`DIGIT4` added | proven |
 | `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | `Setup.v` proven (`setup_spec`, by `ir2rocq.py --sub`, D-A-23); `Start.v` proven (`main_start_ok`, D-A-24); `SetupChecks.v` proven (`main_on_curve`, D-A-25); `SetupEnd.v` proven (`main_end`, D-A-26) |
-| `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | `Horner.v` proven (`horner_loop`, `combine_relations`); `Final.v`, `FinalMain.v` proven (`main_final_ok`, D-A-28); `Range.v` todo |
+| `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | `Horner.v` proven (`horner_loop`, `combine_relations`); `Final.v`, `FinalMain.v` proven (`main_final_ok`, D-A-28); `Range.v` proven (`main_range`, `main_elems_low`, D-A-29) |
 | `Main/Impl.v` | `Main/Impl.v` | padding, binding, `main_impl` | todo |
 | (none) | `Main/Export.v`, `tools/export.py` | not needed: no BLS export (D-G-08) | – |
 | `CheckImpl.v` | `Check.v` | track A's theorems only | todo |
@@ -444,7 +456,9 @@ This milestone edits `../common/`, which A owns for this purpose only.
   Done: `Generated/MainFinal.v`, `Generated/IRFinal.v`; `Main/Final.v` (`id_identity`, `qz_chain`, `final_hashes`,
   `final_id_run`); `Main/FinalMain.v` (`q_value`, `chunk_w`, `chunk_u`, `qzv_peval`, `fin_matches`, `final_alg`,
   `end_vals_main`, `main_final_ok`: identity and hashes in one theorem), closed.
-- [ ] `Main/Range.v` (copy): a_i < r; and every witness element is below 2^384.
+- [x] `Main/Range.v` (copy): a_i < r; and every witness element is below 2^384.
+  Done: `Generated/MainRange.v`, `Main/Range.v` (`lt_const_spec`, `n25909_eq`, `main_range`, `elems_low_gen`,
+  `main_elems_low`), closed. Q's elements: `main_final_ok`; the committed leaves': `leaf_low`.
 
 ### A11: Padding, binding, `main_impl` (L3)
 
@@ -736,6 +750,13 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   use lemmas for any input (`final_id_run`, `eval_zz`, `get_path_q`). Bisecting with `Axiom todo` stubs in
   scratch copies, compiled in parallel, found each one.
 
+- D-A-29 (2026-12-17) **`Range.v`: `lt_const_t`/`lt_const_spec` copied from BN254's `Arith/Blocks.v` into
+  `Range.v`; "every witness element below 2^384" is three theorems, not one.** BLS's `Arith/Blocks.v` was
+  rewritten after `fp.py` and lacks them; `Range.v` is their only user, so they live there (`and1_t`, `or1_t`
+  from `Cert/IR.v`). They do not depend on the curve: candidate for `common/`. The 2^384 bounds come from three
+  places in the program: the setup's topz checks (`main_elems_low`, from `Setup.setup_tighten`), the QCHUNKs'
+  (`main_final_ok`), the steps' (`leaf_low`); A11's `main_impl` states them together. Proven at the first try.
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -844,3 +865,6 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `Main/FinalMain.v` (15 s), `Generated/MainFinal.v` (83 KB, 0.5 s), `Generated/IRFinal.v` (16 KB, 0.2 s);
   `main_final_ok` closed. `just bls::prove` 98 files, 48 s. Traps: three kernel-side hangs at `Qed` (D-A-28),
   found by bisecting with stubbed copies.
+- 2026-12-17: A10 box 3 done: `Main/Range.v` (1.7 s), `Generated/MainRange.v` (18 definitions), `main_range` and
+  `main_elems_low` closed at the first try. **A10 done** (3 boxes, about 1.5 sessions). `just bls::prove` 100
+  files, 47 s.

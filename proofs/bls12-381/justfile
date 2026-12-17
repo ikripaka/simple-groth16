@@ -76,6 +76,8 @@ setup_post_opaque := '1122211'
 main_final_path := '2111121122'
 final_id_path := '11'
 final_id_opaque := '111'
+# A10 box 3: main's range check (the public input below r), at path 21111212 of main, on main's input.
+main_range := 'n25909'
 
 # The translators keep an unchanged file, so only what changed is rebuilt.
 # Write track A's generated files into theories/Generated (Main*.v, Witness*.v, Rel*.v, Samples*.v).
@@ -97,6 +99,7 @@ gen-impl: main
     {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRSetupEnd.v --sub setup_post main {{ main_setup_path }}{{ setup_rest_path }}{{ setup_post_path }} {{ setup_post_opaque }}
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/main.simpl {{ gen }}/MainFinal.v --sub main_final main {{ main_final_path }} --only main_final --outside BLS12381.Generated.Functions {{ functions }}
     {{ python }} tools/ir2rocq.py {{ fixture }}/verification_key.json {{ gen }}/IRFinal.v --sub final_id main {{ main_final_path }}{{ final_id_path }} {{ final_id_opaque }} --from Generated.MainFinal
+    {{ python }} {{ common }}/simpl2rocq.py {{ out }}/main.simpl {{ gen }}/MainRange.v --only {{ main_range }}
     {{ python }} tools/rel2rocq.py {{ fixture }} {{ gen }}/RelTest.v
     {{ python }} tools/fp_mul.py {{ out }}/fp_mul.simpl
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/fp_mul.simpl {{ gen }}/FpMul.v

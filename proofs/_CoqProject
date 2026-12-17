@@ -145,6 +145,8 @@ bls12-381/theories/Generated/MainFinal.v
 bls12-381/theories/Generated/IRFinal.v
 bls12-381/theories/Main/Final.v
 bls12-381/theories/Main/FinalMain.v
+bls12-381/theories/Generated/MainRange.v
+bls12-381/theories/Main/Range.v
 # ---- end of track A
 #
 #
