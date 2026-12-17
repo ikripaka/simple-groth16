@@ -11,9 +11,9 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at (2026-12-16, last commit is the one with this text):** A8 done; A9 boxes 1 (`Main/Setup.v`:
-  `setup_spec`), 3 (`Main/Start.v`: `main_start_ok`) and 2 (`Main/SetupChecks.v`: `main_on_curve`) done. A9 box
-  4 (`Main/SetupEnd.v`) is next (see below). `just bls::prove` builds 91 files (track B's included), green.
+- **Stopped at (2026-12-17, last commit is the one with this text):** A8 and A9 done (boxes 1 `Main/Setup.v`:
+  `setup_spec`; 3 `Main/Start.v`: `main_start_ok`; 2 `Main/SetupChecks.v`: `main_on_curve`; 4 `Main/SetupEnd.v`:
+  `main_end`). A10 (final) is next (see below). `just bls::prove` builds 93 files (track B's included), green.
   Load: `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make first on PATH
   (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove`. Another session may be
   editing track B's files in the same checkout: touch only track A's files (CLAUDE.md's ownership table).
@@ -87,10 +87,21 @@ prefix: `bls-impl:`.
   `input_of E X RW ZW`. The IR now has `BZero`, `BUnder` and `afacts` (`afacts_sound`: result and facts of a
   run); `Setup.setup_rest_run` gives `setup_rest`'s run on an input matching `y1_in`. For A10's `eq_check` (a
   `zero_check` of a canon `lin`): `ir2rocq.py` does not record canon lins yet.
-- **Next, A9 box 4 (`Main/SetupEnd.v`):** END (pe, po, r4, r, z12, XE, YE) is `setup_rest`'s path 222222122 and τ's
-  `AZ` call path 2222211222 (both opaque now). τ is `select_const` of a table at the top window of the public
-  input; take it out with BN254's `sh2` (on (τ, y)) or prove `tt` by `Eval.AZ_spec` with τ's entry as in
-  `Windows.wcall_ok`; then pe, po by one `ring` per factor (BN254: ~1 min each, `eqp_prod4`).
+- **A9 box 4, `Main/SetupEnd.v` (30 s, closed, D-A-26):** `setup_rest` cut after its 5th let (`ttail`, `tsub`,
+  `eval_ttail`; `ir_pre` = `btail 5 ir_setup_rest`, env `pre_out`); the rest is `Generated/IRSetupEnd.v`
+  (`ir_setup_post`, `ir2rocq.py --sub` at `setup_post_path` 22222 with only τ's select opaque, `setup_post_opaque`
+  1122211; AZ inlined); `bshp SELP` (a path-directed `sh2` on the IR, `eval_bshp`) runs it on (τ, y), checked on
+  `post_in` (τ's 6 elements are variables 17 .. 22). τ = `tau_ent X` = `bleaf 7 CT (X / 2^248)` (the table is a
+  depth-7 case tree with `Drop`s on bits 254 .. 248, `sel_eval`, `bok`), `tau_val X i` its values, `tau_vals X`.
+  `end_vals rho` = [pe; po; r2^2; r; z^12; XE; YE] with pe = pn − pd, po = −pd − pn (`end_pn`, `end_pd`: Relations'
+  `frob_even`, `frob_w`, `reven`), XE, YE = `phi` of `end_point B`; bounds `END_B` (each ≤ `KB`, `END_B_KB`).
+  `setup_end_spec` (setup_spec's premises + rho 17 .. 22 = τ) and `main_end E X RW ZW w s0` (on `input_of`, with
+  `rho_tau E X RW ZW` = `rho_of` below 17, τ above; `tau_of (rho_tau ..) = tau_vals X`): s0 = (((start, h), run),
+  en) and `matches (end_val rho) en (els END_B 0)`. `Print Assumptions main_end`: closed.
+- **Next, A10 box 1 (`Main/Horner.v`):** after the loop, se and so are the Horner sums of S_c and S_s in r2, so
+  S = S_c + r·S_s. Read BN254's `Main/Horner.v` and A10 in `../groth16-bn254/roadmap.md` first. The END values for
+  the final come from `SetupEnd.main_end` (`end_val`, variables as in `rho_tau`); for its `eq_check` (a
+  `zero_check` of a canon `lin`) `ir2rocq.py` does not record canon lins yet.
 - **Traps (2026-12-14, 16; more in the Log):** no `f_equal` on goals holding the tables' terms (D-A-20); split `matches` of pairs only by `matches_pair`,
   `matches_pair_inv`, `matches_pair_intro` (D-A-17: else 100 s at `Qed`); no `lia` on atoms like `c / modulus
   10` (it hung: state bounds over abstract words); no `Z.div` by 2^1024 in `vm_compute` (use shifts); a
@@ -200,7 +211,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Main/Windows.v`, `Main/WinStep.v`, `Main/WinSteps.v`, `Main/WinLoop.v` | same names | factors a − w (no T6 compression, no κ); the window plan's steps | `Windows.v` adapted (`wcall_ok` proven); `WinProd.v` (new: PROD by the checker, D-A-18) proven; `WinStep.v` adapted (the 6 own bodies' g_D: `win1_ok` … `win67_ok`); `WinVal.v`, `WinSteps.v`, `WinLoop.v` proven (`steps_ok`, `loop_last`) |
 | (none) | `Main/WindowsF.v`, `Main/WinStepF.v`, `Functions/T6.v` | not needed: no Frobenius additions, no T6 | – |
 | `Functions/Words.v` | `Functions/Words.v` | `main` selects table entries by bits (8-bit digits); no `TOP2`; `BITS4`/`DIGIT4` added | proven |
-| `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | `Setup.v` proven (`setup_spec`, by `ir2rocq.py --sub`, D-A-23); `Start.v` proven (`main_start_ok`, D-A-24); `SetupChecks.v` proven (`main_on_curve`, D-A-25); `SetupEnd.v` todo |
+| `Main/Setup.v`, `Main/SetupChecks.v`, `Main/SetupEnd.v`, `Main/Start.v` | same names | on-curve checks with `Base.OnCurve.on_g1`/`on_g2` (b = 4, b′ = 4ξ); powers of z, t(z), a_c, τ, the initial D; `END` | `Setup.v` proven (`setup_spec`, by `ir2rocq.py --sub`, D-A-23); `Start.v` proven (`main_start_ok`, D-A-24); `SetupChecks.v` proven (`main_on_curve`, D-A-25); `SetupEnd.v` proven (`main_end`, D-A-26) |
 | `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | todo |
 | `Main/Impl.v` | `Main/Impl.v` | padding, binding, `main_impl` | todo |
 | (none) | `Main/Export.v`, `tools/export.py` | not needed: no BLS export (D-G-08) | – |
@@ -398,7 +409,9 @@ This milestone edits `../common/`, which A owns for this purpose only.
   `main_start_ok`.
   Done: `Main/Start.v` (2.4 s): `ptrack`, `ptrack_ok` (D-A-24), `setup_mo`, `sr_st_ok`, `sr_run_ok`, `sr_rest_ok`,
   `setup_linv`, `loop_end`, `setup_loop_ok`, `input_of`, `rho_of`, `input_matches`, `main_start_ok`, closed.
-- [ ] `Main/SetupEnd.v` (copy): the `END` values (pe, po, r4, r, z12, XE, YE), and τ selected → `main_end`.
+- [x] `Main/SetupEnd.v` (copy): the `END` values (pe, po, r4, r, z12, XE, YE), and τ selected → `main_end`.
+  Done: `Generated/IRSetupEnd.v` (justfile `setup_post_path`, `setup_post_opaque`), `Main/SetupEnd.v` (30 s):
+  `eval_ttail`, `eval_bshp`, `pden_abstr`, `en_out_ok`, `sel_eval`, `tau_matches`, `setup_end_spec`, `main_end`, closed.
 
 ### A10: Final (L1→L3)
 
@@ -655,6 +668,23 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   annotation took 197 s (`ck_facts`) and 35 s (`rest_out`); without it 3.6 s and a few: drop the annotation.
   Also `setup_rest_run` (Setup.v) exposes `setup_rest`'s input (matching `y1_in`) for boxes 2 and 4.
 
+- D-A-26 (2026-12-17) **`SetupEnd.v`: τ's `AZ` call and END are read by the checker on a second IR of the chain's
+  tail, with only τ's select opaque, run on (τ, y) by an IR-level `sh2`; the END ring proofs name the shared
+  parts.** Options for τ: (a) BN254's `sh2` on terms (it enters only a `Comp`'s left, and τ is read in the
+  chain's 6th let, not at its end); (b) `tt` by hand from `Eval.AZ_spec` as `Windows.wcall_ok`, then END by hand
+  (all 7 values' dots); (c) cut the chain after 5 lets (`ttail`/`tsub`, generic; the prefix's IR is `btail 5`
+  of `ir_setup_rest`, so `Setup.v` and `IRSetup.v` stay unchanged), a new `ir2rocq.py --sub` file for the tail
+  (AZ inlined, as `ir2rocq.py` does for any named block), and `bshp p b`: b with its part at path p read from
+  the input's first part (other parts `BUnder [true]`), `eval_bshp` proven for any p and b (a mismatch falls
+  back to `BUnder [true] b`, which is always sound). Chose (c): 30 lines of generic lemmas, and the checker
+  does the 160-odd blocks. τ's table: a depth-7 `Case` tree with `Drop`s (not byte-aligned, as BN254's
+  `btree`), read by `bleaf`/`bok` with `Windows.ent`'s leaves. Abandoned: one `ring` on pe and on po (143 s and
+  163 s, `Qed` 249 s: a, t and tt are copied verbatim into each dot, about 1,150 nodes each). Now `abstr subs
+  k0 e` names each part of e equal to one of subs as a variable k0 + i (`pden_abstr`, for any expressions),
+  with one small `ring` per part (`t1_ok`, `tt_ok`, `a1_ok`) and one on the named form: the whole file 30 s.
+  `abstr`/`pden_abstr`, `ttail`/`eval_ttail`, `bshp`/`eval_bshp` do not depend on the curve: candidates for
+  `common/` (with `Cert/IR.v`).
+
 ## Log
 
 - 2026-12-10: roadmap written by the coordinator. Not started.
@@ -752,3 +782,8 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   `Main/SetupChecks.v` (13 s), `Setup.v` 39 s → 18 s (no annotation on `rest_out`). A change to `IR.v` rebuilds
   track A in about 3 min (`just bls::prove` 2:58). `just bls::prove` 91 files, 69 s after `Setup.v` changes.
   Traps: `cfacts` quadratic (D-A-25); a `-time` log piped through `awk` is cut by buffering (write it to a file).
+- 2026-12-17: A9 box 4 done: `Main/SetupEnd.v` (30 s; `post_check` 5.5 s, `post_out` 5.5 s, `ir_post_ok` 3 s),
+  `Generated/IRSetupEnd.v` (25 KB, 0.5 s), `main_end` closed. A9 done (4 boxes, about 3 sessions). `just bls::prove`
+  93 files, 41 s. Traps: `rewrite !ext_lt by lia` stops at the first instance whose side goal fails (rewrite
+  the named variables first); one `ring` on a dot that copies big operands verbatim is slow (D-A-26: name them
+  with `abstr`); `apply` of a leaf lemma whose x is not in the goal needs x given.
