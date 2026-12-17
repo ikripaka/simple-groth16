@@ -11,7 +11,39 @@ prefix: `bls-impl:`.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
-- **Stopped at (2026-12-17, last commit is the one with this text):** A11 boxes 1–3 done (see below). A10 done (boxes 1 `Main/Horner.v`, 2
+- **Stopped at (2026-12-17, last commit is the one with this text): TRACK A IS DONE.** A1–A11 ticked; `CheckImpl.v`
+  prints `Print Assumptions` of 53 theorems, all "Closed under the global context"; the end theorem is
+  `Main/Impl.v`'s `main_impl`. From clean, `just bls::clean && just bls::prove`: 103 files, green, 8 min 42 s wall (1533 s CPU, make -j), on 2026-12-17. Load:
+  `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make first on PATH
+  (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove`. Track A has nothing left; any
+  further change is a request from the coordinator (J1–J3).
+- **For the coordinator (J1, `Join/`):** what `main_impl` gives and what J1 must add.
+  - Statement: `main_impl sighash E X RW ZW e Qe w u : inputs_ok E X RW ZW e -> leaves_typed w -> qs_ok Qe ->
+    w "w_in" = Some (VPair (input_of E X RW ZW) (encode 8 e)) -> w "wq" = Some (q_value Qe) ->
+    eval w (main_top sighash) VUnit = Some u -> impl_spec sighash E X RW ZW e w Qe`. The hypotheses before the run
+    are the witness's types (as BN254's `words_ok`, `leaves_typed`); a typed program's witness has them.
+  - `impl_spec` (rho := `rho_of E RW ZW`): `on_g1 (rho 3) (rho 4)`, `on_g2 (rho 5, rho 6) (rho 7, rho 8)`,
+    `on_g1 (rho 9) (rho 10)` (`Base.OnCurve`: −A, B, C); X < r (`Base.Params.r`); `snd (E i) ≤ TOP` (i = 3..16),
+    `snd (Qe i) ≤ TOP` (i < 152), `leaf_low w n` (n < 68); `eqp (combine_rels (num_ring z) (relations (num_ring z)
+    (main_values E X RW ZW w) LINES COMMIT) (parities COMMIT) r0 r2) (peval (q_coefs Qe) z * (z^12 − 2z^6 + 2))`
+    with z, r0, r2 = rho 0, 1, 2; r = SHA(h) of the transcript (`setup_h`, `tstep`); z = SHA(r, Q) (`zctx`);
+    X = `bound_x sighash e` (= SHA-256(sighash ‖ e) mod 2^253, `Common.Simplicity.Sha256.sha256`).
+  - The challenges (R-B-04): z = rho 0 = `wval ZW` = `fe2 ZW 0` = ZW·R⁻¹ mod q (R = p_s², from_mont), r0 = `fe2
+    RW 0`, r2 = `fe2 (RW mod 2^128) 0` (`Start.rho_of`, `Setup.wval`, `Arith.Blocks.fe2`); RW, ZW are the
+    SHA-256 words of `impl_spec`.
+  - R-B-02: `Impl.main_values_shape` (|vac| = |vtau| = 6, every `nth i (vf v)` ≤ 12, every window's a has 6,
+    `map length (vwin v) = WIN_COUNTS`: `WIN_COUNTS`'s text is `Degree.WIN_PLAN`'s, so equal by reflexivity;
+    B's `sizes_ok` uses `size`, which is `length` on seq), `Impl.q_coefs_length` (152).
+  - R-B-03: `Impl.main_values_links`: vP = (rho 3, rho 4) (the program's P is −A as the witness gives it), vB,
+    vC, vac = rho 5 .. 16, vwin = `map (win_of X) (seq 0 68)` (`Values.wins_at`: the tables' entries at X's
+    digits, `WinLoop.wents wtqN X`), vtau = `tau_vals X` (`SetupEnd`); the lines are `Values.LINES`. Left to
+    J1/J2: these entries and `LINES` are the key's (`kconst`, `psi6`, `k_lines c`), by computation (J2), and the
+    proof (A, B, C) is read from E's words (φ of `fe2`).
+  - Trust: `main_top` is main's text with 4 parts named (D-A-30, `tools/top2rocq.py`, which imports
+    simpl2rocq.py's `parse`); `Generated/Main.v` (all of main) is not compiled in `prove` (D-A-03).
+  - Trap for J1: never `cbn`/`simpl` a hypothesis about a run on main's concrete input (D-A-28, D-A-32): state
+    such steps for any input, or the kernel evaluates the program at `Qed`.
+- **Earlier stop point (A11 in progress, kept for the record):** A11 boxes 1–3 done (see below). A10 done (boxes 1 `Main/Horner.v`, 2
   `Main/Final.v`/`Main/FinalMain.v`, 3 `Main/Range.v`); A11 is next. A8 and A9 done (boxes 1 `Main/Setup.v`:
   `setup_spec`; 3 `Main/Start.v`: `main_start_ok`; 2 `Main/SetupChecks.v`: `main_on_curve`; 4 `Main/SetupEnd.v`:
   `main_end`). A10 (final) is next (see below). `just bls::prove` builds 93 files (track B's included), green.
@@ -132,7 +164,8 @@ prefix: `bls-impl:`.
   `main_bind sighash` succeeding on (VPair (VPair (encode 8 X) R) (encode 8 e)) ⇒ X = `bound_x sighash e` =
   Z.land (sha256 ((sighash mod 2^256)·2^256 + e) 64) (Z.ones 253).
 - **A11 box 3 (`main_impl`) done (D-A-32):** `Main/Impl.v`: `main_impl` ⇒ `impl_spec` (see D-A-32), and
-  `main_values_shape`, `main_values_links`, `q_coefs_length` for R-B-02/03. Next: box 4, `CheckImpl.v`.
+  `main_values_shape`, `main_values_links`, `q_coefs_length` for R-B-02/03.
+- **A11 box 4 done:** `CheckImpl.v` (53 entries, closed). Track A done.
 - **Earlier plan for A11 (padding, binding, `main_impl`, `CheckImpl.v`):** main = `comp w_in (comp (pair (comp (pair CHECK
   unit) ...) PAD) unit)` at the top (paths from `main`: 211 the check part = `comp (pair (comp (pair main_setup
   (drop (drop iden))) (comp (pair (pair n25176 (take (drop iden))) (pair wq (drop iden))) main_final)) n25909)
@@ -179,14 +212,14 @@ To the coordinator or track B. Each one gets an ID (R-A-nn), a date and its stat
 
 Received from track B (their text is in `roadmap-math.md`, **Requests**; recorded here 2026-12-16, D-A-21):
 
-- R-B-02 (2026-12-16, open, accepted as an input to A11's `main_impl`) **The witness's shape**, for
+- R-B-02 (2026-12-16, answered 2026-12-17 by `Impl.main_values_shape`, `Impl.q_coefs_length`, D-A-32) **The witness's shape**, for
   `Degree.deg_S_prog` and `deg_SQM`: `sizes_ok v` (a_c, a_τ and every window's a with at most 6 coefficients,
   every committed f with at most 12), `length (vac v) = 6`, `map length (vwin v) = Degree.WIN_PLAN` (8, 7, 7,
   3, 3, 3 windows at steps 1, 8, 18, 63, 65, 67, none elsewhere), and Q's 152 coefficients
   (`pairing.q_words(158)`). Where A has it: the windows' counts and their 6 coefficients follow from box 6's
   `values_of` (`vwin` = `map ent_a (wents wtqN X)` at the own steps, `ent` has 6 elements; [] at the shared
   steps by `leaf_ok`); f's 12 from `f12`; a_c and τ from the setup (A9); Q's words from the final (A10).
-- R-B-03 (2026-12-16, open, accepted as an input to A11's `main_impl`) **The values' links**, for
+- R-B-03 (2026-12-16, answered 2026-12-17 by `Impl.main_values_links` and `impl_spec`'s `LINES`, D-A-32; the links to the key are J1/J2's) **The values' links**, for
   `Sound.relations_sound` (`Sound.links vk c pf x v`): P = (A.x, −A.y) (the program's P is −A), `vB v` = B,
   `vC v` = C, `map (map a6) (vwin v)` = the key's table entries at x's digits and `a6 (vtau v)` = the top
   window's entry, and the relations' lines = `k_lines c`. Where A has it: P, B, C from the setup's reading of
@@ -255,7 +288,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 | `Main/Horner.v`, `Main/Final.v`, `Main/FinalMain.v`, `Main/Range.v` | same names | S = S_c + r·S_s; Q(z); M(z) = z¹² − 2z⁶ + 2; the end relations; the challenges; a_i < r | `Horner.v` proven (`horner_loop`, `combine_relations`); `Final.v`, `FinalMain.v` proven (`main_final_ok`, D-A-28); `Range.v` proven (`main_range`, `main_elems_low`, D-A-29) |
 | `Main/Impl.v`, `tools/top2rocq.py` | `Main/Impl.v` | main's own text (`MainTop.v`, D-A-30); padding, binding, `main_impl` | proven (`main_impl`) |
 | (none) | `Main/Export.v`, `tools/export.py` | not needed: no BLS export (D-G-08) | – |
-| `CheckImpl.v` | `Check.v` | track A's theorems only | todo |
+| `CheckImpl.v` | `Check.v` | track A's theorems only | proven (53 entries closed) |
 
 ## Milestones
 
@@ -494,9 +527,11 @@ This milestone edits `../common/`, which A owns for this purpose only.
   Done: `Main/Impl.v` (2.2 s): `check_split`, `eval_take_iden`, `input_rz`, `inputs_ok`, `impl_spec`, `main_impl`
   (closed); for R-B-02/03: `WIN_COUNTS` (B's `WIN_PLAN`'s text), `f_of_length`, `win_of_length`,
   `main_values_shape`, `main_values_links`, `q_coefs_length` (D-A-32).
-- [ ] `CheckImpl.v` (copy `Check.v`'s pattern): `Print Assumptions` of the main theorems prints "Closed under the
+- [x] `CheckImpl.v` (copy `Check.v`'s pattern): `Print Assumptions` of the main theorems prints "Closed under the
   global context". Run `just bls::prove` from clean and record the time. **Track A done:** tell the coordinator
   in **Resume here**.
+  Done: `CheckImpl.v`: 53 `Print Assumptions` (A3–A11, ending with `main_impl`), all "Closed under the global
+  context" (the file takes 68 s). `just bls::clean && just bls::prove`: 103 files, green, 8 min 42 s wall (1533 s CPU, make -j), on 2026-12-17.
 
 ## Decisions
 
@@ -930,3 +965,5 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   design; one Ltac precedence trap (D-A-31).
 - 2026-12-17: A11 box 3 done: `main_impl` in `Main/Impl.v` (file 2.2 s), closed. One hang at Qed (D-A-32, the
   D-A-28 trap), found with `-time` (the tactics ran, the Qed did not end).
+- 2026-12-17: A11 box 4 done: `CheckImpl.v` (68 s), 53 entries closed. **A11 done** (4 boxes, 1 session).
+  **Track A done.** From clean: 103 files, green, 8 min 42 s wall (1533 s CPU, make -j), on 2026-12-17.
