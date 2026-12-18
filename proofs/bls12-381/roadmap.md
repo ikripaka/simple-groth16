@@ -239,8 +239,13 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 
 ### J2: The key's constants (coordinator)
 
-- [ ] `main`'s constants (A's `LINES`, the window tables, τ, the (α, β) value) are the ones B9 checked against the
+- [x] `main`'s constants (A's `LINES`, the window tables, τ, the (α, β) value) are the ones B9 checked against the
   key, by computation.
+  `Join/Consts.v` (D-G-19): `prog_consts c` (`LINES = k_lines c`, `plan_chk c`, `top_chk c`: each of main's
+  table entries, read as flat coefficients `ent_a`, equals the key's entry `z6 t` mod p) and `prog_links` (then
+  `Sound.links`' `l_win` and `l_tau` hold for every X >= 0; `a6_z6`, `tleaf6_mod`, `bleaf_mod`, `win_of_own`).
+  On the fixture's key `KC`: `Join/Fixture.v` (J3's commit). The (α, β) value is not a constant of main: it
+  enters through τ's table, which B9's `chk_top` checks against e(α, β)·e(IC_0, γ).
 
 ### J3: The final theorem and the report (coordinator)
 
@@ -355,6 +360,17 @@ Copied 2026-12-17 (G1); all settled.
   Installing GNU Make again is a download: it needs the user's OK (CLAUDE.md), so it is left to the user; G3's
   all-parts build is to be redone then.
 
+- D-G-19 (2026-12-17) **J2 compares main's tables with the key's constants entry by entry, on Z, in the flat
+  basis; the fixture's check runs out of `prove`.** A's window values are `ent_a e`, six coefficients of 1, v, ..,
+  v^5 (`LinkMiller.a6` reads them in F_p6); B's are `fp6` triples read by `psi6`. Options: (a) map A's entries to
+  `fp6` and compare there; (b) map B's to six coefficients, `z6 ((x0, y0), (x1, y1), (x2, y2))` = [x0 − y0; x1 −
+  y1; x2 − y2; y0; y1; y2] (u = v^3 − 1), and compare mod p. Chose (b): one lemma `a6_z6` (a6 (z6 t) = psi6 t,
+  from v^3 = ξ = 1 + u) covers every entry, and the check is plain Z. The check is over digits, not over X:
+  `plan_chk` reads each table at all 256 digits (τ: 128), and `tleaf6_mod`/`bleaf_mod` (a case tree of depth k
+  reads only the low k bits) give every X >= 0. `prog_consts c` is a hypothesis of `main_sound` (any key), as
+  `keys_ok vk c` is; for the fixture's `KC` it is a computation (`plan_chk` 437 s, `top_chk` 8 s, the lines 5 s),
+  so it goes with track B's `RunKeys.v` (37 min) in `just bls::check-join`, out of `prove`. By: me.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -372,3 +388,8 @@ Copied 2026-12-17 (G1); all settled.
 - 2026-12-17: G1-G3 (coordinator, D-G-16, D-G-17). Baseline `just bls::prove` green (103 files, 47 s). `just clean
   && just prove` failed at BN254 (make 3.81); `just bls::prove` from clean: 103 files, 8 min 48 s wall, 1621 s CPU;
   `CheckImpl.v` + `CheckMath.v`: 71 closed, 6 with `Hasse.hasse` only.
+- 2026-12-17: J2, `Join/Consts.v` (under 1 s). On the fixture's key: `LINES = k_lines KC` 4.8 s, `top_chk KC` 8.1 s,
+  `plan_chk KC` 437 s (`Qed`); all three hold. Traps: a `/=` on `wins_chk` unfolded the 256-entry check (hung,
+  > 10 min): use `cbn [wins_chk]`; MathComp's `ring` needs `ring_tactic` imported, and on `F6` only through a lemma
+  over an abstract `comNzRingType` (`flat_id`); `rmorphD` on `qpolyC` leaves canonical wrappers that `rewrite`
+  cannot match: use `qpolyCD`/`qpolyCN`/`qpolyCM`.

@@ -199,3 +199,8 @@ bls12-381/theories/Algebra/Sound.v
 bls12-381/theories/Algebra/BadCount.v
 bls12-381/theories/CheckMath.v
 # ---- end of track B
+#
+#
+# ---- BLS12381 join (coordinator, J1-J3)
+bls12-381/theories/Join/Consts.v
+# ---- end of join
