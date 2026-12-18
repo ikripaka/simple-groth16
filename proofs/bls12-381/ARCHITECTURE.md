@@ -21,15 +21,27 @@ checks one identity at a hashed point z: **S(z) = Q(z)·M(z)**, with M = w¹² �
    │  track B: relations_sound           theories/Algebra/Sound.v        (BadCount.v counts the bad hash words)
    ▼
  B ∈ G2 and e(A, B) = e(α, β)·e(L, γ)·e(C, δ)
-   │  coordinator: main_sound            theories/Join/, theories/Check.v (J1–J3)
+   │  coordinator: main_sound            theories/Join/Sound.v           (J1; main's constants are the key's: J2)
+   ▼
+ Groth16 Verify accepts (A, B, C) for x   ── or ──   (r, r2) or z is a bad challenge
+   (Spec/Groth16.v's verify; x bound and r, z hashed in both cases)
 ```
+
+`main_sound` (`Join/Sound.v`) is the whole chain as one theorem: for a key whose constants pass track B's checker
+(`keys_ok`, `chk_points`) and are `main`'s (`prog_consts`, J2), and a typed witness, a run of `main` that succeeds
+gives X = `bound_x sighash e`, the two hashes (`fs_ok`), and `verify` or `bad_r` or `bad_z`. `Check.v` prints its
+assumptions: `Hasse.hasse` only. For the fixture's key, `Join/Fixture.v` proves the key's hypotheses
+(`main_sound_fixture`), leaving bilinearity as the one hypothesis.
 
 **Trusted:**
 - Hasse's bound, the one axiom (`../common/theories/Math/Hasse.v`).
-- Bilinearity on G1 × G2. It is a hypothesis in the statements, not an axiom (`Spec/Bilinear.v`).
+- Bilinearity on G1 × G2. It is a hypothesis in the statements (`bilinear_l` in `main_sound`), not an axiom
+  (`Spec/Bilinear.v`).
 - The probability that a challenge is bad, argued on paper from `BadCount.v`'s counts.
-- `../common/tools/simpl2rocq.py`, which translates `main`'s Simplicity text into Rocq. The Python generator
-  that wrote `main` is not trusted: every theorem is about `eval` of the translated text.
+- `../common/tools/simpl2rocq.py`, which translates `main`'s Simplicity text into Rocq, and `tools/top2rocq.py`'s
+  path walk, which names `main`'s four large parts. The Python generator that wrote `main` is not trusted: every
+  theorem is about `eval` of the translated text.
+- The Rocq model of Simplicity (`../common/theories/Simplicity/`): definitions, tested against the jets.
 
 ## Track A: what the program computes
 
@@ -101,6 +113,16 @@ checks one identity at a hashed point z: **S(z) = Q(z)·M(z)**, with M = w¹² �
 | `Keys/RunKeys.v`, `FixtureKeys.v`, `BilinearTest.v` | Run on the fixture's key, outside `prove`. |
 | `CheckMath.v` | `Print Assumptions` for 23 track B theorems: closed, or Hasse only. |
 
+## The join: track A's facts as track B's hypotheses
+
+| File | Proves |
+| --- | --- |
+| `Join/Consts.v` | **J2.** `main`'s window tables, τ's table and δ's lines are a key's constants c (`prog_consts c`: a check on Z, entry by entry, in the flat basis 1, v, .., v⁵), for every X (`prog_links`); `a6_z6`: the flat coefficients of an F_p6 entry. |
+| `Join/Impl2Math.v` | **J1 bridges.** A's facts mod p read in F_p, F_p2: the curve checks as `on_E`, `on_E′` (`curves_of`); the proof `main` reads (`proof_of`: A = −(ρ₃, ρ₄), B, C) and its links; the identity check as `root_count_prog`'s hypothesis (`eq_at_z`); the challenges as words, r = c_R·φ(RW), r2 = c_R·φ(RW mod 2¹²⁸), z = c_R·φ(ZW) with c_R = φ(R⁻¹) (`challenges`); the sizes (`sizes_main`). |
+| `Join/Sound.v` | **`main_sound`**, the end theorem: `main_impl`, then `root_count_prog`, then `relations_verify`. `bad_r`, `bad_z` (G = S − Q·M of size ≤ 164), `fs_ok`. |
+| `Join/Fixture.v` | `main_sound_fixture`: for the fixture's key, `prog_consts KC` (lines 5 s, windows 458 s, τ 7 s) with track B's `keys_ok VK KC`, `chk_points VK`. Outside `prove`: `just bls::check-join`, about 55 min. |
+| `Check.v` | **J3.** Requires `CheckImpl.v` and `CheckMath.v`; `Print Assumptions` of the join's theorems and of `main_sound` (`Hasse.hasse` only). |
+
 ## Constants
 
 A constant written as a literal is checked by a lemma against its definition, so a wrong digit breaks the
@@ -120,12 +142,15 @@ build.
 | G1's generator; points of order r and q403 on E′ | `Math/GroupData.v` (generated) | `Math/GroupCerts.v` |
 | DB = 70; size M = 13 | `Algebra/BadCount.v`, `Math/Flat.v` | `DB_eq`, `size_M` (`vm_compute`) |
 | The verifying key of `../../examples/multiplier_bls12381`: α, β, γ, δ, IC₀, IC₁, δ's lines, the window and end tables | `theories/Generated/KeysFixture.v`, `KeysConst.v` | `Keys/Constants.v`: `keys_ok`, `keys_sound`; run on the fixture by `just bls::check-keys` (`Keys/RunKeys.v`, outside `prove`) |
-| The key as the program has it: δ's lines in each step (`LINES`), the table entries, `WIN_COUNTS` | `Main/Values.v`, `Main/Impl.v` | read off `main`'s text; equal to the checked key by J1 |
+| The key as the program has it: δ's lines in each step (`LINES`), the table entries, τ's table, `WIN_COUNTS` | `Main/Values.v`, `Main/WinLoop.v`, `Main/SetupEnd.v`, `Main/Impl.v` | read off `main`'s text; equal to the checked key by J2: `Join/Consts.v`'s `prog_consts`, run on the fixture by `Join/Fixture.v` (`just bls::check-join`); `WIN_COUNTS = WIN_PLAN` by `reflexivity` (`Join/Impl2Math.v`) |
 
 ## Generated files and tools
 
 `theories/Generated/` is git-ignored and rebuilt by `just bls::gen-impl` (track A) and `just bls::gen-math`
-(track B); `KeysConst.v` only by `just bls::check-keys`.
+(track B); `KeysConst.v` only by `just bls::check-keys` (and `check-join`, which runs it).
+
+The build: `just bls::prove` makes `Makefile.bls` from this folder's own `_CoqProject` (roots `BLS12381` and
+`Common`, the `../common/` files it uses, nothing of `../groth16-bn254/`; D-G-21) and builds its 107 files.
 
 | Tool | Writes |
 | --- | --- |
