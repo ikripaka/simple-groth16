@@ -542,7 +542,17 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
   `size (relations poly_ring …)` makes the unifier run the 88 steps symbolically (give the size equalities by
   name); the kernel stalls at `Qed` on `COMMIT`'s instance (prove for any commit, then instantiate);
   `cexps` written under `ring_scope` uses GRing's `+` on nat (write `%N`).
-- [ ] The torus T2 and compression; the T6 compression of the table factors (b0·b2 − b1² = κ).
+- [x] The torus T2 and compression. Done: `Algebra/Torus.v`, BLS12-381's (B7, D-B-10) with only the imports
+  changed (same tower shape; `frob_w6`): `conj` = π⁶ (`conj_exp`, morphism lemmas, `conj_conj`), `conj_C12` (fixes
+  F_p6), `conj_w`, `conj_hm` (flat form: r(w) ↦ r(−w)), `conj_fix`, `w_notF6`, `aw_neq0`; `T2`, `T2_exp` (f^(p⁶+1)
+  = 1), `T2M`, `T2V`, `T2X`, `T2_inv`; `easy` (E(f) = conj(f)/f), `easy_T2`; `cw a` = (a + w)/(a − w), `cw_T2`,
+  `easy_aw` (E(a + w) = (cw a)⁻¹); `compress` (g ∈ T2, g ≠ 1 ⇒ g = cw a).
+- [ ] The T6 compression of the table factors (b0·b2 − b1² = κ). Split off from the torus box (2026-12-18). Plan: in
+  F_p12 (`Param.ring_at Flat.E w12`), `Relations.sigma` of (b1, b2) is σ = (κ + b1²) w + b1 b2 w³ + b2² w⁵ with b_i
+  read by `psi2` (Relations' `phi` is a0 + a1(w⁶ − 9), and w⁶ = 9 + u: `Flat.w12_6`); σ is odd, so conj σ = −σ
+  (`conj_w`, `conj_C12`), and g = (σ + b2)/(σ − b2) is in T2 when σ ± b2 ≠ 0; with b0 = (κ + b1²)/b2 (b2 ≠ 0),
+  b0 b2 − b1² = κ and σ = b2 s, s = b0 w + b1 w³ + b2 w⁵, so g = (s + 1)/(s − 1). That the table's g are the key's
+  2^k-th roots of e(IC_i, γ)-products is M7a's checker (BLS: `Keys/Windows.v`, `Keys/Constants.v`).
 - [ ] The residue-witness theorem in torus form.
 - [ ] Slope hints ⇒ every step is the group law (one slope, T ≠ Q). The loop's end check ⇒ B ∈ G2.
 - [ ] `relations_sound`, modulo exactly the labelled axioms.
@@ -881,3 +891,7 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   operations: at z they are the polynomials' values, in F_p12 the polynomials at w). Check.v: 6 entries; 232 closed, 4 with `Hasse.hasse` only.
 - 2026-12-18: M6b's root-counting box done: `Algebra/RootCount.v` (one challenge with distinct exponents, the even
   relations times w; `root_count_prog`). Check.v: 7 entries; 239 closed, 4 with `Hasse.hasse` only.
+- 2026-12-18: M6b's torus box done (split: the T6 compression of the table factors is its own open box):
+  `Algebra/Torus.v`, BLS12-381's file with only the imports changed. Check.v: 8 entries; 247 closed, 4 with
+  `Hasse.hasse` only. Trap: killing a build's `rocqworker` can leave a `.vo` whose lemmas print as axioms; touch the
+  `.v` and rebuild.

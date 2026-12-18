@@ -16,7 +16,7 @@ From BN254 Require Math.Fields Math.Flat Math.Fp2 Math.Curves Math.Constants Mat
 From Common Require Math.Affine Math.GroupLaw Math.PointGroup Math.GroupModel.
 From BN254 Require Math.GroupOrders.
 From BN254 Require Tests.CrossCheck.
-From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount.
+From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount Algebra.Torus.
 
 Goal True. Proof. idtac "reduce_exact (level 1): the CRT-Montgomery reduction is exact below CRT_MAX". Abort.
 Print Assumptions reduce_exact.
@@ -312,6 +312,15 @@ Print Assumptions Algebra.RootCount.combine_poly.
 Print Assumptions Algebra.RootCount.dvd_Xn.
 Print Assumptions Algebra.RootCount.root_count_gen.
 Print Assumptions Algebra.RootCount.root_count_prog.
+Goal True. Proof. idtac "The torus (M6b): conj = pi^6 is w -> -w and fixes F_p6; T2 = {f : conj(f) f = 1} is a group; E(f) = conj(f)/f is in T2; c(a) = (a + w)/(a - w) is in T2, E(a + w) = c(a)^-1, and every g in T2 other than 1 is some c(a)". Abort.
+Print Assumptions Algebra.Torus.conj_hm.
+Print Assumptions Algebra.Torus.conj_fix.
+Print Assumptions Algebra.Torus.aw_neq0.
+Print Assumptions Algebra.Torus.T2_exp.
+Print Assumptions Algebra.Torus.easy_T2.
+Print Assumptions Algebra.Torus.cw_T2.
+Print Assumptions Algebra.Torus.easy_aw.
+Print Assumptions Algebra.Torus.compress.
 
 Goal True. Proof. idtac "Blocks (level 1): each F_p block of fp.py and curve.py: its word, bound and value in F_p". Abort.
 Print Assumptions mul_spec.

@@ -72,6 +72,7 @@ groth16-bn254/theories/Math/GroupOrders.v
 groth16-bn254/theories/Algebra/Counts.v
 groth16-bn254/theories/Algebra/Param.v
 groth16-bn254/theories/Algebra/RootCount.v
+groth16-bn254/theories/Algebra/Torus.v
 groth16-bn254/theories/Main/FinalMain.v
 groth16-bn254/theories/Main/Range.v
 groth16-bn254/theories/Main/Impl.v
