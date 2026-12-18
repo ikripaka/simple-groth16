@@ -16,7 +16,7 @@ From BN254 Require Math.Fields Math.Flat Math.Fp2 Math.Curves Math.Constants Mat
 From Common Require Math.Affine Math.GroupLaw Math.PointGroup Math.GroupModel.
 From BN254 Require Math.GroupOrders.
 From BN254 Require Tests.CrossCheck.
-From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount Algebra.Torus Algebra.T6 Algebra.Residue.
+From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount Algebra.Torus Algebra.T6 Algebra.Residue Algebra.Steps.
 
 Goal True. Proof. idtac "reduce_exact (level 1): the CRT-Montgomery reduction is exact below CRT_MAX". Abort.
 Print Assumptions reduce_exact.
@@ -297,6 +297,8 @@ Print Assumptions Algebra.Counts.twist_odd.
 Print Assumptions Algebra.Counts.additions_avoid_q.
 Print Assumptions Algebra.Counts.frob_avoid.
 Print Assumptions Algebra.Counts.kend_ate.
+Print Assumptions Algebra.Counts.end_avoid.
+Print Assumptions Algebra.Counts.kadds_pos.
 Goal True. Proof. idtac "Parametricity (M6b): a map that carries a ring's operations carries the relations and their combination; so the program's numbers at z are the polynomial relations evaluated at z, and the relations read in F_p12 are the polynomials at w". Abort.
 Print Assumptions Algebra.Param.relations_hom.
 Print Assumptions Algebra.Param.combine_hom.
@@ -341,6 +343,16 @@ Print Assumptions Algebra.Residue.lambda_split_inv.
 Print Assumptions Algebra.Residue.fixed_h.
 Print Assumptions Algebra.Residue.lambda_h.
 Print Assumptions Algebra.Residue.final_conj.
+Goal True. Proof. idtac "The loop's steps (M6b): a slope relation is the group law (y <> 0 at a doubling, T <> Q at an addition, from #E' = r(2p - r) odd, gcd(k -+ 1, #E') = 1 and psi's eigenvalues on each prime component); the run of STEPS ends at [6x+2]B + psi(B) - psi^2(B); if that is -psi^3(B), [r] B = O". Abort.
+Print Assumptions Algebra.Steps.step_dbl.
+Print Assumptions Algebra.Steps.step_add.
+Print Assumptions Algebra.Steps.no_2tors.
+Print Assumptions Algebra.Steps.f1_neq.
+Print Assumptions Algebra.Steps.f2_neq.
+Print Assumptions Algebra.Steps.end_g2.
+Print Assumptions Algebra.Steps.loop86.
+Print Assumptions Algebra.Steps.steps_run.
+Print Assumptions Algebra.Steps.steps_g2.
 
 Goal True. Proof. idtac "Blocks (level 1): each F_p block of fp.py and curve.py: its word, bound and value in F_p". Abort.
 Print Assumptions mul_spec.

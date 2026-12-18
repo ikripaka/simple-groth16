@@ -111,14 +111,14 @@ level below, never from its code.
 - **M6b (in progress, started 2026-12-18; M6a done the same day, `8059424`):** done and committed: box 1
   (`Algebra/Counts.v`, `f74f817`), parametricity (`Algebra/Param.v`, `4c42dba`), root counting
   (`Algebra/RootCount.v`, `cfb4d93`), the torus (`Algebra/Torus.v`, `5656d83`), the T6 box (`Algebra/T6.v`, `8f2e499`),
-  the residue (`Algebra/Residue.v`). `Check.v`: 265 closed, 4 with `Hasse.hasse` only. **Next step:** the steps
-  box. Then, in order,
+  the residue (`Algebra/Residue.v`, `9d6069b`), the steps (`Algebra/Steps.v`). `Check.v`: 269 closed, 11 with
+  `Hasse.hasse` only. **Next step:** the links and `relations_sound` (item (3) below). Then, in order,
   each adapted from BLS12-381's track B (`../bls12-381/theories/Algebra/`, see `../bls12-381/ARCHITECTURE.md`;
   never edit BLS's files):
   (1) residue (done): `Algebra/Residue.v` from BLS's (D-B-10) with Λ = `Counts.LAMBDA` = 6x + 2 + p − p² + p³, h =
   `Counts.H12`; soundness needs only "E(f) = c^Λ, c ∈ T2 ⇒ f^h = 1" (`r_dvd_lambda`, `T2_exp`); the program's form
   is u·π(c⁻¹)·π²(c)·π³(c⁻¹) = τ (`Relations.last_relation`, `Frobenius.frob_tw`), c^Λ = c^(6x+2)·π(c)·π²(c)⁻¹·π³(c)
-  (BLS: `lambda_split`). (2) steps: `Algebra/Steps.v` from BLS's (D-B-11): slopes ⇒ the group law (`Lines.v`'s
+  (BLS: `lambda_split`). (2) steps (done): `Algebra/Steps.v` from BLS's (D-B-11): slopes ⇒ the group law (`Lines.v`'s
   `slope_add_iff`/`slope_dbl_iff`; y ≠ 0 by `Counts.twist_odd` and `GroupOrders.card_E'`; T ≠ ±Q at A± by
   `Counts.additions_avoid_q` with `GroupOrders.cyclic_E'`, at F1/F2 by `Counts.frob_avoid` with
   `GroupOrders.psi_eigen`); the end check x, y = −ψ³(B)'s (`Relations.relations`' last two before the last
@@ -583,7 +583,21 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
   `residue` (f ≠ 0: f^h = 1 ⇔ E(f) = c^Λ, c ∈ T2), `final_easy`, `GT_T2`, `lambda_split` (c^Λ π²(c) = c^(6x+2) π(c)
   π³(c)), `lambda_split_inv`, and the two facts soundness uses: `fixed_h` (conj x = x ≠ 0 ⇒ x^h = 1, BLS has it in
   `Core.v`) and `lambda_h` ((c^Λ)^h = 1 for c ≠ 0). Exponents as sealed nats (`NZI.nz`).
-- [ ] Slope hints ⇒ every step is the group law (one slope, T ≠ Q). The loop's end check ⇒ B ∈ G2.
+- [x] Slope hints ⇒ every step is the group law (one slope, T ≠ Q). The loop's end check ⇒ B ∈ G2. Done:
+  `Algebra/Steps.v` (its `Step` section from BLS12-381's, the rest new) and in `Algebra/Counts.v` `end_avoid` (l ∤
+  6x + 2 + μ − μ² + μ³ for the primes l ≠ r of #E'), `kadds_pos`, `kadds86`, `kend86`. Over any field: `step_dbl`
+  (l y − (3/2) x² = 0, y ≠ 0 ⇒ T + T), `add_xneq`, `step_add` (T ≠ Q ⇒ T + Q). On E': `mulp_add`, `mulp_mul`,
+  `mulp_addp`, `mulp_neg`, `psio_neg`; orders as `is_order` (`ord_ex`, `scal_eq`: [a]P = [c]P ⇒ d | a − c in Z,
+  `coprime_zero`); `no_2tors`; `component` (for a prime l of B's order d, Y = [d/l]B has order l and ψ(Y) =
+  [μ]Y, from `GroupOrders.psi_eigen`); `kill_all`, `f1_neq` ([6x+2]B ≠ ψ(B)), `f2_neq` (T + ψ(B) ≠ −ψ²(B)),
+  `end_g2` (the end check ⇒ every prime of d is r and d | r ⇒ [r]B = O). The loop: `qpt` (the added point per
+  kind), `step_ok`, `step_good` (y ≠ 0 at a doubling, x ≠ xq at an addition), `loop86` (T = [k]B along the 86
+  steps), `steps_run` (a run of STEPS is good and ends at [6x+2]B + ψ(B) − ψ²(B)), `steps_g2` (ending at −ψ³(B) ⇒
+  [L0]B = O, L0 = r: `L0_r`). Traps: `Euclid_dvdM`, `muln_gt0`, `Gauss_dvdl` and type ascriptions next to
+  `Pos.to_nat` of the big primes segfault or hang (the unifier computes the unary nat): state such steps over
+  variables (`dvd_prod5`, `gauss5`) and turn `NN` into its product only with `rewrite NN_def`; a `rewrite` of one
+  divisibility fact matches it against others (segfault): use the facts as terms; `//` (`done`) next to ψ computes
+  `^+ pn` (hang); `Counts.v` has no `Set Implicit Arguments` (its lemmas take l, mu explicitly). Steps.vo ~40 s.
 - [ ] `relations_sound`, modulo exactly the labelled axioms.
 
 ### M7a: Spec and per-key constants (L4)
@@ -931,3 +945,7 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
 - 2026-12-18: M6b's residue box done: `Algebra/Residue.v` (BLS12-381's with BN254's Λ, h; `lambda_split` in
   π, π², π³; `fixed_h`, `lambda_h`). Check.v: 8 entries; 265 closed, 4 with `Hasse.hasse` only. Note: soundness
   needs only `fixed_h` and `lambda_h`, not `residue` itself (as BLS12-381's `Core.v`).
+- 2026-12-18: M6b's steps box done: `Algebra/Steps.v` (slopes ⇒ the group law along STEPS; F1, F2 avoid T = Q by
+  ψ's eigenvalues on each prime component; the end check ⇒ [r]B = O, `steps_g2`) and `Counts.end_avoid`. Check.v:
+  11 entries; 269 closed, 11 with `Hasse.hasse` only (the Steps theorems use #E'). Traps: see the box (unary nats
+  of the big primes through `Euclid_dvdM`, `Gauss_dvdl`, conversions with `NN`).

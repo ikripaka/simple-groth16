@@ -109,6 +109,34 @@ Proof.
   apply andb_prop in Hall as [H1 H2]. apply negb_true_iff, Z.eqb_neq in H1, H2. split; assumption.
 Qed.
 
+(** The end check ([Algebra/Steps.v]): [6x + 2] B + ψ(B) − ψ²(B) = −ψ³(B) puts on each prime component l ≠ r
+    the factor 6x + 2 + μ − μ² + μ³, which l does not divide; so only the r-component of B survives. *)
+Theorem end_avoid l mu : In (l, mu) EIGEN -> l <> Zpos L0 ->
+  (6 * BN_X + 2 + mu - mu * mu + mu * mu * mu) mod l <> 0.
+Proof.
+  intros H Hl.
+  assert (Hall : forallb (fun lm => (fst lm =? Zpos L0) ||
+                   negb ((6 * BN_X + 2 + snd lm - snd lm * snd lm + snd lm * snd lm * snd lm) mod fst lm =? 0))
+                   EIGEN = true) by (vm_compute; reflexivity).
+  rewrite forallb_forall in Hall. specialize (Hall _ H). cbn [fst snd] in Hall.
+  apply orb_prop in Hall as [H1|H1]; [apply Z.eqb_eq in H1; contradiction|].
+  apply negb_true_iff, Z.eqb_neq in H1. exact H1.
+Qed.
+
+(** Before each addition, the scalar after it is at least 1 (A− never reaches 0). *)
+Lemma kadds_pos k q : In (k, q) (kadds 1 STEPS) -> 1 <= k + q.
+Proof.
+  intros H. assert (Hall : forallb (fun kq => 1 <=? fst kq + snd kq) (kadds 1 STEPS) = true)
+    by (vm_compute; reflexivity).
+  rewrite forallb_forall in Hall. apply Z.leb_le. exact (Hall _ H).
+Qed.
+
+Lemma kadds86 : kadds 1 STEPS86 = kadds 1 STEPS.
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma kend86 : kend 1 STEPS86 = 6 * BN_X + 2.
+Proof. vm_compute. reflexivity. Qed.
+
 (** ψ's eigenvalue on G2 is p mod r. *)
 Lemma mu0_p : Zpos MU0 = p mod BN_R.
 Proof. vm_compute. reflexivity. Qed.
