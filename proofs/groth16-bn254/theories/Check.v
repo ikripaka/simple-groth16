@@ -16,7 +16,7 @@ From BN254 Require Math.Fields Math.Flat Math.Fp2 Math.Curves Math.Constants Mat
 From Common Require Math.Affine Math.GroupLaw Math.PointGroup Math.GroupModel.
 From BN254 Require Math.GroupOrders.
 From BN254 Require Tests.CrossCheck.
-From BN254 Require Algebra.Counts.
+From BN254 Require Algebra.Counts Algebra.Param.
 
 Goal True. Proof. idtac "reduce_exact (level 1): the CRT-Montgomery reduction is exact below CRT_MAX". Abort.
 Print Assumptions reduce_exact.
@@ -297,6 +297,13 @@ Print Assumptions Algebra.Counts.twist_odd.
 Print Assumptions Algebra.Counts.additions_avoid_q.
 Print Assumptions Algebra.Counts.frob_avoid.
 Print Assumptions Algebra.Counts.kend_ate.
+Goal True. Proof. idtac "Parametricity (M6b): a map that carries a ring's operations carries the relations and their combination; so the program's numbers at z are the polynomial relations evaluated at z, and the relations read in F_p12 are the polynomials at w". Abort.
+Print Assumptions Algebra.Param.relations_hom.
+Print Assumptions Algebra.Param.combine_hom.
+Print Assumptions Algebra.Param.eval_hom.
+Print Assumptions Algebra.Param.num_hom.
+Print Assumptions Algebra.Param.relations_at_z.
+Print Assumptions Algebra.Param.combine_at_z.
 
 Goal True. Proof. idtac "Blocks (level 1): each F_p block of fp.py and curve.py: its word, bound and value in F_p". Abort.
 Print Assumptions mul_spec.

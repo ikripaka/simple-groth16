@@ -526,7 +526,11 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
   `additions_avoid_q` (gcd(k − q, TW) = 1 at the 21 additions), `frob_avoid` (for each (l, μ) of `PSI_EIGEN`: l ∤
   6x + 2 − μ and l ∤ 6x + 2 + μ + μ²: F1 and F2 meet no T = Q on any prime component), `mu0_p` (μ on G2 is p mod r).
   Trap: `simpl` on `(… - snd (l, mu)) mod fst (l, mu)` with the 178-bit l hangs (use `cbn [fst snd]`).
-- [ ] Parametricity: the relations at z are the polynomial relations evaluated at z.
+- [x] Parametricity: the relations at z are the polynomial relations evaluated at z. Done: `Algebra/Param.v`, copied
+  from BLS12-381's (D-B-20) and adapted (no `rfull`; state (x, y, N, D); the window pairs σ(b) ± b₂ with w for an
+  odd count, `wstep`, `h_wfold`; `frob_w n`; `combine_rels` with r w): `rhom`, `relations_hom`, `combine_hom`;
+  `poly_ring` ({poly F_p}), `ring_at e x`, `eval_hom`, `num_hom`; `relations_at_z`, `combine_at_z`. `step_hom`:
+  per case, push h inward, fold the window products back (`h_wfst`, `h_wsnd`), push again, close by conversion.
 - [ ] Root counting gives the bad-challenge cases.
 - [ ] The torus T2 and compression; the T6 compression of the table factors (b0·b2 − b1² = κ).
 - [ ] The residue-witness theorem in torus form.
@@ -863,3 +867,5 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
 - 2026-12-18: M6b's first box done: `Algebra/Counts.v` (the residue witness's exponents, the twist's odd order, the
   loop's scalars at each addition and at F1/F2 against the group's primes and ψ's eigenvalues). Check.v: 8 entries; 226
   closed, 4 with `Hasse.hasse` only.
+- 2026-12-18: M6b's parametricity box done: `Algebra/Param.v` (the relations commute with maps that carry the ring
+  operations: at z they are the polynomials' values, in F_p12 the polynomials at w). Check.v: 6 entries; 232 closed, 4 with `Hasse.hasse` only.
