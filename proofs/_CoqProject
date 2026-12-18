@@ -205,4 +205,5 @@ bls12-381/theories/CheckMath.v
 bls12-381/theories/Join/Consts.v
 bls12-381/theories/Join/Impl2Math.v
 bls12-381/theories/Join/Sound.v
+bls12-381/theories/Check.v
 # ---- end of join

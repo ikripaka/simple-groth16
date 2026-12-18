@@ -255,8 +255,12 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 
 ### J3: The final theorem and the report (coordinator)
 
-- [ ] `Check.v`: requires `CheckImpl.v`, `CheckMath.v` and `Join/`; prints `Print Assumptions main_sound`. That lists
+- [x] `Check.v`: requires `CheckImpl.v`, `CheckMath.v` and `Join/`; prints `Print Assumptions main_sound`. That lists
   exactly the labelled axioms above. `just prove` prints it.
+  `Check.v`: `prog_links`, `eq_at_z`, `challenges`, `curves_of` closed; `main_sound`: `Hasse.hasse` only (axiom 2;
+  axiom 3 is the hypothesis `bilinear_l`; axiom 1 is definitions and does not show). `just bls::prove` prints it.
+  For the fixture's key, `Join/Fixture.v` (`just bls::check-join`, out of `prove`): `main_sound_fixture :
+  bilinear_l -> …`, `Hasse.hasse` only.
 - [ ] Optional (J4): the CMR computed in Rocq, and pruning, together with BN254's M7b.
 
 ## Requests (copied from the tracks)
@@ -422,3 +426,8 @@ Copied 2026-12-17 (G1); all settled.
   `phi_fe2_gen`); unifying `phi ?r` with `cR * phi RW` (in `apply: leq_trans (deg_SQM …)`) hangs the same way:
   give the arguments; `apply: relations_verify … => //` hung (open evars, `done` on large goals): build each
   premise as a named term; `!=` on `'F_pn` needs `fintype` imported, `bad2_set`'s `\in` needs `finset`.
+- 2026-12-17: J3, `Check.v` (7 s, the `Print Assumptions` of `main_sound`); `just bls::prove`: 107 files, green.
+- 2026-12-18: `just bls::check-join`, exit 0, 54 min 20 s (3245 s CPU): track B's `RunKeys.v` (`run_quick` 673 s,
+  `run_b1` 710 s, `run_top` 857 s), `FixtureKeys.v` (`run_points` 428 s), then `Join/Fixture.v`
+  (`fixture_lines` 5 s, `fixture_plan` 458 s, `fixture_top` 7 s): `main_sound_fixture`, `Hasse.hasse` only.
+  The join took one session (2026-12-17/18, stopped once by the user).

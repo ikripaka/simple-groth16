@@ -139,3 +139,10 @@ check-keys: prove
 # Test the bilinearity hypothesis (Spec/Bilinear.v) on two sums of the key's points: Keys/BilinearTest.v, not in prove.
 test-bilinear: prove
     cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Keys/BilinearTest.v
+
+# ---- join (coordinator, J1-J3): the recipes below
+
+# main_sound for the fixture's key (Join/Fixture.v): main's constants are the key's (about 8 min), with check-keys'
+# runs (about 37 min); not in prove.
+check-join: check-keys
+    cd .. && rocq compile -w -rewrite-rw -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Join/Fixture.v
