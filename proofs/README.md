@@ -45,7 +45,8 @@ just                  # every recipe, part by part
 
 Each part has its own `justfile` (`common/`, `groth16-bn254/`, `bls12-381/`), which `proofs/justfile` loads
 as a module (`common`, `bn254`, `bls`); in a part's folder, `just prove` runs that part's recipe. A part's recipes
-run in its folder, and every part builds with the one `_CoqProject` in `proofs/`.
+run in its folder. `common` and BN254 build with the `_CoqProject` in `proofs/`; BLS12-381 builds with its own,
+`bls12-381/_CoqProject`, which lists the `common/` files it uses and nothing of BN254.
 
 `just bn254::prove` translates the programs into Rocq (`groth16-bn254/theories/Generated/`, not committed), builds every
 proof, and prints what each main theorem depends on (`groth16-bn254/theories/Check.v`):
@@ -166,7 +167,7 @@ A theorem is only as good as what it assumes. The full list:
 ```text
 proofs/
 ├── justfile                       prove, clean; loads the parts' justfiles as modules common, bn254, bls
-├── _CoqProject                    the three roots: Common, BN254, BLS12381
+├── _CoqProject                    two roots: Common, BN254 (bls12-381/ has its own)
 ├── common/                        root Common: imports nothing from the other parts
 │   ├── theories/
 │   │   ├── Simplicity/            level 0: the model

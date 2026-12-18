@@ -44,6 +44,7 @@ bls12-381/
 │   ├── Check.v      the report
 │   └── Generated/   written by gen-impl and gen-math, not committed
 ├── tools/           the generators (track A's and B's)
+├── _CoqProject      this part's own: roots BLS12381 and Common (../common), no BN254
 └── justfile         main, translate, prove, prove-run, run-spec, check-keys, check-join, clean
 ```
 
@@ -51,7 +52,8 @@ bls12-381/
 
 From `proofs/`, after loading the Rocq switch (CLAUDE.md, step 1):
 
-- `just bls::prove`: regenerates `main` and the generated files, builds the 107 files of `_CoqProject` and prints
+- `just bls::prove`: regenerates `main` and the generated files, builds the 107 files of this folder's `_CoqProject` (with the `common/` files they use; nothing of
+  BN254) and prints
   `CheckImpl.v`, `CheckMath.v` and `Check.v`. About 9 min from clean, under a minute when up to date.
 - `just bls::check-join`: `main_sound` for the fixture's key; runs `check-keys` (track B's `Keys/RunKeys.v`,
   about 37 min) and `Join/Fixture.v` (about 8 min).

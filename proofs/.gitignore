@@ -8,7 +8,7 @@
 Makefile.rocq
 Makefile.rocq.conf
 .Makefile.rocq.d
-# bls12-381/justfile's build, without groth16-bn254's files
+# bls12-381/justfile's build, from bls12-381/_CoqProject (D-G-21; _CoqProject.bls was its old filtered copy)
 _CoqProject.bls
 Makefile.bls
 Makefile.bls.conf

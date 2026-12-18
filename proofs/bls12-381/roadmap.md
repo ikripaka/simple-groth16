@@ -21,11 +21,10 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
   transcript (`fs_ok`), and `verify tower_mc vk (proof_of E RW ZW) [X]` (Groth16 Verify: A, C on E, B on E' and in
   G2, X < r, the pairing equation), or `bad_r` ((r, r2) = (cR phi(RW), cR phi(RW mod 2^128)) in `bad2_set`), or
   `bad_z` (z = cR phi(ZW) a root of the nonzero G = S - Q M, size G <= 164).
-- **Load and check:** `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, then
-  `cd proofs && just bls::prove` (107 files; from clean about 9 min). GNU Make 4 is gone from this machine
-  (D-G-17): `just bls::prove` works with macOS's make 3.81, but `just prove` (BN254's part) does not.
+- **Load and check:** `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make 4.4.1 first on
+  PATH (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove` (107 files, from this
+  folder's own `_CoqProject`, D-G-21; from clean about 9 min). `just prove` builds all three parts (17 min).
 - **Next (optional, none started):** G5 (shared lemmas to `common/`); J4 (CMR and pruning, with BN254's M7b);
-  `just prove` for all three parts from clean once GNU Make is back (needs the user's OK to install, D-G-17);
   `just bls::prove-run` (A2's run of the whole `Generated/Main.v`, 14 GB) was not run here.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
   (`git log --format=%h -1 --grep='bls: G0 base'`).
@@ -207,6 +206,9 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   this machine, macOS's make 3.81: "No rule to make target `.Makefile.rocq.d'"), then `just bls::prove` from
   clean (after `just clean`): 103 files, green, 8 min 48 s (1621 s CPU); `CheckImpl.v` and `CheckMath.v`:
   71 "Closed under the global context", 6 with `Hasse.hasse` only. BN254 and `common/` from clean: still to do.
+  All three parts, 2026-12-18 (D-G-21), with GNU Make 4.4.1: `just clean && just bls::prove` (107 files, 9 min 14 s;
+  it compiled the 11 `common/` files it uses and never wrote BN254's `Generated/`), then `just prove` (BN254,
+  `common`, BLS12-381 up to date): green, 17 min 2 s; BN254's `Check.v`: 211 closed, 4 with `Hasse.hasse` only.
 - [ ] `just bls::prove-run` (A2's run), if A2 kept it. It is kept (compiles all of `Generated/Main.v`, 14 GB,
   D-A-03); not run in this session.
 - [x] Fast-forward the base: `git switch feat/rocq-proofs-bls && git merge --ff-only feat/rocq-bls-merge`. Push only
@@ -395,6 +397,23 @@ Copied 2026-12-17 (G1); all settled.
   at most 164) count the words that make `bad_r`, `bad_z` true. The probability over SHA-256 stays outside Rocq
   (labelled item 5). By: me.
 
+- D-G-21 (2026-12-18) **BLS12-381 builds from its own `bls12-381/_CoqProject`; `../_CoqProject` keeps only `common/`
+  and BN254. Supersedes D-G-11's filtered copy (`_CoqProject.bls`) and corrects D-G-17's diagnosis.** With GNU Make
+  4.4.1 (the user installed Homebrew's `make` on 2026-12-18, "we have gnu 4"), `just clean && just prove` still
+  failed, now with a clear message: "No rule to make target 'bls12-381/theories/Generated/RelTest.v', needed by
+  '.Makefile.rocq.d'". The cause was never the make version: BN254's makefile is made over the whole shared
+  `_CoqProject`, which lists BLS12-381's generated files, and after `just clean` only `bls::prove` (run last)
+  writes them. (Make 3.81 printed the same failure as "No rule to make target `.Makefile.rocq.d'".) Options: (a)
+  run BLS's generators before BN254 in `../justfile`; (b) one project file per part. The user: "can we make proof
+  for bls independent from bn254 proofs", then "Yes, split it" (2026-12-18). Chose (b). `bls12-381/_CoqProject`
+  (paths relative to `bls12-381/`): `-Q ../common/theories Common`, `-Q theories BLS12381`, the `common/` files
+  this part uses (they stay listed in `../_CoqProject` too), Base, and the track A, track B and join blocks as
+  before. `just bls::prove` runs `rocq makefile` in `bls12-381/` (`Makefile.bls` there); `prove-run` and `clean`
+  follow; `../justfile`'s `prove` order is D-G-11's again. `common/theories/Tests/JetTests.v` (A1, in A's block)
+  is also listed in `../_CoqProject` now, so `common::prove` builds it. No proof file changed. Nothing is copied
+  from `common/`: it is the shared trusted base (the Simplicity model), and BLS12-381 imports nothing from BN254
+  (only "Copied from" comments name it). By: the user.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -429,3 +448,7 @@ Copied 2026-12-17 (G1); all settled.
   The join took one session (2026-12-17/18, stopped once by the user).
 - 2026-12-18: G4: `bls12-381/README.md` (what is proven, layout, how to run), `../README.md` (the row, the layout),
   both track roadmaps marked joined.
+- 2026-12-18: D-G-21: `just clean && just prove` failed with GNU Make 4.4.1 too (BLS's generated files missing for
+  BN254's whole-project makefile); split the project files. `just clean && just bls::prove`: 107 files, 9 min 14 s
+  (`Check.v` & co.: 75 closed, 7 with `Hasse.hasse` only); then `just prove`: green, 17 min 2 s (BN254: 211 closed,
+  4 with `Hasse.hasse` only).

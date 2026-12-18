@@ -1,13 +1,12 @@
-# Three parts, three logical roots:
+# Two of the three parts, two logical roots:
 #   Common    curve- and protocol-independent: the Simplicity model, primality certificates, the group law
 #   BN254     the Groth16 verifier on BN254 (M0-M6a done, see groth16-bn254/roadmap.md)
-#   BLS12381  the verifiers on BLS12-381 (bls12-381/CLAUDE.md): Base/ (G0, frozen), then a block per track
+# BLS12-381 (root BLS12381) has its own project, bls12-381/_CoqProject (bls12-381/roadmap.md, D-G-21).
 # Rocq 9.3 renames ssreflect's `rewrite` to `rw` and warns at every use; the proofs keep `rewrite`
 # (bls12-381/roadmap.md, D-G-15).
 -arg -w -arg -rewrite-rw
 -Q common/theories Common
 -Q groth16-bn254/theories BN254
--Q bls12-381/theories BLS12381
 
 common/theories/Simplicity/Value.v
 common/theories/Simplicity/Sha256.v
@@ -89,121 +88,4 @@ groth16-bn254/theories/Tests/RelationsTest.v
 groth16-bn254/theories/Check.v
 groth16-bn254/theories/Generated/Witness.v
 groth16-bn254/theories/Run/RunVerifier.v
-bls12-381/theories/Base/Params.v
-bls12-381/theories/Base/Zp.v
-bls12-381/theories/Base/OnCurve.v
-# ---- BLS12381 track A (impl): add your files on the lines just above the end marker
 common/theories/Tests/JetTests.v
-bls12-381/theories/Pairing/Relations.v
-bls12-381/theories/Generated/RelTest.v
-bls12-381/theories/Tests/RelationsTest.v
-bls12-381/theories/Arith/Constants.v
-bls12-381/theories/Arith/Montgomery.v
-bls12-381/theories/Generated/FpMul.v
-bls12-381/theories/Examples/FpMulCorrect.v
-bls12-381/theories/Generated/Functions.v
-bls12-381/theories/Generated/MainLoop.v
-bls12-381/theories/Main/Steps.v
-bls12-381/theories/Generated/MainSteps.v
-bls12-381/theories/Pairing/Bounds.v
-bls12-381/theories/Main/Bodies.v
-bls12-381/theories/Main/Loop.v
-bls12-381/theories/Generated/Cores.v
-bls12-381/theories/Arith/Blocks.v
-bls12-381/theories/Arith/Dot.v
-bls12-381/theories/Cert/IR.v
-bls12-381/theories/Generated/IRFuncs.v
-bls12-381/theories/Tests/BlocksMain.v
-bls12-381/theories/Functions/Tighten.v
-bls12-381/theories/Functions/StepD.v
-bls12-381/theories/Functions/StepA.v
-bls12-381/theories/Functions/StepDG.v
-bls12-381/theories/Functions/Eval.v
-bls12-381/theories/Functions/QChunk.v
-bls12-381/theories/Functions/Words.v
-bls12-381/theories/Pairing/Bridge.v
-bls12-381/theories/Main/StepOk.v
-bls12-381/theories/Main/LoopInv.v
-bls12-381/theories/Generated/IRLoop.v
-bls12-381/theories/Main/Windows.v
-bls12-381/theories/Main/WinProd.v
-bls12-381/theories/Main/WinStep.v
-bls12-381/theories/Main/WinVal.v
-bls12-381/theories/Main/WinSteps.v
-bls12-381/theories/Main/WinLoop.v
-bls12-381/theories/Main/Values.v
-bls12-381/theories/Generated/MainSetup.v
-bls12-381/theories/Generated/IRSetup.v
-bls12-381/theories/Generated/IRSetup1.v
-bls12-381/theories/Main/Setup.v
-bls12-381/theories/Main/Start.v
-bls12-381/theories/Main/SetupChecks.v
-bls12-381/theories/Generated/IRSetupEnd.v
-bls12-381/theories/Main/SetupEnd.v
-bls12-381/theories/Main/Horner.v
-bls12-381/theories/Generated/MainFinal.v
-bls12-381/theories/Generated/IRFinal.v
-bls12-381/theories/Main/Final.v
-bls12-381/theories/Main/FinalMain.v
-bls12-381/theories/Generated/MainRange.v
-bls12-381/theories/Main/Range.v
-bls12-381/theories/Generated/MainTop.v
-bls12-381/theories/Main/Impl.v
-bls12-381/theories/CheckImpl.v
-# ---- end of track A
-#
-#
-# ---- BLS12381 track B (math): add your files on the lines just above the end marker
-bls12-381/theories/Math/BLS12381.v
-bls12-381/theories/Math/Primes.v
-bls12-381/theories/Math/Fields.v
-bls12-381/theories/Math/Flat.v
-bls12-381/theories/Math/Curves.v
-bls12-381/theories/Math/Lines.v
-bls12-381/theories/Math/Frobenius.v
-bls12-381/theories/Math/Constants.v
-bls12-381/theories/Math/CofactorPrimes.v
-bls12-381/theories/Math/GroupData.v
-bls12-381/theories/Math/GroupCerts.v
-bls12-381/theories/Math/GroupOrders.v
-bls12-381/theories/Math/G2.v
-bls12-381/theories/Algebra/Torus.v
-bls12-381/theories/Algebra/Residue.v
-bls12-381/theories/Algebra/Steps.v
-bls12-381/theories/Algebra/RootCount.v
-bls12-381/theories/Spec/BLS12381.v
-bls12-381/theories/Spec/Groth16.v
-bls12-381/theories/Spec/Instance.v
-bls12-381/theories/Algebra/MillerSpec.v
-bls12-381/theories/Algebra/PairNeg.v
-bls12-381/theories/Spec/Equation.v
-bls12-381/theories/Algebra/Core.v
-bls12-381/theories/Spec/ZInst.v
-bls12-381/theories/Spec/Morph.v
-bls12-381/theories/Spec/ZMorph.v
-bls12-381/theories/Keys/Lines.v
-bls12-381/theories/Keys/Windows.v
-bls12-381/theories/Keys/Constants.v
-bls12-381/theories/Keys/Hex.v
-bls12-381/theories/Spec/Bilinear.v
-bls12-381/theories/Keys/Bilinear.v
-bls12-381/theories/Generated/KeysFixture.v
-bls12-381/theories/Algebra/Param.v
-bls12-381/theories/Algebra/RootCount2.v
-bls12-381/theories/Algebra/RootProg.v
-bls12-381/theories/Algebra/ParamRel.v
-bls12-381/theories/Algebra/Degree.v
-bls12-381/theories/Algebra/Link.v
-bls12-381/theories/Algebra/LinkMiller.v
-bls12-381/theories/Algebra/Sound.v
-bls12-381/theories/Algebra/BadCount.v
-bls12-381/theories/CheckMath.v
-# ---- end of track B
-#
-#
-# ---- BLS12381 join (coordinator, J1-J3)
-bls12-381/theories/Join/Consts.v
-bls12-381/theories/Join/Impl2Math.v
-bls12-381/theories/Join/Sound.v
-bls12-381/theories/Check.v
-# ---- end of join

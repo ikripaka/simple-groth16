@@ -74,7 +74,7 @@ This table is what makes the merge easy: no file has two writers.
 | `theories/Join/`, `theories/Check.v` | the coordinator, after the merge | |
 | `tools/` | per file: A: `rel2rocq.py`, `loop2rocq.py`; B: `prime_cert.py`, `group_data.py`, `keys2rocq.py` | copy a tool if you need it; do not share one |
 | `justfile` | the coordinator wrote `prove` and the two sections at G0 | A edits only `gen-impl`, `prove-run` and the recipes under `# ---- track A`; B edits only `gen-math` and the recipes under `# ---- track B` |
-| `../_CoqProject` | each track adds lines **only** inside its own block, just above its end marker | |
+| `_CoqProject` (this folder's own since D-G-21; `../_CoqProject` has only `common/` and BN254) | each track adds lines **only** inside its own block, just above its end marker | |
 | `roadmap-impl.md` / `roadmap-math.md` | A / B | |
 | `roadmap.md`, `CLAUDE.md`, `README.md`, `../README.md`, `../justfile` | the coordinator | a track writes requests in its own roadmap |
 | `../common/theories/Simplicity/Jets.v`, `../common/tools/simpl2rocq.py`, `../common/tools/gen_tests.py`, new files in `../common/theories/Tests/` | A, only to add the missing jets (A1) | |
@@ -170,7 +170,7 @@ See [roadmap.md](roadmap.md), sections **Sync points** and **G1–G4**. In short
   B merges A's branch at the commit A published.
 - At the end, the coordinator merges B, then A, into a merge branch, builds everything from clean, then writes
   `Join/` and `Check.v`.
-- Because of the ownership table, the only expected conflicts are in `../_CoqProject` and `justfile`: keep both
+- Because of the ownership table, the only expected conflicts are in `_CoqProject` and `justfile`: keep both
   sides. To see conflicts early, without changing anything, run
   `git merge-tree --write-tree feat/rocq-bls-impl feat/rocq-bls-math`.
 

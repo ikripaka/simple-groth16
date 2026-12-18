@@ -1,0 +1,146 @@
+# The BLS12-381 part's own project (D-G-21): logical root BLS12381 on theories/, and Common, the curve-independent
+# part it builds on (the Simplicity model, primality certificates, the group law), on ../common/theories.  Nothing
+# from groth16-bn254/.  Paths are relative to this folder; `just bls::prove` builds every BLS12381 file listed here.
+# Rocq 9.3 renames ssreflect's `rewrite` to `rw` and warns at every use; the proofs keep `rewrite` (D-G-15).
+-arg -w -arg -rewrite-rw
+-Q ../common/theories Common
+-Q theories BLS12381
+
+# ---- Common: the files of ../common/theories that this part uses (proofs/_CoqProject lists them too)
+../common/theories/Simplicity/Value.v
+../common/theories/Simplicity/Sha256.v
+../common/theories/Simplicity/Jets.v
+../common/theories/Simplicity/Term.v
+../common/theories/Simplicity/Layout.v
+../common/theories/Math/Prime.v
+../common/theories/Cert/Lift.v
+../common/theories/Math/Affine.v
+../common/theories/Math/GroupLaw.v
+../common/theories/Math/PointGroup.v
+../common/theories/Math/Hasse.v
+../common/theories/Math/GroupModel.v
+../common/theories/Tests/Sha256Tests.v
+# ---- end of Common
+
+# ---- Base (G0, frozen)
+theories/Base/Params.v
+theories/Base/Zp.v
+theories/Base/OnCurve.v
+# ---- end of Base
+#
+#
+# ---- BLS12381 track A (impl): add your files on the lines just above the end marker
+../common/theories/Tests/JetTests.v
+theories/Pairing/Relations.v
+theories/Generated/RelTest.v
+theories/Tests/RelationsTest.v
+theories/Arith/Constants.v
+theories/Arith/Montgomery.v
+theories/Generated/FpMul.v
+theories/Examples/FpMulCorrect.v
+theories/Generated/Functions.v
+theories/Generated/MainLoop.v
+theories/Main/Steps.v
+theories/Generated/MainSteps.v
+theories/Pairing/Bounds.v
+theories/Main/Bodies.v
+theories/Main/Loop.v
+theories/Generated/Cores.v
+theories/Arith/Blocks.v
+theories/Arith/Dot.v
+theories/Cert/IR.v
+theories/Generated/IRFuncs.v
+theories/Tests/BlocksMain.v
+theories/Functions/Tighten.v
+theories/Functions/StepD.v
+theories/Functions/StepA.v
+theories/Functions/StepDG.v
+theories/Functions/Eval.v
+theories/Functions/QChunk.v
+theories/Functions/Words.v
+theories/Pairing/Bridge.v
+theories/Main/StepOk.v
+theories/Main/LoopInv.v
+theories/Generated/IRLoop.v
+theories/Main/Windows.v
+theories/Main/WinProd.v
+theories/Main/WinStep.v
+theories/Main/WinVal.v
+theories/Main/WinSteps.v
+theories/Main/WinLoop.v
+theories/Main/Values.v
+theories/Generated/MainSetup.v
+theories/Generated/IRSetup.v
+theories/Generated/IRSetup1.v
+theories/Main/Setup.v
+theories/Main/Start.v
+theories/Main/SetupChecks.v
+theories/Generated/IRSetupEnd.v
+theories/Main/SetupEnd.v
+theories/Main/Horner.v
+theories/Generated/MainFinal.v
+theories/Generated/IRFinal.v
+theories/Main/Final.v
+theories/Main/FinalMain.v
+theories/Generated/MainRange.v
+theories/Main/Range.v
+theories/Generated/MainTop.v
+theories/Main/Impl.v
+theories/CheckImpl.v
+# ---- end of track A
+#
+#
+# ---- BLS12381 track B (math): add your files on the lines just above the end marker
+theories/Math/BLS12381.v
+theories/Math/Primes.v
+theories/Math/Fields.v
+theories/Math/Flat.v
+theories/Math/Curves.v
+theories/Math/Lines.v
+theories/Math/Frobenius.v
+theories/Math/Constants.v
+theories/Math/CofactorPrimes.v
+theories/Math/GroupData.v
+theories/Math/GroupCerts.v
+theories/Math/GroupOrders.v
+theories/Math/G2.v
+theories/Algebra/Torus.v
+theories/Algebra/Residue.v
+theories/Algebra/Steps.v
+theories/Algebra/RootCount.v
+theories/Spec/BLS12381.v
+theories/Spec/Groth16.v
+theories/Spec/Instance.v
+theories/Algebra/MillerSpec.v
+theories/Algebra/PairNeg.v
+theories/Spec/Equation.v
+theories/Algebra/Core.v
+theories/Spec/ZInst.v
+theories/Spec/Morph.v
+theories/Spec/ZMorph.v
+theories/Keys/Lines.v
+theories/Keys/Windows.v
+theories/Keys/Constants.v
+theories/Keys/Hex.v
+theories/Spec/Bilinear.v
+theories/Keys/Bilinear.v
+theories/Generated/KeysFixture.v
+theories/Algebra/Param.v
+theories/Algebra/RootCount2.v
+theories/Algebra/RootProg.v
+theories/Algebra/ParamRel.v
+theories/Algebra/Degree.v
+theories/Algebra/Link.v
+theories/Algebra/LinkMiller.v
+theories/Algebra/Sound.v
+theories/Algebra/BadCount.v
+theories/CheckMath.v
+# ---- end of track B
+#
+#
+# ---- BLS12381 join (coordinator, J1-J3)
+theories/Join/Consts.v
+theories/Join/Impl2Math.v
+theories/Join/Sound.v
+theories/Check.v
+# ---- end of join

@@ -1,5 +1,6 @@
 # The verifiers on BLS12-381 (logical root BLS12381): see README.md and CLAUDE.md.  A module of ../justfile
-# (`just bls::prove` there), or run here.  Recipes run in this folder; the Rocq build runs in proofs/.
+# (`just bls::prove` there), or run here.  Recipes run in this folder, and so does the Rocq build of `prove`, on this
+# folder's own _CoqProject (D-G-21); the longer runs below compile single files from proofs/.
 # Two tracks write proofs here at the same time (CLAUDE.md, Ownership): track A edits only gen-impl, prove-run and
 # the recipes under `# ---- track A`; track B only gen-math and the recipes under `# ---- track B`.
 set minimum-version := '1.38.0'
@@ -26,23 +27,21 @@ main:
 translate: main
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/main.simpl {{ out }}/Main.v
 
-# Build every bls12-381/ file of _CoqProject, after what gen-impl and gen-math write.  The makefile is made from
-# _CoqProject without groth16-bn254's files, so this part builds without BN254's generated files.
+# Build every theories/ file of this folder's _CoqProject (and the ../common files they use), after what gen-impl
+# and gen-math write.  The project lists nothing of groth16-bn254/, so this part builds without BN254 (D-G-21).
 prove: gen-impl gen-math
     #!/usr/bin/env bash
     set -euo pipefail
-    cd ..
-    targets=$(grep '^bls12-381/.*\.v$' _CoqProject | sed 's/\.v$/.vo/' || true)
+    targets=$(grep '^theories/.*\.v$' _CoqProject | sed 's/\.v$/.vo/' || true)
     if [ -z "$targets" ]; then echo 'bls12-381: no proofs yet'; exit 0; fi
-    grep -v '^groth16-bn254/.*\.v$' _CoqProject > _CoqProject.bls
-    rocq makefile -f _CoqProject.bls -o Makefile.bls
+    rocq makefile -f _CoqProject -o Makefile.bls
     make -f Makefile.bls -j $targets
     echo "bls12-381: built $(echo $targets | wc -w | tr -d ' ') files"
 
 # Remove this part's Rocq build, its generated files and what `main` wrote.
 clean:
     rm -rf -- {{ out }} {{ gen }}
-    rm -f -- ../_CoqProject.bls ../Makefile.bls ../Makefile.bls.conf ../.Makefile.bls.d
+    rm -f -- Makefile.bls Makefile.bls.conf .Makefile.bls.d ../_CoqProject.bls ../Makefile.bls ../Makefile.bls.conf ../.Makefile.bls.d
     if [ -d theories ]; then find theories \( -name '*.vo' -o -name '*.vo[ks]' -o -name '*.glob' -o -name '.*.aux' -o -name '.*.cache' \) -delete; fi
 
 # ---- track A (implementation): gen-impl, prove-run and the recipes below, down to the track B marker
@@ -115,7 +114,7 @@ jet-tests:
 # Compile main's whole translation, Generated/Main.v (2.5 min, 14 GB of memory: not in prove, roadmap-impl.md D-A-03);
 # then run it on the fixture's witness (A2: not yet).
 prove-run: prove
-    cd .. && make -f Makefile.bls common/theories/Simplicity/Term.vo
+    make -f Makefile.bls ../common/theories/Simplicity/Term.vo
     cd .. && rocq compile -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Generated/Main.v
 
 # ---- track B (math): gen-math and the recipes below
