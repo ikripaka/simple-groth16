@@ -531,7 +531,17 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
   odd count, `wstep`, `h_wfold`; `frob_w n`; `combine_rels` with r w): `rhom`, `relations_hom`, `combine_hom`;
   `poly_ring` ({poly F_p}), `ring_at e x`, `eval_hom`, `num_hom`; `relations_at_z`, `combine_at_z`. `step_hom`:
   per case, push h inward, fold the window products back (`h_wfst`, `h_wsnd`), push again, close by conversion.
-- [ ] Root counting gives the bad-challenge cases.
+- [x] Root counting gives the bad-challenge cases. Done: `Algebra/RootCount.v` (from BLS12-381's `RootCount.v`,
+  `RootCount2.v`, `RootProg.v`): one challenge r, relation j enters S = S_o + r w S_e as r^(c_j) w^(a_j) R_j, a_j = 1
+  for an even relation, c_j = a_j + 2 b_j (`exps`, `cexps`, distinct: `cexps_uniq`). Generic over a finite field,
+  M monic, distinct exponents: `combineE`, `coefpE`, `bad_rE`, `root_countE`, `bad_rE_card` (≤ size(M)·(max c + 1)
+  bad r). The program: `combine_poly` (`combine_rels` over `poly_ring` is `combineE` of `xrels`), `M_coprime_X`
+  (M(0) = 82 ≠ 0), `dvd_Xn` (M | w^a R ⇒ M | R), `size_relations` (128 for `COMMIT`), `root_count_gen` (any
+  commit list), `root_count_prog`: S(z) = Q(z) M(z) ⇒ M | every relation, or r bad, or z a root of the nonzero
+  S − Q M. Traps: a `/=` on M(0) hangs (compute the coefficient: `M0`); an `erefl` or a `done` that meets
+  `size (relations poly_ring …)` makes the unifier run the 88 steps symbolically (give the size equalities by
+  name); the kernel stalls at `Qed` on `COMMIT`'s instance (prove for any commit, then instantiate);
+  `cexps` written under `ring_scope` uses GRing's `+` on nat (write `%N`).
 - [ ] The torus T2 and compression; the T6 compression of the table factors (b0·b2 − b1² = κ).
 - [ ] The residue-witness theorem in torus form.
 - [ ] Slope hints ⇒ every step is the group law (one slope, T ≠ Q). The loop's end check ⇒ B ∈ G2.
@@ -869,3 +879,5 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   closed, 4 with `Hasse.hasse` only.
 - 2026-12-18: M6b's parametricity box done: `Algebra/Param.v` (the relations commute with maps that carry the ring
   operations: at z they are the polynomials' values, in F_p12 the polynomials at w). Check.v: 6 entries; 232 closed, 4 with `Hasse.hasse` only.
+- 2026-12-18: M6b's root-counting box done: `Algebra/RootCount.v` (one challenge with distinct exponents, the even
+  relations times w; `root_count_prog`). Check.v: 7 entries; 239 closed, 4 with `Hasse.hasse` only.
