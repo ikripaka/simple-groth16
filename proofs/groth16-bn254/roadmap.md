@@ -838,3 +838,7 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   which `Curves.v` exports; `GroupCerts.v`'s `ops`, `Model` section and `hasse_one` are `common/Math/GroupModel.v`,
   which it exports. No statement or proof changed. `functions_sha256` changed with the import line of the generated
   `Functions.v` (`From Common` for `From Groth16`), the 9 functions' text did not.
+- 2026-12-18: BLS12-381's G5 (`../bls12-381/roadmap.md`, D-G-23) moved shared text to `common/`: `Cert/Zp.v` now
+  includes `common/Cert/ZpRing.v` (`Include ZpRing.Make Modp`), and `Arith/Blocks.v` re-exports
+  `common/Cert/LtConst.v` (`lt_const_t`, `lt_const_spec`, `and1_t`, `or1_t`). Names and proofs are unchanged;
+  `Check.v`: 211 closed, 4 with `Hasse.hasse` only, as before.

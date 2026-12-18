@@ -8,7 +8,8 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
 ## Resume here
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch for all work since D-G-14).
-- **Stopped at (2026-12-18): THE JOIN IS DONE.** Both tracks done; G1-G4 and J1-J3 ticked (G3's all-parts build
+- **Stopped at (2026-12-18), by the user ("update roadmap and stop"): ALL BOXES DONE, J4 left.** G5 is
+  `19e36c0`, `25a7949` (D-G-23). Before it: **THE JOIN IS DONE.** Both tracks done; G1-G4 and J1-J3 ticked (G3's all-parts build
   done; `prove-run` done 2026-12-18, see the Log). Commits: `18211da` (G1-G3), `e7beb1f` (J2, `Join/Consts.v`), `980c71f` (J1,
   `Join/Impl2Math.v`, `Join/Sound.v`), `7f802ea` (J3, `Check.v`, `Join/Fixture.v`), then G4 (the READMEs). Not
   pushed. `Join/Sound.v`'s `main_sound` is proven; `Check.v`'s `Print Assumptions main_sound` lists only
@@ -508,3 +509,4 @@ Copied 2026-12-17 (G1); all settled.
 - 2026-12-18: G5 (D-G-23), group 2, `Cert/LtConst.v`. `just prove` recompiled 78 files (BN254 from `Arith/Blocks.v`,
   BLS12-381 from `Cert/IR.v`): green, 21 min 43 s (1542 s CPU). The four reports again identical to the
   baseline's. G5 took one session.
+- 2026-12-18: the user stopped the work after G5. Last commit `25a7949`, not pushed. Open: J4 only (waits for BN254's M7b).
