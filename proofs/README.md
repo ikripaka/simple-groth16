@@ -30,6 +30,8 @@ So far there are three pieces:
 
 ```sh
 brew install rocq     # Rocq 9 with its standard library (or opam: rocq-prover)
+brew install make     # GNU Make 4.3 or later: Rocq's makefiles use grouped targets; macOS's make is 3.81
+export PATH="/opt/homebrew/opt/make/libexec/gnubin:$PATH"   # so that `make` is GNU Make 4, not /usr/bin/make
 # with the Rocq Platform (opam), load its switch first, e.g.:
 # eval $(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)
 cd proofs
