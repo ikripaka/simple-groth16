@@ -16,7 +16,7 @@ From BN254 Require Math.Fields Math.Flat Math.Fp2 Math.Curves Math.Constants Mat
 From Common Require Math.Affine Math.GroupLaw Math.PointGroup Math.GroupModel.
 From BN254 Require Math.GroupOrders.
 From BN254 Require Tests.CrossCheck.
-From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount Algebra.Torus Algebra.T6.
+From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount Algebra.Torus Algebra.T6 Algebra.Residue.
 
 Goal True. Proof. idtac "reduce_exact (level 1): the CRT-Montgomery reduction is exact below CRT_MAX". Abort.
 Print Assumptions reduce_exact.
@@ -332,6 +332,15 @@ Print Assumptions Algebra.T6.gfac_s.
 Print Assumptions Algebra.T6.wfold12.
 Print Assumptions Algebra.T6.conj_wN.
 Print Assumptions Algebra.T6.wN_neq0.
+Goal True. Proof. idtac "The residue witness (M6b): for f <> 0 in F_p12, f^h = 1 iff E(f) = c^Lambda for some c in T2, Lambda = 6x + 2 + p - p^2 + p^3; c^Lambda = c^(6x+2) pi(c) pi^2(c)^-1 pi^3(c); what conj fixes and c^Lambda vanish under h". Abort.
+Print Assumptions Algebra.Residue.residue.
+Print Assumptions Algebra.Residue.final_easy.
+Print Assumptions Algebra.Residue.GT_T2.
+Print Assumptions Algebra.Residue.lambda_split.
+Print Assumptions Algebra.Residue.lambda_split_inv.
+Print Assumptions Algebra.Residue.fixed_h.
+Print Assumptions Algebra.Residue.lambda_h.
+Print Assumptions Algebra.Residue.final_conj.
 
 Goal True. Proof. idtac "Blocks (level 1): each F_p block of fp.py and curve.py: its word, bound and value in F_p". Abort.
 Print Assumptions mul_spec.

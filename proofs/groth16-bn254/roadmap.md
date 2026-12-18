@@ -110,11 +110,12 @@ level below, never from its code.
   Fermat nor Pocklington; CoqPrime would be a download).
 - **M6b (in progress, started 2026-12-18; M6a done the same day, `8059424`):** done and committed: box 1
   (`Algebra/Counts.v`, `f74f817`), parametricity (`Algebra/Param.v`, `4c42dba`), root counting
-  (`Algebra/RootCount.v`, `cfb4d93`), the torus (`Algebra/Torus.v`, `5656d83`), the T6 box (`Algebra/T6.v`).
-  `Check.v`: 257 closed, 4 with `Hasse.hasse` only. **Next step:** the residue box. Then, in order,
+  (`Algebra/RootCount.v`, `cfb4d93`), the torus (`Algebra/Torus.v`, `5656d83`), the T6 box (`Algebra/T6.v`, `8f2e499`),
+  the residue (`Algebra/Residue.v`). `Check.v`: 265 closed, 4 with `Hasse.hasse` only. **Next step:** the steps
+  box. Then, in order,
   each adapted from BLS12-381's track B (`../bls12-381/theories/Algebra/`, see `../bls12-381/ARCHITECTURE.md`;
   never edit BLS's files):
-  (1) residue: `Algebra/Residue.v` from BLS's (D-B-10) with Λ = `Counts.LAMBDA` = 6x + 2 + p − p² + p³, h =
+  (1) residue (done): `Algebra/Residue.v` from BLS's (D-B-10) with Λ = `Counts.LAMBDA` = 6x + 2 + p − p² + p³, h =
   `Counts.H12`; soundness needs only "E(f) = c^Λ, c ∈ T2 ⇒ f^h = 1" (`r_dvd_lambda`, `T2_exp`); the program's form
   is u·π(c⁻¹)·π²(c)·π³(c⁻¹) = τ (`Relations.last_relation`, `Frobenius.frob_tw`), c^Λ = c^(6x+2)·π(c)·π²(c)⁻¹·π³(c)
   (BLS: `lambda_split`). (2) steps: `Algebra/Steps.v` from BLS's (D-B-11): slopes ⇒ the group law (`Lines.v`'s
@@ -577,7 +578,11 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
   (emb _) w12 => …`) before `ring`, and state such identities over variables (`sig_expand`, `sig_s_gen`). An
   `apply: div_eq => //` hung in `done`: give side conditions by name. T6.vo ~95 s. That the table's g are the
   key's 2^k-th roots of e(IC_i, γ)-products is M7a's checker (BLS: `Keys/Windows.v`, `Keys/Constants.v`).
-- [ ] The residue-witness theorem in torus form.
+- [x] The residue-witness theorem in torus form. Done: `Algebra/Residue.v`, from BLS12-381's with Λ = 6x + 2 + p − p²
+  + p³ = LR·r (`lambda_lr`), h = `Counts.H12`, gcd(Λ, (p⁶ + 1)/r) = 1 (`lambda_gcd`, a Bezout pair `bezout`):
+  `residue` (f ≠ 0: f^h = 1 ⇔ E(f) = c^Λ, c ∈ T2), `final_easy`, `GT_T2`, `lambda_split` (c^Λ π²(c) = c^(6x+2) π(c)
+  π³(c)), `lambda_split_inv`, and the two facts soundness uses: `fixed_h` (conj x = x ≠ 0 ⇒ x^h = 1, BLS has it in
+  `Core.v`) and `lambda_h` ((c^Λ)^h = 1 for c ≠ 0). Exponents as sealed nats (`NZI.nz`).
 - [ ] Slope hints ⇒ every step is the group law (one slope, T ≠ Q). The loop's end check ⇒ B ∈ G2.
 - [ ] `relations_sound`, modulo exactly the labelled axioms.
 
@@ -923,3 +928,6 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   factors on N and D are conjugate). Check.v: 10 entries; 257 closed, 4 with `Hasse.hasse` only. Trap: MathComp's
   `ring` segfaults or hangs on goals with F_p2 constants or `w12` (it follows the morphisms down to the constants'
   unary nats): generalize the atoms first.
+- 2026-12-18: M6b's residue box done: `Algebra/Residue.v` (BLS12-381's with BN254's Λ, h; `lambda_split` in
+  π, π², π³; `fixed_h`, `lambda_h`). Check.v: 8 entries; 265 closed, 4 with `Hasse.hasse` only. Note: soundness
+  needs only `fixed_h` and `lambda_h`, not `residue` itself (as BLS12-381's `Core.v`).
