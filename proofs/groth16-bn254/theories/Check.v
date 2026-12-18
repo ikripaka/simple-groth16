@@ -15,6 +15,7 @@ From BN254 Require Import Math.Primes.
 From BN254 Require Math.Fields Math.Flat Math.Fp2 Math.Curves Math.Constants Math.Lines Math.Frobenius.
 From Common Require Math.Affine Math.GroupLaw Math.PointGroup Math.GroupModel.
 From BN254 Require Math.GroupOrders.
+From BN254 Require Tests.CrossCheck.
 
 Goal True. Proof. idtac "reduce_exact (level 1): the CRT-Montgomery reduction is exact below CRT_MAX". Abort.
 Print Assumptions reduce_exact.
@@ -278,6 +279,14 @@ Print Assumptions Math.GroupOrders.card_E.
 Print Assumptions Math.GroupOrders.card_E'.
 Print Assumptions Math.GroupOrders.cyclic_E'.
 Print Assumptions Math.GroupOrders.psi_eigen.
+Goal True. Proof. idtac "Cross-check (M6a): the Rocq definitions (constants, F_p2, the curve checks, the chord-tangent law and [k]B, psi and the loop's added points, a step's line and the Frobenius in the flat form at z) give bn254.py's results on random points". Abort.
+Print Assumptions Tests.CrossCheck.cross_consts.
+Print Assumptions Tests.CrossCheck.cross_on_curve.
+Print Assumptions Tests.CrossCheck.cross_g2_law.
+Print Assumptions Tests.CrossCheck.cross_mul.
+Print Assumptions Tests.CrossCheck.cross_psi.
+Print Assumptions Tests.CrossCheck.cross_lines.
+Print Assumptions Tests.CrossCheck.cross_frob.
 
 Goal True. Proof. idtac "Blocks (level 1): each F_p block of fp.py and curve.py: its word, bound and value in F_p". Abort.
 Print Assumptions mul_spec.

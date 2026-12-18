@@ -87,6 +87,8 @@ groth16-bn254/theories/Tests/BlocksExport.v
 common/theories/Tests/Sha256Tests.v
 groth16-bn254/theories/Generated/RelTest.v
 groth16-bn254/theories/Tests/RelationsTest.v
+groth16-bn254/theories/Generated/Cross.v
+groth16-bn254/theories/Tests/CrossCheck.v
 groth16-bn254/theories/Check.v
 groth16-bn254/theories/Generated/Witness.v
 groth16-bn254/theories/Run/RunVerifier.v

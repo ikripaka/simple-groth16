@@ -60,6 +60,7 @@ prove: export main
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/groth16_verifier.simpl {{ gen }}/Samples.v --only {{ samples }}
     {{ python }} {{ common }}/wit2rocq.py {{ out }}/groth16.wit {{ gen }}/Witness.v --cases {{ fixture }}/cases.json
     {{ python }} tools/rel2rocq.py {{ fixture }} {{ gen }}/RelTest.v
+    {{ python }} tools/cross2rocq.py {{ gen }}/Cross.v
     cd .. && rocq makefile -f _CoqProject -o Makefile.rocq && make -f Makefile.rocq -j groth16-bn254/theories/Check.vo
 
 # theories/Run/RunVerifier.v: the model must agree with the harness on the real program.

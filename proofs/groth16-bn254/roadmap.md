@@ -87,13 +87,12 @@ level below, never from its code.
   words with the witness `henv (L, q_value Qw)`. `Main/Impl.v`: `main_impl`'s body factored out as
   `check_impl` (about `main_body`), its conclusion named `impl_spec`. `Generated/Verifier.v` (48 s) is now built by
   `just prove`.
-- **M6a (in progress, switched to on 2026-12-04, before M7b: M7b needs M6b and M7a, which need M6a):** first
+- **M6a (done 2026-12-18; switched to on 2026-12-04, before M7b: M7b needs M6b and M7a, which need M6a):** first
   box done (BN254's integers, on Stdlib's `Z`); fields box done (`Math/Fields.v`, the first MathComp file); flat-form
   box done (`Math/Flat.v`); F_p2-helpers box done (`Math/Fp2.v`); curves box done (`Math/Curves.v`); constants box
   done (`Math/Constants.v`, `FROB_W` moved to the Frobenius box); lines box done (`Math/Lines.v`); Frobenius box done (`Math/Frobenius.v`); group-law box done (`Math/GroupLaw.v`,
-  algebra-tactics, built into MathComp 2.6); group-orders box done (`Math/GroupOrders.v`). **Stopped at
-  (2026-12-07):** after the group-orders box (committed); the user asked to stop there and turn to other work. Next
-  (needs the user's approval): M6a's last box, the cross-check against `bn254.py`. Former open choice for the group-law box: fiat-crypto's
+  algebra-tactics, built into MathComp 2.6); group-orders box done (`Math/GroupOrders.v`); cross-check box done
+  (2026-12-18, `Tests/CrossCheck.v`, approved by the user: "yep"). Former open choice for the group-law box: fiat-crypto's
   `Curves/Weierstrass` (a download, needs approval) or our own proof (Stdlib's `ring`/`nsatz` do not work on
   MathComp fields, see the lines box; MathComp's `algebra-tactics` would be a download too). The fields box needed
   MathComp (**Libraries**: `coq-mathcomp-ssreflect`, `-algebra`, `-field`, pinned for Rocq 9.0.1): not installed
@@ -507,7 +506,15 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
   `Pos.to_nat` of a constant or `x ^+ pn` (unary nats: segfault or hang): prove such steps as lemmas on variables
   (`Z_of_nat_muln`, `coprimeM2`, `add_morph`); the group's instance needs 2, 3, b ≠ 0, so it cannot be inferred
   for a concrete curve (state results with `is_order`); zsh does not split an unquoted `$VAR` into arguments.
-- [ ] Cross-check the Rocq definitions against `bn254.py` on random points.
+- [x] Cross-check the Rocq definitions against `bn254.py` on random points. Done (approved by the user on
+  2026-12-18): `tools/cross2rocq.py` (seeded, 6 cases each; `just prove` writes `Generated/Cross.v`) and
+  `Tests/CrossCheck.v` (~55 s): the constants (`ATE_NAF`, `TWIST_B`, `FROB1_2`/`_3`, `FROB3_2`/`_3`, `KAPPA`,
+  `OMEGA`), `f2mul`/`f2conj`, `on_g1`/`on_g2` (as Props), `GroupModel`'s `tadd`/`chk` with `zops`/`fops` and
+  `tbm` ([k]B, k < 2^64) on points of E, of the twist and of G2, `step_point` at A−, F1, F2 and ψ² = (ω x, −y),
+  a step's line (`odd_line`, the program's `phi`) and `frob_w`/`frob_even` against `poly.from_tower` of
+  bn254.py's `Fp12` values. Found: `Relations` over `num_ring z` is the relations *as polynomials* at z, not
+  reduced modulo M (u² ≠ −1 at z), so the line and Frobenius are compared in `mod_ring` (F_p[w]/M on coefficient
+  lists), not at a random z.
 
 ### M6b: Pairing-check algebra (L3)
 
@@ -842,3 +849,8 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   includes `common/Cert/ZpRing.v` (`Include ZpRing.Make Modp`), and `Arith/Blocks.v` re-exports
   `common/Cert/LtConst.v` (`lt_const_t`, `lt_const_spec`, `and1_t`, `or1_t`). Names and proofs are unchanged;
   `Check.v`: 211 closed, 4 with `Hasse.hasse` only, as before.
+- 2026-12-18: M6a's cross-check box done (the user approved continuing BN254 on 2026-12-18): `tools/cross2rocq.py`
+  writes bn254.py's results on seeded random points (`Generated/Cross.v`), `Tests/CrossCheck.v` recomputes them with
+  the Rocq definitions: constants, F_p2, the curve checks, the chord-tangent law and [k]B with slope certificates,
+  ψ and the loop's added points, a step's line and the Frobenius in F_p[w]/M. All agree. Check.v: 7 entries. `just prove`: 218 closed, 4 with `Hasse.hasse` only.
+  **M6a done.** Next: M6b.
