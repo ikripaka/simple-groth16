@@ -24,7 +24,7 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
 - **Load and check:** `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make 4.4.1 first on
   PATH (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove` (107 files, from this
   folder's own `_CoqProject`, D-G-21; from clean about 9 min). `just prove` builds all three parts (17 min).
-- **Next (optional, none started):** G5 (shared lemmas to `common/`); J4 (CMR and pruning, with BN254's M7b).
+- **Next:** nothing planned. G5 is left undone (D-G-22); J4 (CMR and pruning) waits for BN254's M7b.
   `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
   witness in Rocq (A2's "not yet") is still not done.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
@@ -229,6 +229,7 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 
 - [ ] For each decision tagged "candidate for `common/`": move the lemma to `common/`, change both parts to import
   it, and check that BN254 and BLS12-381 still build. One commit per lemma group.
+  Not done, by choice (D-G-22): it would tie the two parts' builds together again.
 
 ### J1: `main_sound` (coordinator, after G3)
 
@@ -416,6 +417,12 @@ Copied 2026-12-17 (G1); all settled.
   from `common/`: it is the shared trusted base (the Simplicity model), and BLS12-381 imports nothing from BN254
   (only "Copied from" comments name it). By: the user.
 
+- D-G-22 (2026-12-18) **G5 is not done; the work stops after the join.** Options: (a) G5, move the
+  curve-independent lemmas (`Base/Zp.v` as a functor over p, `ptrack` with `Cert/IR.v`, `Range.v`'s `and1_t`,
+  `or1_t`) to `common/` and make BN254 import them; (b) leave them copied. Chose (b): (a) edits `groth16-bn254/`
+  and makes the two parts share code again, against D-G-21's split. J4 waits for BN254's M7b. By: me; the user,
+  2026-12-18: "yeah, ok proceed".
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -457,3 +464,4 @@ Copied 2026-12-17 (G1); all settled.
 - 2026-12-18: `just bls::prove-run` green. Step `prove`: up to date, 47 s (regenerating `Generated/`). Step `Main.v`:
   174 s wall, 166 s user, 7.7 GB max resident, 13.2 GB peak footprint, `Main.vo` 196 MB. The 26,039 definitions
   take about 60 s; the module's `End Tx.` takes 109 s of the rest.
+- 2026-12-18: G5 left undone (D-G-22). The BLS12-381 work ends at the join; nothing is planned.
