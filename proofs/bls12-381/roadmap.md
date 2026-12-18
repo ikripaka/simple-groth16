@@ -7,13 +7,34 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
 
 ## Resume here
 
-- **Stopped at:** G0 done (2026-12-10). **One branch** since then (D-G-14): everything is committed on
-  `feat/rocq-proofs-bls`, track A's work merged at `e1c909a`. **Next:** track A continues here (A4's pilot); track B
-  starts when the user asks, on this branch. G1–G3 reduce to building from clean.
-- **Track A** ([roadmap-impl.md](roadmap-impl.md)): started 2026-12-10 by this session (D-G-13). A1 (but its last
-  box) and A3 done; **S1 published: `Pairing/Relations.v` at `c47f2f3`** on `feat/rocq-bls-impl`.
-- **Track B** ([roadmap-math.md](roadmap-math.md)): not started.
-- **G0 commit:** the commit `bls: G0 base` on `feat/rocq-proofs-bls` (its hash: `git log --format=%h -1 --grep='bls: G0 base'`). Both track branches start from it.
+- **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch for all work since D-G-14).
+- **Stopped at (2026-12-17, the user asked to stop): the join's code is written and builds, but NOTHING IS COMMITTED
+  and no box is ticked yet.** Uncommitted: `theories/Join/Consts.v` (J2: `prog_consts`, `prog_links`),
+  `Join/Impl2Math.v` (J1 bridges: `curves_of`, `eq_at_z`, `challenges`, `sizes_main`), `Join/Sound.v`
+  (`main_sound`, proven), `Check.v` (J3: `Print Assumptions main_sound` = `Hasse.hasse` only), `Join/Fixture.v`
+  (not yet compiled: needs `just bls::check-join`, about 45 min), the `_CoqProject` join block, the justfile's
+  `check-join` recipe, and this section. Checked by hand on 2026-12-17: `prog_consts KC`'s three parts pass on the
+  fixture (`LINES = k_lines KC` 4.8 s, `top_chk` 8.1 s, `plan_chk` 437 s). Clean `just bls::prove` (before the
+  join files): 103 files, 8 min 48 s.
+  **Next:** run `just bls::prove` (107 files), then `just bls::check-join` in the background; tick G1-G4 and
+  J1-J3 with notes; add D-G-16 (main_sound's statement), D-G-17 (J2 by flat coefficients, the fixture check out of
+  `prove`), D-G-18 (R-B-04: r, r2, z = cR phi(word), cR = phi(R^-1)), D-G-19 (GNU Make 4 is gone: BN254's clean
+  build fails, `bls::prove` works with make 3.81), D-G-20 (D-A-30 not revisited: its argument holds); copy R-B-01..04
+  to Requests; G4's READMEs; Log; then commit box by box (`bls: ...`).
+- **What `main_sound` says** (D-G-16): for a key vk with one public input whose constants c pass track B's checker
+  (`keys_ok`, `chk_points`) and are main's (`prog_consts c`, J2), and the witness's types (as `main_impl`): if
+  `main_top sighash` runs to `Some u`, then X = `bound_x sighash e` (the binding), r and z are SHA-256 of the
+  transcript (`fs_ok`), and `verify tower_mc vk (proof_of E RW ZW) [X]` (Groth16 Verify: A, C on E, B on E' and in
+  G2, X < r, the pairing equation), or `bad_r` ((r, r2) = (cR phi(RW), cR phi(RW mod 2^128)) in `bad2_set`), or
+  `bad_z` (z = cR phi(ZW) a root of the nonzero G = S - Q M, size G <= 164).
+- **Load and check:** `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, then
+  `cd proofs && just bls::prove` (103 + 4 files; from clean about 9 min). GNU Make 4 is gone from this machine
+  (D-G-19): `just bls::prove` works with macOS's make 3.81, but `just prove` (BN254's part) does not.
+- **Next (optional, none started):** G5 (shared lemmas to `common/`); J4 (CMR and pruning, with BN254's M7b);
+  `just prove` for all three parts from clean once GNU Make is back (needs the user's OK to install, D-G-19);
+  `just bls::prove-run` (A2's run of the whole `Generated/Main.v`, 14 GB) was not run here.
+- **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
+  (`git log --format=%h -1 --grep='bls: G0 base'`).
 
 ## Target (pins)
 
@@ -146,7 +167,8 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   ```bash
   git worktree add ../simple-groth16-bls-math -b feat/rocq-bls-math feat/rocq-proofs-bls
   ```
-- [ ] Start the two sessions, one in each worktree, with these first messages:
+- [x] Start the two sessions, one in each worktree, with these first messages (done otherwise: this session
+  became track A (D-G-13), then both tracks ran on the one branch, D-G-14):
   - A: `You are track A (implementation) of the BLS12-381 Rocq proofs, on branch feat/rocq-bls-impl. Read
     proofs/bls12-381/CLAUDE.md, then proofs/bls12-381/roadmap-impl.md, and continue from its "Resume here".`
   - B: `You are track B (math) of the BLS12-381 Rocq proofs, on branch feat/rocq-bls-math. Read
@@ -154,16 +176,21 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 
 ### G1: Ready to merge (each track, then the coordinator)
 
-- [ ] Each track has reached the end of its roadmap (`CheckImpl.v` or `CheckMath.v` reports as expected), or the user
+- [x] Each track has reached the end of its roadmap (`CheckImpl.v` or `CheckMath.v` reports as expected), or the user
   asks for an intermediate merge. Each track's **Resume here** is current; its **Decisions** and **Requests** are
   complete; its last commit builds from clean.
-- [ ] Copy the tracks' open requests and cross-track decisions here, then settle each one with the user.
-- [ ] Run `git merge-tree` (above) and record the conflicts it reports. If the ownership rules held, the only
+  Done 2026-12-17: A at `23a0f75` (A1-A11, `CheckImpl.v`: 53 closed), B at B9 (`CheckMath.v`: closed or
+  `Hasse.hasse` only); both **Resume here** say "done"; the last commit builds from clean (G3).
+- [x] Copy the tracks' open requests and cross-track decisions here, then settle each one with the user.
+  **Requests** below: R-B-01 (the user, D-B-18), R-B-02/03 (A, D-A-32; the key's side is J2), R-B-04 (J1,
+  D-G-20). D-A-30's skipped check is kept skipped (D-G-16).
+- [x] Run `git merge-tree` (above) and record the conflicts it reports. If the ownership rules held, the only
   conflicts are in `_CoqProject` and the justfile.
+  Nothing to merge: one branch since D-G-14 (D-G-16).
 
 ### G2: Merge (coordinator)
 
-- [ ] On a merge branch, so the base stays clean until the build passes:
+- [x] On a merge branch, so the base stays clean until the build passes (not needed: one branch, D-G-14, D-G-16):
   ```bash
   git switch -c feat/rocq-bls-merge feat/rocq-proofs-bls
   ```
@@ -174,17 +201,22 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   git merge --no-ff feat/rocq-bls-impl
   ```
   B goes first: it touches nothing outside `bls12-381/`. A brings the jets in `common/`.
-- [ ] Settle conflicts by these rules, and log each one. In `_CoqProject` and the justfile, keep both sides. In
+- [x] Settle conflicts by these rules, and log each one (none: nothing was merged). In `_CoqProject` and the justfile, keep both sides. In
   `common/` (if BN254's session also added `sig_all_hash`), keep one definition and check that both parts still
   build. A conflict in any other file means an ownership rule was broken: find the cause, and log it as a decision.
 
 ### G3: Build from clean (coordinator)
 
-- [ ] `cd proofs && just clean && just prove`: all three parts. Quote the reports of `CheckImpl.v` and `CheckMath.v`,
+- [x] `cd proofs && just clean && just prove`: all three parts. Quote the reports of `CheckImpl.v` and `CheckMath.v`,
   and record the time.
-- [ ] `just bls::prove-run` (A2's run), if A2 kept it.
-- [ ] Fast-forward the base: `git switch feat/rocq-proofs-bls && git merge --ff-only feat/rocq-bls-merge`. Push only
-  if the user asks.
+  Done for this part only (D-G-17): `just clean && just prove` stopped at BN254 at once (GNU Make 4 is gone from
+  this machine, macOS's make 3.81: "No rule to make target `.Makefile.rocq.d'"), then `just bls::prove` from
+  clean (after `just clean`): 103 files, green, 8 min 48 s (1621 s CPU); `CheckImpl.v` and `CheckMath.v`:
+  71 "Closed under the global context", 6 with `Hasse.hasse` only. BN254 and `common/` from clean: still to do.
+- [ ] `just bls::prove-run` (A2's run), if A2 kept it. It is kept (compiles all of `Generated/Main.v`, 14 GB,
+  D-A-03); not run in this session.
+- [x] Fast-forward the base: `git switch feat/rocq-proofs-bls && git merge --ff-only feat/rocq-bls-merge`. Push only
+  if the user asks. (Nothing to fast-forward: one branch.)
 
 ### G4: Docs (coordinator)
 
@@ -218,7 +250,18 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 
 ## Requests (copied from the tracks)
 
-- none
+Copied 2026-12-17 (G1); all settled.
+
+- R-B-01 (B, 2026-12-14) the form of labelled axiom 3: **answered** by the user the same day (D-B-18):
+  bilinearity on G1 x G2 is the hypothesis `bilinear_l` of the end theorem, not an `Axiom`.
+- R-B-02 (B to A, 2026-12-16) the witness's shape for `Degree.deg_S_prog`: **answered** by A
+  (`Impl.main_values_shape`, `q_coefs_length`, D-A-32); J1 reads it as `Join/Impl2Math.v`'s `sizes_main`, and
+  `WIN_COUNTS = WIN_PLAN` by `reflexivity` (`win_counts`).
+- R-B-03 (B to A, 2026-12-16) the values' links for `Sound.relations_sound`: **answered** on Z by A
+  (`Impl.main_values_links`, D-A-32); the key's side (the tables' entries and lines are c's) is J2's
+  `Join/Consts.v` (`prog_links`, D-G-19).
+- R-B-04 (B to the coordinator, 2026-12-16) the challenges as words for `BadCount`: **answered** by J1
+  (`Impl2Math.challenges`, `Sound.bad_r`, `bad_z`; D-G-20).
 
 ## Decisions (across the tracks)
 
@@ -298,6 +341,20 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   of `prove` (BN254 first) is D-G-11's. On `feat/rocq-bls-math` this was D-G-10, renumbered when that branch was
   rebased onto `feat/rocq-proofs-bls`. By: the user.
 
+- D-G-16 (2026-12-17) **G1-G2 on the one branch: nothing to merge; the requests settled; D-A-30's skipped check
+  stays skipped.** Both tracks committed on `feat/rocq-proofs-bls` (D-G-14), so `git merge-tree`, the merge branch
+  and the conflict rules have nothing to act on; G1-G3 reduce to "both tracks done, requests settled, build from
+  clean". R-B-01..04 are copied under **Requests** with their answers. D-A-30 left out A11's "each witness node is
+  used once" check; its argument (the theorem quantifies over every environment by name, and a real run gives one,
+  each name being one node of main's text) holds, so the join does not add it. By: me (the coordinator), the
+  session that started this one said the coordinator "may revisit it".
+- D-G-17 (2026-12-17) **GNU Make 4 is no longer on this machine; G3's build from clean covers BLS12-381 only.**
+  `/opt/homebrew/opt/make/libexec/gnubin` is gone (no Homebrew `make`), so `make` is macOS's 3.81. `just clean &&
+  just prove` stops at BN254's first step ("No rule to make target `.Makefile.rocq.d'", D-G-10's symptom), but
+  `just bls::prove` builds from clean with 3.81 (103 files, 8 min 48 s): its makefile (`_CoqProject.bls`) worked.
+  Installing GNU Make again is a download: it needs the user's OK (CLAUDE.md), so it is left to the user; G3's
+  all-parts build is to be redone then.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -312,3 +369,6 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   (D-G-14). The worktrees `../simple-groth16-bls-impl` and `../simple-groth16-bls-math` are left in place, unused.
 - 2026-12-11: Rocq 9.3.0 port (D-G-15). `just clean && just prove`: green in 5 min 29 s (340 s CPU); BN254's
   `Check.v` report is unchanged (its only axiom is `Hasse.hasse`).
+- 2026-12-17: G1-G3 (coordinator, D-G-16, D-G-17). Baseline `just bls::prove` green (103 files, 47 s). `just clean
+  && just prove` failed at BN254 (make 3.81); `just bls::prove` from clean: 103 files, 8 min 48 s wall, 1621 s CPU;
+  `CheckImpl.v` + `CheckMath.v`: 71 closed, 6 with `Hasse.hasse` only.
