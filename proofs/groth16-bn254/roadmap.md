@@ -518,8 +518,14 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
 
 ### M6b: Pairing-check algebra (L3)
 
-- [ ] By computation: r | Λ, 27 | h, 3 ∤ p⁶+1; the twist has no 2-torsion; no prime of r·h′ divides k − q at any
-  addition (`additions_avoid_q`).
+- [x] By computation: r | Λ, 27 | h, 3 ∤ p⁶+1; the twist has no 2-torsion; no prime of r·h′ divides k − q at any
+  addition (`additions_avoid_q`). Done: `Algebra/Counts.v` (Stdlib only): `r_dvd_lambda` (Λ = 6x + 2 + p − p² + p³),
+  `r_dvd_p6`, `h12_exact`, `h_27`, `p6_not3`, `lambda_coprime` (gcd(Λ/r, (p⁶+1)/r) = 1: honest values have a
+  witness); `TW` = r(2p − r) = L0·…·L4 (`tw_primes`), `twist_odd` (no 2-torsion follows with `card_E'`: M6b's
+  steps box); `kadds`/`kend` (the scalar k before each addition of ±B), `kend_ate` (6x + 2 before F1),
+  `additions_avoid_q` (gcd(k − q, TW) = 1 at the 21 additions), `frob_avoid` (for each (l, μ) of `PSI_EIGEN`: l ∤
+  6x + 2 − μ and l ∤ 6x + 2 + μ + μ²: F1 and F2 meet no T = Q on any prime component), `mu0_p` (μ on G2 is p mod r).
+  Trap: `simpl` on `(… - snd (l, mu)) mod fst (l, mu)` with the 178-bit l hangs (use `cbn [fst snd]`).
 - [ ] Parametricity: the relations at z are the polynomial relations evaluated at z.
 - [ ] Root counting gives the bad-challenge cases.
 - [ ] The torus T2 and compression; the T6 compression of the table factors (b0·b2 − b1² = κ).
@@ -854,3 +860,6 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   the Rocq definitions: constants, F_p2, the curve checks, the chord-tangent law and [k]B with slope certificates,
   ψ and the loop's added points, a step's line and the Frobenius in F_p[w]/M. All agree. Check.v: 7 entries. `just prove`: 218 closed, 4 with `Hasse.hasse` only.
   **M6a done.** Next: M6b.
+- 2026-12-18: M6b's first box done: `Algebra/Counts.v` (the residue witness's exponents, the twist's odd order, the
+  loop's scalars at each addition and at F1/F2 against the group's primes and ψ's eigenvalues). Check.v: 8 entries; 226
+  closed, 4 with `Hasse.hasse` only.

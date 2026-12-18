@@ -16,6 +16,7 @@ From BN254 Require Math.Fields Math.Flat Math.Fp2 Math.Curves Math.Constants Mat
 From Common Require Math.Affine Math.GroupLaw Math.PointGroup Math.GroupModel.
 From BN254 Require Math.GroupOrders.
 From BN254 Require Tests.CrossCheck.
+From BN254 Require Algebra.Counts.
 
 Goal True. Proof. idtac "reduce_exact (level 1): the CRT-Montgomery reduction is exact below CRT_MAX". Abort.
 Print Assumptions reduce_exact.
@@ -287,6 +288,15 @@ Print Assumptions Tests.CrossCheck.cross_mul.
 Print Assumptions Tests.CrossCheck.cross_psi.
 Print Assumptions Tests.CrossCheck.cross_lines.
 Print Assumptions Tests.CrossCheck.cross_frob.
+Goal True. Proof. idtac "M6b's facts by computation: r | LAMBDA, 27 | h, 3 does not divide p^6 + 1, gcd(LAMBDA/r, (p^6+1)/r) = 1; the twist's order r(2p - r) is odd; no addition of the loop meets T = Q (additions_avoid_q, frob_avoid), and the loop reaches 6x + 2". Abort.
+Print Assumptions Algebra.Counts.r_dvd_lambda.
+Print Assumptions Algebra.Counts.h_27.
+Print Assumptions Algebra.Counts.p6_not3.
+Print Assumptions Algebra.Counts.lambda_coprime.
+Print Assumptions Algebra.Counts.twist_odd.
+Print Assumptions Algebra.Counts.additions_avoid_q.
+Print Assumptions Algebra.Counts.frob_avoid.
+Print Assumptions Algebra.Counts.kend_ate.
 
 Goal True. Proof. idtac "Blocks (level 1): each F_p block of fp.py and curve.py: its word, bound and value in F_p". Abort.
 Print Assumptions mul_spec.
