@@ -24,7 +24,11 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
 - **Load and check:** `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make 4.4.1 first on
   PATH (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove` (107 files, from this
   folder's own `_CoqProject`, D-G-21; from clean about 9 min). `just prove` builds all three parts (17 min).
-- **Next:** nothing planned. G5 is left undone (D-G-22); J4 (CMR and pruning) waits for BN254's M7b.
+- **G5 done (2026-12-18, D-G-23):** `Zp`'s ring and `lt_const` are in `../common/theories/Cert/` (`ZpRing.v`,
+  `LtConst.v`), used by both parts; BN254's `Cert/Zp.v` and `Arith/Blocks.v` changed (no proof did). So BN254's
+  `Cert/Zp.v`, `Arith/Blocks.v` and BLS's `Base/Zp.v`, `Cert/IR.v`, `Main/Range.v` now depend on those two
+  `common/` files; BLS still builds from its own `_CoqProject` without BN254 (D-G-21).
+- **Next:** nothing planned. J4 (CMR and pruning) waits for BN254's M7b.
   `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
   witness in Rocq (A2's "not yet") is still not done.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
@@ -227,9 +231,13 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 
 ### G5: Promote shared lemmas to `common/` (coordinator, optional)
 
-- [ ] For each decision tagged "candidate for `common/`": move the lemma to `common/`, change both parts to import
+- [x] For each decision tagged "candidate for `common/`": move the lemma to `common/`, change both parts to import
   it, and check that BN254 and BLS12-381 still build. One commit per lemma group.
-  Not done, by choice (D-G-22): it would tie the two parts' builds together again.
+  Not done at first, by choice (D-G-22); done 2026-12-18 at the user's choice (D-G-23). Moved:
+  `../common/theories/Cert/ZpRing.v` (`Modulus`, `Make`: `eqp`, its instances, `Zp_ring`, `Zp_ext`, `Zp_morph`;
+  both parts' `Zp.v` `Include` it) and `../common/theories/Cert/LtConst.v` (`lt_const_t`, `lt_const_spec`,
+  `and1_t`, `or1_t`). Skipped, with reasons in D-G-23: `ptrack`, `bshp`, `abstr` (BLS's IR, diverged from BN254's)
+  and `ttail` (no BN254 user). No proof changed; the four `Print Assumptions` reports are as before.
 
 ### J1: `main_sound` (coordinator, after G3)
 
@@ -497,3 +505,6 @@ Copied 2026-12-17 (G1); all settled.
   `just prove` recompiled 102 files (nearly all of BN254 and BLS12-381 depend on `Zp.v`): green, 22 min 7 s
   (2115 s CPU). Reports: BLS 75 closed, 7 with `Hasse.hasse` only; BN254 211 and 4; all four identical to the
   baseline's.
+- 2026-12-18: G5 (D-G-23), group 2, `Cert/LtConst.v`. `just prove` recompiled 78 files (BN254 from `Arith/Blocks.v`,
+  BLS12-381 from `Cert/IR.v`): green, 21 min 43 s (1542 s CPU). The four reports again identical to the
+  baseline's. G5 took one session.

@@ -65,6 +65,7 @@ From `common/` (root `Common`), unchanged:
 
 - the Simplicity model (`Simplicity/`), `Cert/Lift.v`, and the translators `simpl2rocq.py`, `wit2rocq.py`;
 - `Cert/ZpRing.v` (since G5): `ring` modulo any p, which `Base/Zp.v` instantiates with BLS12-381's p;
+- `Cert/LtConst.v` (since G5): `lt_const_t`, `lt_const_spec` (x < r in `Main/Range.v`), `and1_t`, `or1_t`;
 - `Math/Prime.v`: Pocklington certificates, for p (381 bits) and r (255 bits);
 - `Math/Affine.v`, `Math/GroupLaw.v`, `Math/PointGroup.v`, `Math/Hasse.v`, `Math/GroupModel.v`: y^2 = x^3 + b over
   any field, as a group, with the slope-checked model for group-order certificates. BLS12-381's E has b = 4.

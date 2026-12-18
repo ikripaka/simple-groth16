@@ -14,6 +14,7 @@
 
 From Stdlib Require Import ZArith Bool List Lia.
 From Common Require Import Simplicity.Value Simplicity.Jets Simplicity.Term Simplicity.Layout.
+From Common Require Import Cert.LtConst.
 From BLS12381 Require Import Arith.Constants Arith.Montgomery Generated.Cores Arith.Blocks Arith.Dot.
 Import ListNotations.
 Open Scope Z_scope.
@@ -79,8 +80,6 @@ Definition konst_t (k0 k1 : Z) : term := Comp Unit (Const 9 (k0 * 2 ^ 256 + k1))
 
 (** [Fp.is_zero_flag d] ([fp.py]): d's two words (X0, X1) compared with (k0, k1) = [fp.split] (i q) for every
     i <= n = d.hi // q, or-ed left to right; [Fp.zero_check] verifies the flag ([BZero], A9). *)
-Definition and1_t (a b : term) : term := Comp (Pair a b) (Jet And1).
-Definition or1_t (a b : term) : term := Comp (Pair a b) (Jet Or1).
 Definition zk0 (i : nat) : Z := (Z.of_nat i * q) mod p_s.
 Definition zk1 (i : nat) : Z := (Z.of_nat i * q) / p_s.
 Definition zcand (i : nat) : term :=
