@@ -108,6 +108,26 @@ level below, never from its code.
   (F | N−1, F² > N, a^(N−1) ≡ 1, gcd(a^((N−1)/q) − 1, N) = 1 for the primes q of F), and a checker of list-shaped
   certificates (each factor proven earlier in the list or 2), so p and r prime with no axioms (Stdlib has neither
   Fermat nor Pocklington; CoqPrime would be a download).
+- **M6b (in progress, started 2026-12-18; M6a done the same day, `8059424`):** done and committed: box 1
+  (`Algebra/Counts.v`, `f74f817`), parametricity (`Algebra/Param.v`, `4c42dba`), root counting
+  (`Algebra/RootCount.v`, `cfb4d93`), the torus (`Algebra/Torus.v`, `5656d83`). `Check.v`: 247 closed, 4 with
+  `Hasse.hasse` only. **Stopped at (2026-12-18):** after the torus box (long context). **Next step:** the T6 box
+  (plan in its box below: new `Algebra/T6.v`, σ in F_p12 through `Param.ring_at Flat.E w12`). Then, in order,
+  each adapted from BLS12-381's track B (`../bls12-381/theories/Algebra/`, see `../bls12-381/ARCHITECTURE.md`;
+  never edit BLS's files):
+  (1) residue: `Algebra/Residue.v` from BLS's (D-B-10) with Λ = `Counts.LAMBDA` = 6x + 2 + p − p² + p³, h =
+  `Counts.H12`; soundness needs only "E(f) = c^Λ, c ∈ T2 ⇒ f^h = 1" (`r_dvd_lambda`, `T2_exp`); the program's form
+  is u·π(c⁻¹)·π²(c)·π³(c⁻¹) = τ (`Relations.last_relation`, `Frobenius.frob_tw`), c^Λ = c^(6x+2)·π(c)·π²(c)⁻¹·π³(c)
+  (BLS: `lambda_split`). (2) steps: `Algebra/Steps.v` from BLS's (D-B-11): slopes ⇒ the group law (`Lines.v`'s
+  `slope_add_iff`/`slope_dbl_iff`; y ≠ 0 by `Counts.twist_odd` and `GroupOrders.card_E'`; T ≠ ±Q at A± by
+  `Counts.additions_avoid_q` with `GroupOrders.cyclic_E'`, at F1/F2 by `Counts.frob_avoid` with
+  `GroupOrders.psi_eigen`); the end check x, y = −ψ³(B)'s (`Relations.relations`' last two before the last
+  relation) gives [6x + 2]B + ψ(B) − ψ²(B) = −ψ³(B), so [6x+2 + μ − μ² + μ³]B_l = O on each prime component l:
+  add to `Counts.v` that l ∤ 6x + 2 + μ − μ² + μ³ for l ≠ r, then B ∈ G2. (3) the links and `relations_sound`:
+  BLS's `Link.v`, `LinkMiller.v`, `MillerSpec.v`, `Core.v`, `PairNeg.v`, `Sound.v`, changed for BN254's state
+  (x, y, N, D: D(w) = N(−w), committed a ± w), the D-type lines (`Math/Lines.v`: `line_untwist`), A−, F1, F2, the
+  window factors (T6 box) and the last relation with π, π², π³. M7a (spec, keys) follows BLS's `Spec/` and
+  `Keys/` (`keys_ok`, bilinearity as a hypothesis, D-B-17/18); M7b after both.
 - **M7b (paused):** (c) M7b (the model gains `sig_all_hash`, then main = `main_with` its
   binding by reflexivity, and the binding box). Earlier plan for `main_impl` (main's
   whole run: `main = comp w_in (comp (pair (comp @O (comp X unit)) (comp (pair n10970 @OO) n10974)) unit)`, X =
