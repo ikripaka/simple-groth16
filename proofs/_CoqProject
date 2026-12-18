@@ -203,4 +203,6 @@ bls12-381/theories/CheckMath.v
 #
 # ---- BLS12381 join (coordinator, J1-J3)
 bls12-381/theories/Join/Consts.v
+bls12-381/theories/Join/Impl2Math.v
+bls12-381/theories/Join/Sound.v
 # ---- end of join

@@ -232,10 +232,16 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 
 ### J1: `main_sound` (coordinator, after G3)
 
-- [ ] `Join/Impl2Math.v`: `ImplFacts` (A11) implies the hypotheses of `root_count` (B8). Here go the bridges that
+- [x] `Join/Impl2Math.v`: `ImplFacts` (A11) implies the hypotheses of `root_count` (B8). Here go the bridges that
   need both sides, such as A's block-level F_p2 helpers versus MathComp's F_p2 (BN254's `Math/Fp2.v` pattern),
   and A's constants versus B's.
-- [ ] `Join/Sound.v`: `main_sound`, the composition of `main_impl`, `root_count` and `relations_sound`.
+  `eqp_phi`; `on_g1_E`, `on_g1_neg_E`, `on_g2_E'` (`Base.OnCurve` as `on_E`, `on_E'` on `tower_mc`, via
+  `psi2_mul`, `psi2_u2add`); `proof_of E RW ZW` (A = −(rho 3, rho 4), B, C), `links_P`, `links_B`, `links_C`,
+  `curves_of`; `sizes_main` (R-B-02), `win_counts` (`WIN_COUNTS = WIN_PLAN`, `reflexivity`); `eq_at_z` (A's
+  `eqp … (peval … · (z^12 − 2z^6 + 2))` as `phi S = (pphi q · M).[phi z]`); `cR`, `cR_nz`, `challenges` (R-B-04).
+- [x] `Join/Sound.v`: `main_sound`, the composition of `main_impl`, `root_count` and `relations_sound`.
+  `main_sound` (D-G-18): `main_impl`, then `RootProg.root_count_prog` and, in its first case,
+  `Sound.relations_verify`; `bad_r`, `bad_z` (with `size_Gp`: size G <= 164 by `Degree.deg_SQM`), `fs_ok`.
 
 ### J2: The key's constants (coordinator)
 
@@ -371,6 +377,24 @@ Copied 2026-12-17 (G1); all settled.
   `keys_ok vk c` is; for the fixture's `KC` it is a computation (`plan_chk` 437 s, `top_chk` 8 s, the lines 5 s),
   so it goes with track B's `RunKeys.v` (37 min) in `just bls::check-join`, out of `prove`. By: me.
 
+- D-G-18 (2026-12-17) **`main_sound`'s statement.** The roadmap's sketch `Groth16Verify vk x pi /\ Bound x tx \/
+  BadChallenge r \/ BadChallenge z` made concrete: for any key vk with one public input and any constants c with
+  `keys_ok vk c`, `chk_points vk` (B's checkers) and `prog_consts c` (J2), given `bilinear_l` (D-B-18) and the
+  witness's types (`main_impl`'s hypotheses: `inputs_ok`, `leaves_typed`, `qs_ok`, w_in's and wq's values), a run
+  `eval w (main_top sighash) VUnit = Some u` gives `X = bound_x sighash e /\ fs_ok /\ (verify tower_mc vk
+  (proof_of E RW ZW) [X] \/ bad_r \/ bad_z)`. The binding and the hashes hold in every case, so they sit outside the
+  disjunction. The proof is the one main reads: A = (rho 3, −rho 4 mod p), since the witness gives −A (P = −A in
+  the relations). The key's checks stay hypotheses, not facts about one key, so `prove` stays fast; the fixture
+  closes them in `Join/Fixture.v` (D-G-19). Options for the bad cases: (a) say "r is bad" with B's `bad2_set` on
+  F_p values; (b) the same on the words, through `cR`. Chose (b), D-G-20. By: me.
+- D-G-20 (2026-12-17) **R-B-04: the challenges as words.** A gives r = `wval RW`, r2 = `fe2 (RW mod 2^128) 0`,
+  z = `wval ZW` (`Start.rho_of` 1, 2, 0); `fe2 W 0 = (W · R^-1) mod p` and `wval W = fe2 W 0 · 1 + 0`, so
+  phi(r) = cR·phi(RW), phi(r2) = cR·phi(RW mod 2^128), phi(z) = cR·phi(ZW) with cR = phi(R^-1) ≠ 0 (`cR_nz`, from
+  `R_inv_spec`: ρ²·R^-1 ≡ 1). These are `BadCount.rch`, `r2ch` and `bad_z_words`' c·phi(w) with c = cR and RW =
+  `wordz (h, l)` for its halves, so `bad_words` (at most 13·71·2^128 words) and `bad_z_words` (fewer than size G,
+  at most 164) count the words that make `bad_r`, `bad_z` true. The probability over SHA-256 stays outside Rocq
+  (labelled item 5). By: me.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -393,3 +417,8 @@ Copied 2026-12-17 (G1); all settled.
   > 10 min): use `cbn [wins_chk]`; MathComp's `ring` needs `ring_tactic` imported, and on `F6` only through a lemma
   over an abstract `comNzRingType` (`flat_id`); `rmorphD` on `qpolyC` leaves canonical wrappers that `rewrite`
   cannot match: use `qpolyCD`/`qpolyCN`/`qpolyCM`.
+- 2026-12-17: J1, `Join/Impl2Math.v` (1 s), `Join/Sound.v` (`main_sound`, `Qed` 0.01 s). Traps: `phi` of A's large
+  constants (R^-1) hangs, since `phi` unfolds to unary nats: state such steps over variables (`unit_nz`,
+  `phi_fe2_gen`); unifying `phi ?r` with `cR * phi RW` (in `apply: leq_trans (deg_SQM …)`) hangs the same way:
+  give the arguments; `apply: relations_verify … => //` hung (open evars, `done` on large goals): build each
+  premise as a named term; `!=` on `'F_pn` needs `fintype` imported, `bad2_set`'s `\in` needs `finset`.
