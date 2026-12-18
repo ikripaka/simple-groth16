@@ -1,8 +1,61 @@
-# BLS12-381 proofs (not started)
+# BLS12-381 proofs
 
-Proofs about the BLS12-381 verifiers of `groth/bls12_381/`: Groth16 first (`verifier.py`, `pairing.py`), fflonk
-later (`fflonk.py`, `msm.py`). Logical root `BLS12381`: add `-Q bls12-381/theories BLS12381` to `../_CoqProject`
-with the first file. Nothing here may be imported by `common/`.
+Proofs about simple-groth16's BLS12-381 Groth16 verifier `main` (`groth/bls12_381/`: `verifier.py`, `pairing.py`),
+for the key in `examples/multiplier_bls12381` (one public input, bound to the spending transaction). fflonk
+(`fflonk.py`, `msm.py`) comes later. Logical root `BLS12381`; nothing here may be imported by `common/`.
+How the parts fit, file by file: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## What is proven
+
+The end theorem is `main_sound` (`theories/Join/Sound.v`): if `main` accepts a witness, then the public input X is
+bound to the transaction (X = SHA-256(sighash ‖ e) mod 2^253), the challenges r and z are SHA-256 of the
+transcript, and either Groth16 Verify accepts the proof (A, B, C) that `main` read, for X (A and C on E, B on E′ and
+in G2, X < r, e(A, B) = e(α, β)·e(L, γ)·e(C, δ)), or a challenge was bad: (r, r2) in a set of at most
+13·71·2^128 words, or z a root of a nonzero polynomial of size at most 164. Its hypotheses: bilinearity of the
+pairing (`bilinear_l`), and a key whose constants pass track B's checker and are `main`'s (for the fixture's key
+these are computations: `Join/Fixture.v`'s `main_sound_fixture`, `just bls::check-join`). `Check.v`'s
+`Print Assumptions main_sound` lists one axiom, `Common.Math.Hasse.hasse`.
+
+| Steps | Theorem | Where | What it says |
+| --- | --- | --- | --- |
+| A1–A2 | the jets, `main` translated | `common/`, `Tests/` | the seven missing jets in the model; `main` runs in it |
+| A3 | `Relations` | `Pairing/Relations.v` | the polynomial relations the program checks, over any ring |
+| A4–A6 | two-word blocks, the checker | `Arith/`, `Cert/IR.v` | F_p in two words, Montgomery with R = ρ², checked block by block |
+| A7–A8 | `main_loop_ok` | `Main/LoopInv.v` … `Main/Values.v` | the 68 steps keep the loop invariant |
+| A9–A10 | `main_end`, `main_final_ok`, `main_range` | `Main/Setup*.v`, `Main/Final*.v`, `Main/Range.v` | setup, curve checks, S(z) ≡ Q(z)·M(z), X < r |
+| A11 | `main_impl`, `main_bind_spec` | `Main/Impl.v` | acceptance ⇒ the facts at z, the binding, the hashes |
+| B1–B3 | `p_prime`, `r_prime`; the tower, the flat form | `Math/` | the fields |
+| B4–B6 | `psi_on`, `card_E`, `g2_member` | `Math/` | curves, ψ, group orders, G2 membership |
+| B7–B8 | `residue`, `root_count_prog`, `relations_sound`, `bad_words` | `Algebra/` | relations ⇒ pairing equation, or a bad challenge |
+| B9 | `verify_equation`, `keys_sound` | `Spec/`, `Keys/` | Groth16 Verify as a spec; the key's constants checked |
+| J1 | `main_sound` | `Join/Impl2Math.v`, `Join/Sound.v` | A's facts read in F_p, composed with B's theorems |
+| J2 | `prog_links` | `Join/Consts.v`, `Join/Fixture.v` | `main`'s tables and lines are the key's constants |
+| J3 | the report | `Check.v` | `CheckImpl.v`, `CheckMath.v`, and `main_sound`'s assumptions |
+
+## Layout
+
+```text
+bls12-381/
+├── theories/
+│   ├── Base/        p, r, x, F_p2 on Z; eqp; on_g1, on_g2 (shared, frozen at G0)
+│   ├── Arith/ Cert/ Functions/ Pairing/ Main/ Tests/    track A: the program (CheckImpl.v)
+│   ├── Math/ Algebra/ Spec/ Keys/                       track B: the math (CheckMath.v)
+│   ├── Join/        the join: Consts.v, Impl2Math.v, Sound.v; Fixture.v (out of prove)
+│   ├── Check.v      the report
+│   └── Generated/   written by gen-impl and gen-math, not committed
+├── tools/           the generators (track A's and B's)
+└── justfile         main, translate, prove, prove-run, run-spec, check-keys, check-join, clean
+```
+
+## How to run
+
+From `proofs/`, after loading the Rocq switch (CLAUDE.md, step 1):
+
+- `just bls::prove`: regenerates `main` and the generated files, builds the 107 files of `_CoqProject` and prints
+  `CheckImpl.v`, `CheckMath.v` and `Check.v`. About 9 min from clean, under a minute when up to date.
+- `just bls::check-join`: `main_sound` for the fixture's key; runs `check-keys` (track B's `Keys/RunKeys.v`,
+  about 37 min) and `Join/Fixture.v` (about 8 min).
+- `just bls::run-spec`, `just bls::test-bilinear`, `just bls::prove-run`: track B's and A's longer runs.
 
 ## What carries over
 
@@ -18,7 +71,7 @@ From `groth16-bn254/` as a pattern, not as code: the block IR and its checker (`
 
 ## What is new
 
-| Area | BN254 (done) | BLS12-381 (to do) | Source |
+| Area | BN254 | BLS12-381 | Source |
 | --- | --- | --- | --- |
 | F_p arithmetic | one word, `Arith/Blocks.v` | two words in base rho, Montgomery with R = rho^2, five products per term | `fp.py` |
 | F_r | not needed by Groth16 | one word with less room (fflonk only) | `fr.py` |
@@ -33,36 +86,7 @@ From `groth16-bn254/` as a pattern, not as code: the block IR and its checker (`
 The plain-Python reference `groth/bls12_381/ref.py` is not cross-checked against py_ecc (its docstring names
 `tests/test_bls12_381_ref.py`, which does not exist); `tests/test_bls_pairing.py` checks the curve facts numerically.
 
-## Recipes
+## The plan
 
-`just bls::main` (or `just main` here) writes simple-groth16's BLS12-381 Groth16 program for
-`examples/multiplier_bls12381`'s key, one public input, into `build/proofs/bls12-381/main.simpl`: 8.3 MB, 142.9 M mWU
-before padding, about 5 s. `just bls::translate` translates it with `common/tools/simpl2rocq.py`; `just bls::prove`
-builds `theories/` once it has files.
-
-## First gap: jets the model lacks
-
-`translate` stops today: the program uses seven jets that `common/theories/Simplicity/Jets.v` (and the
-translator's table) do not have. Counts are uses in `main.simpl`:
-
-| jet | uses | note |
-| --- | --- | --- |
-| `scalar_negate` | 206 | |
-| `is_zero_64` | 160 | |
-| `fe_is_zero`, `scalar_is_zero` | 1 each | |
-| `and_8` | 1 | |
-| `sha_256_iv` | 1 | |
-| `sig_all_hash` | 1 | the binding; BN254's `main` needs it too (its M7b) |
-
-Adding them to the common model (their `jet_sem`, and the translator's table) is the first step here, and a
-common one: BN254's M7b needs `sig_all_hash` as well.
-
-## Order
-
-As for BN254 (`../groth16-bn254/roadmap.md`): the math (fields, curves, group orders: the M6a of this curve) can
-start at once on `common/`; the implementation (two-word blocks, then the step functions, then `main`) needs the
-two-word block library first.
-
-The plan, for two sessions in parallel: [CLAUDE.md](CLAUDE.md) (start here), [roadmap.md](roadmap.md) (the split,
-the sync point, the merge, the join), [roadmap-impl.md](roadmap-impl.md) (track A, the program) and
-[roadmap-math.md](roadmap-math.md) (track B, the math).
+[CLAUDE.md](CLAUDE.md) (start here), [roadmap.md](roadmap.md) (the split, the merge, the join),
+[roadmap-impl.md](roadmap-impl.md) (track A, the program) and [roadmap-math.md](roadmap-math.md) (track B, the math).

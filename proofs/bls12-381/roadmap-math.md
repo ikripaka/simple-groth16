@@ -11,6 +11,10 @@ prefix: `bls-math:`.
 
 ## Resume here
 
+- **Joined (2026-12-17, the coordinator, G4):** this track's results are used by `Join/Sound.v`'s `main_sound`
+  (J1 `980c71f`, J2 `e7beb1f`, J3 `7f802ea`) on `feat/rocq-proofs-bls`. There was no merge commit: one branch since
+  D-G-14. See `roadmap.md`, **Resume here**.
+
 - **Branch:** `feat/rocq-proofs-bls`, in the main checkout `simple-groth16/` (D-G-14). `feat/rocq-bls-math` was
   rebased onto it on 2026-12-16 (D-B-19) and merged by the user (PR #3, `ac4e5dc`); track B commits here since.
   G0 is `6d8fe1d` (A's).

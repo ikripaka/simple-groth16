@@ -10,7 +10,7 @@ The proofs are in three parts, each a Rocq logical root:
 | --- | --- | --- | --- |
 | [common/](common/) | `Common` | what holds for any curve and protocol: the Simplicity model and its tools, primality certificates, the group law of y² = x³ + b, the chord-tangent formulas and their lines, the slope-checked model of the group law | proven, shared |
 | [groth16-bn254/](groth16-bn254/) | `BN254` | the Groth16 verifier on BN254: the F_p blocks, the 9 functions, `main` and the export, BN254's fields, curves and groups | M0–M5 done, M6a in progress, M6b–M11 open |
-| [bls12-381/](bls12-381/) | `BLS12381` | the verifiers on BLS12-381 (`groth/bls12_381/`) | not started: [bls12-381/README.md](bls12-381/README.md) |
+| [bls12-381/](bls12-381/) | `BLS12381` | the Groth16 verifier on BLS12-381 (`groth/bls12_381/`): the two-word F_p blocks, `main`, the fields, curves, groups and pairing, and the join `main_sound` | Groth16 done (A1–A11, B1–B9, J1–J3; rests on Hasse's bound, with bilinearity a hypothesis): [bls12-381/README.md](bls12-381/README.md) |
 
 `common` imports nothing from the other two. The rest of this file is about the BN254 part unless it
 says otherwise; paths under "Where" are relative to the part's `theories/`.
@@ -164,7 +164,7 @@ A theorem is only as good as what it assumes. The full list:
 ```text
 proofs/
 ├── justfile                       prove, clean; loads the parts' justfiles as modules common, bn254, bls
-├── _CoqProject                    the three roots: Common, BN254 (BLS12381 with its first file)
+├── _CoqProject                    the three roots: Common, BN254, BLS12381
 ├── common/                        root Common: imports nothing from the other parts
 │   ├── theories/
 │   │   ├── Simplicity/            level 0: the model
@@ -198,8 +198,11 @@ proofs/
 │   │   └── Generated/             written by just prove, not committed
 │   ├── tools/                     export.py, rel2rocq.py, loop2rocq.py, group_data.py, prime_cert.py
 │   └── justfile                   export, main, prove, prove-run, clean
-└── bls12-381/                     root BLS12381: not started (README.md)
-    └── justfile                   main, translate, prove, clean
+└── bls12-381/                     root BLS12381: Groth16's main_sound (README.md, ARCHITECTURE.md)
+    ├── theories/                  Base/; track A: Arith/ Cert/ Functions/ Pairing/ Main/ (CheckImpl.v);
+    │                              track B: Math/ Algebra/ Spec/ Keys/ (CheckMath.v); Join/, Check.v
+    ├── tools/                     the generators (ir2rocq.py, top2rocq.py, keys2rocq.py, ...)
+    └── justfile                   main, translate, prove, prove-run, run-spec, check-keys, check-join, clean
 ```
 
 The pilot's program is `../examples/fp_mul.simpl`. The next steps are the milestones in

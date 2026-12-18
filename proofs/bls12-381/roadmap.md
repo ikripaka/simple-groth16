@@ -8,30 +8,24 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
 ## Resume here
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch for all work since D-G-14).
-- **Stopped at (2026-12-17, the user asked to stop): the join's code is written and builds, but NOTHING IS COMMITTED
-  and no box is ticked yet.** Uncommitted: `theories/Join/Consts.v` (J2: `prog_consts`, `prog_links`),
-  `Join/Impl2Math.v` (J1 bridges: `curves_of`, `eq_at_z`, `challenges`, `sizes_main`), `Join/Sound.v`
-  (`main_sound`, proven), `Check.v` (J3: `Print Assumptions main_sound` = `Hasse.hasse` only), `Join/Fixture.v`
-  (not yet compiled: needs `just bls::check-join`, about 45 min), the `_CoqProject` join block, the justfile's
-  `check-join` recipe, and this section. Checked by hand on 2026-12-17: `prog_consts KC`'s three parts pass on the
-  fixture (`LINES = k_lines KC` 4.8 s, `top_chk` 8.1 s, `plan_chk` 437 s). Clean `just bls::prove` (before the
-  join files): 103 files, 8 min 48 s.
-  **Next:** run `just bls::prove` (107 files), then `just bls::check-join` in the background; tick G1-G4 and
-  J1-J3 with notes; add D-G-16 (main_sound's statement), D-G-17 (J2 by flat coefficients, the fixture check out of
-  `prove`), D-G-18 (R-B-04: r, r2, z = cR phi(word), cR = phi(R^-1)), D-G-19 (GNU Make 4 is gone: BN254's clean
-  build fails, `bls::prove` works with make 3.81), D-G-20 (D-A-30 not revisited: its argument holds); copy R-B-01..04
-  to Requests; G4's READMEs; Log; then commit box by box (`bls: ...`).
-- **What `main_sound` says** (D-G-16): for a key vk with one public input whose constants c pass track B's checker
+- **Stopped at (2026-12-18): THE JOIN IS DONE.** Both tracks done; G1-G4 and J1-J3 ticked (G3's all-parts build
+  and `prove-run` excepted, below). Commits: `18211da` (G1-G3), `e7beb1f` (J2, `Join/Consts.v`), `980c71f` (J1,
+  `Join/Impl2Math.v`, `Join/Sound.v`), `7f802ea` (J3, `Check.v`, `Join/Fixture.v`), then G4 (the READMEs). Not
+  pushed. `Join/Sound.v`'s `main_sound` is proven; `Check.v`'s `Print Assumptions main_sound` lists only
+  `Hasse.hasse` (labelled axiom 2); bilinearity is the hypothesis `bilinear_l` (D-B-18). For the fixture's key,
+  `just bls::check-join` (54 min) proves `main_sound_fixture`: the key's checks are discharged, `bilinear_l` is
+  the only hypothesis left.
+- **What `main_sound` says** (D-G-18): for a key vk with one public input whose constants c pass track B's checker
   (`keys_ok`, `chk_points`) and are main's (`prog_consts c`, J2), and the witness's types (as `main_impl`): if
   `main_top sighash` runs to `Some u`, then X = `bound_x sighash e` (the binding), r and z are SHA-256 of the
   transcript (`fs_ok`), and `verify tower_mc vk (proof_of E RW ZW) [X]` (Groth16 Verify: A, C on E, B on E' and in
   G2, X < r, the pairing equation), or `bad_r` ((r, r2) = (cR phi(RW), cR phi(RW mod 2^128)) in `bad2_set`), or
   `bad_z` (z = cR phi(ZW) a root of the nonzero G = S - Q M, size G <= 164).
 - **Load and check:** `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, then
-  `cd proofs && just bls::prove` (103 + 4 files; from clean about 9 min). GNU Make 4 is gone from this machine
-  (D-G-19): `just bls::prove` works with macOS's make 3.81, but `just prove` (BN254's part) does not.
+  `cd proofs && just bls::prove` (107 files; from clean about 9 min). GNU Make 4 is gone from this machine
+  (D-G-17): `just bls::prove` works with macOS's make 3.81, but `just prove` (BN254's part) does not.
 - **Next (optional, none started):** G5 (shared lemmas to `common/`); J4 (CMR and pruning, with BN254's M7b);
-  `just prove` for all three parts from clean once GNU Make is back (needs the user's OK to install, D-G-19);
+  `just prove` for all three parts from clean once GNU Make is back (needs the user's OK to install, D-G-17);
   `just bls::prove-run` (A2's run of the whole `Generated/Main.v`, 14 GB) was not run here.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
   (`git log --format=%h -1 --grep='bls: G0 base'`).
@@ -220,10 +214,12 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 
 ### G4: Docs (coordinator)
 
-- [ ] `README.md` (in `bls12-381/`): "What is proven", a table built from the tracks' ticked boxes (as BN254's README
+- [x] `README.md` (in `bls12-381/`): "What is proven", a table built from the tracks' ticked boxes (as BN254's README
   has), the layout, and how to run. Remove "(not started)".
-- [ ] `../README.md`: the BLS12-381 row of the parts table, and the layout.
-- [ ] Mark both track roadmaps as merged under their **Resume here**, with the merge commit.
+  Also dropped its stale "Recipes", "First gap" and "Order" sections; links `ARCHITECTURE.md` (the user's).
+- [x] `../README.md`: the BLS12-381 row of the parts table, and the layout.
+- [x] Mark both track roadmaps as merged under their **Resume here**, with the merge commit (no merge commit: the
+  J commits instead, D-G-16).
 
 ### G5: Promote shared lemmas to `common/` (coordinator, optional)
 
@@ -431,3 +427,5 @@ Copied 2026-12-17 (G1); all settled.
   `run_b1` 710 s, `run_top` 857 s), `FixtureKeys.v` (`run_points` 428 s), then `Join/Fixture.v`
   (`fixture_lines` 5 s, `fixture_plan` 458 s, `fixture_top` 7 s): `main_sound_fixture`, `Hasse.hasse` only.
   The join took one session (2026-12-17/18, stopped once by the user).
+- 2026-12-18: G4: `bls12-381/README.md` (what is proven, layout, how to run), `../README.md` (the row, the layout),
+  both track roadmaps marked joined.

@@ -9,6 +9,10 @@ prefix: `bls-impl:`.
 
 ## Resume here
 
+- **Joined (2026-12-17, the coordinator, G4):** this track's results are used by `Join/Sound.v`'s `main_sound`
+  (J1 `980c71f`, J2 `e7beb1f`, J3 `7f802ea`) on `feat/rocq-proofs-bls`. There was no merge commit: one branch since
+  D-G-14. See `roadmap.md`, **Resume here**.
+
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch since 2026-12-10, D-G-14; the work up
   to `5954872` was on `feat/rocq-bls-impl`, merged at `e1c909a`).
 - **Stopped at (2026-12-17, last commit is the one with this text): TRACK A IS DONE.** A1–A11 ticked; `CheckImpl.v`
