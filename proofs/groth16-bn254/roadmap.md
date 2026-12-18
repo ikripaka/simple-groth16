@@ -110,9 +110,8 @@ level below, never from its code.
   Fermat nor Pocklington; CoqPrime would be a download).
 - **M6b (in progress, started 2026-12-18; M6a done the same day, `8059424`):** done and committed: box 1
   (`Algebra/Counts.v`, `f74f817`), parametricity (`Algebra/Param.v`, `4c42dba`), root counting
-  (`Algebra/RootCount.v`, `cfb4d93`), the torus (`Algebra/Torus.v`, `5656d83`). `Check.v`: 247 closed, 4 with
-  `Hasse.hasse` only. **Stopped at (2026-12-18):** after the torus box (long context). **Next step:** the T6 box
-  (plan in its box below: new `Algebra/T6.v`, σ in F_p12 through `Param.ring_at Flat.E w12`). Then, in order,
+  (`Algebra/RootCount.v`, `cfb4d93`), the torus (`Algebra/Torus.v`, `5656d83`), the T6 box (`Algebra/T6.v`).
+  `Check.v`: 257 closed, 4 with `Hasse.hasse` only. **Next step:** the residue box. Then, in order,
   each adapted from BLS12-381's track B (`../bls12-381/theories/Algebra/`, see `../bls12-381/ARCHITECTURE.md`;
   never edit BLS's files):
   (1) residue: `Algebra/Residue.v` from BLS's (D-B-10) with Λ = `Counts.LAMBDA` = 6x + 2 + p − p² + p³, h =
@@ -567,12 +566,17 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
   F_p6), `conj_w`, `conj_hm` (flat form: r(w) ↦ r(−w)), `conj_fix`, `w_notF6`, `aw_neq0`; `T2`, `T2_exp` (f^(p⁶+1)
   = 1), `T2M`, `T2V`, `T2X`, `T2_inv`; `easy` (E(f) = conj(f)/f), `easy_T2`; `cw a` = (a + w)/(a − w), `cw_T2`,
   `easy_aw` (E(a + w) = (cw a)⁻¹); `compress` (g ∈ T2, g ≠ 1 ⇒ g = cw a).
-- [ ] The T6 compression of the table factors (b0·b2 − b1² = κ). Split off from the torus box (2026-12-18). Plan: in
-  F_p12 (`Param.ring_at Flat.E w12`), `Relations.sigma` of (b1, b2) is σ = (κ + b1²) w + b1 b2 w³ + b2² w⁵ with b_i
-  read by `psi2` (Relations' `phi` is a0 + a1(w⁶ − 9), and w⁶ = 9 + u: `Flat.w12_6`); σ is odd, so conj σ = −σ
-  (`conj_w`, `conj_C12`), and g = (σ + b2)/(σ − b2) is in T2 when σ ± b2 ≠ 0; with b0 = (κ + b1²)/b2 (b2 ≠ 0),
-  b0 b2 − b1² = κ and σ = b2 s, s = b0 w + b1 w³ + b2 w⁵, so g = (s + 1)/(s − 1). That the table's g are the key's
-  2^k-th roots of e(IC_i, γ)-products is M7a's checker (BLS: `Keys/Windows.v`, `Keys/Constants.v`).
+- [x] The T6 compression of the table factors (b0·b2 − b1² = κ). Split off from the torus box (2026-12-18). Done:
+  `Algebra/T6.v`: `R12` (= `Param.ring_at Flat.E w12`), `phi12` (an F_p2 constant is `emb (psi2 a)`), `sigma12` (σ =
+  (κ + b1²) w + b1 b2 w³ + b2² w⁵, `sig`), `sig_conj` (conj σ = −σ), `fac_conj`, `fac_neq0` (σ ± b2 ≠ 0 when b2 ≠
+  0), `gfac_T2` (g = (σ + b2)/(σ − b2) ∈ T2), `easy_fac` (E(σ + b2) = −g⁻¹), `b0_kappa`, `sig_s`, `gfac_s` (g = (s +
+  1)/(s − 1), s = b0 w + b1 w³ + b2 w⁵); a step's windows: `wfold12` (the fold is (N·pN, D·pD)), `conj_pN`,
+  `conj_wN` (with the extra w for an odd count, D's factor is conj of N's), `wN_neq0`. Traps: MathComp's `ring`
+  follows `emb`/`psi2` into a constant (κ) down to its huge nat and segfaults, and a `rewrite` with `emb (κ + …)`
+  unifies κ with other terms (segfault); it also hangs on goals with `w12` atoms: generalize every atom (`move:
+  (emb _) w12 => …`) before `ring`, and state such identities over variables (`sig_expand`, `sig_s_gen`). An
+  `apply: div_eq => //` hung in `done`: give side conditions by name. T6.vo ~95 s. That the table's g are the
+  key's 2^k-th roots of e(IC_i, γ)-products is M7a's checker (BLS: `Keys/Windows.v`, `Keys/Constants.v`).
 - [ ] The residue-witness theorem in torus form.
 - [ ] Slope hints ⇒ every step is the group law (one slope, T ≠ Q). The loop's end check ⇒ B ∈ G2.
 - [ ] `relations_sound`, modulo exactly the labelled axioms.
@@ -915,3 +919,7 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   `Algebra/Torus.v`, BLS12-381's file with only the imports changed. Check.v: 8 entries; 247 closed, 4 with
   `Hasse.hasse` only. Trap: killing a build's `rocqworker` can leave a `.vo` whose lemmas print as axioms; touch the
   `.v` and rebuild.
+- 2026-12-18: M6b's T6 box done: `Algebra/T6.v` (σ odd, g = (σ + b2)/(σ − b2) in T2 and in T6 form; a step's window
+  factors on N and D are conjugate). Check.v: 10 entries; 257 closed, 4 with `Hasse.hasse` only. Trap: MathComp's
+  `ring` segfaults or hangs on goals with F_p2 constants or `w12` (it follows the morphisms down to the constants'
+  unary nats): generalize the atoms first.

@@ -16,7 +16,7 @@ From BN254 Require Math.Fields Math.Flat Math.Fp2 Math.Curves Math.Constants Mat
 From Common Require Math.Affine Math.GroupLaw Math.PointGroup Math.GroupModel.
 From BN254 Require Math.GroupOrders.
 From BN254 Require Tests.CrossCheck.
-From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount Algebra.Torus.
+From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount Algebra.Torus Algebra.T6.
 
 Goal True. Proof. idtac "reduce_exact (level 1): the CRT-Montgomery reduction is exact below CRT_MAX". Abort.
 Print Assumptions reduce_exact.
@@ -321,6 +321,17 @@ Print Assumptions Algebra.Torus.easy_T2.
 Print Assumptions Algebra.Torus.cw_T2.
 Print Assumptions Algebra.Torus.easy_aw.
 Print Assumptions Algebra.Torus.compress.
+Goal True. Proof. idtac "The window factors (M6b): read in F_p12, sigma(b) is odd in w; g = (sigma + b2)/(sigma - b2) is in T2 and is (s + 1)/(s - 1) for s = b0 w + b1 w^3 + b2 w^5 with b0 b2 - b1^2 = kappa; a step's window product on D is the conjugate of N's". Abort.
+Print Assumptions Algebra.T6.sigma12.
+Print Assumptions Algebra.T6.sig_conj.
+Print Assumptions Algebra.T6.fac_neq0.
+Print Assumptions Algebra.T6.gfac_T2.
+Print Assumptions Algebra.T6.easy_fac.
+Print Assumptions Algebra.T6.b0_kappa.
+Print Assumptions Algebra.T6.gfac_s.
+Print Assumptions Algebra.T6.wfold12.
+Print Assumptions Algebra.T6.conj_wN.
+Print Assumptions Algebra.T6.wN_neq0.
 
 Goal True. Proof. idtac "Blocks (level 1): each F_p block of fp.py and curve.py: its word, bound and value in F_p". Abort.
 Print Assumptions mul_spec.
