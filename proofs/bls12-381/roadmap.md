@@ -9,7 +9,7 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
 
 - **Branch:** `feat/rocq-proofs-bls`, folder `simple-groth16/` (one branch for all work since D-G-14).
 - **Stopped at (2026-12-18): THE JOIN IS DONE.** Both tracks done; G1-G4 and J1-J3 ticked (G3's all-parts build
-  and `prove-run` excepted, below). Commits: `18211da` (G1-G3), `e7beb1f` (J2, `Join/Consts.v`), `980c71f` (J1,
+  done; `prove-run` done 2026-12-18, see the Log). Commits: `18211da` (G1-G3), `e7beb1f` (J2, `Join/Consts.v`), `980c71f` (J1,
   `Join/Impl2Math.v`, `Join/Sound.v`), `7f802ea` (J3, `Check.v`, `Join/Fixture.v`), then G4 (the READMEs). Not
   pushed. `Join/Sound.v`'s `main_sound` is proven; `Check.v`'s `Print Assumptions main_sound` lists only
   `Hasse.hasse` (labelled axiom 2); bilinearity is the hypothesis `bilinear_l` (D-B-18). For the fixture's key,
@@ -24,8 +24,9 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
 - **Load and check:** `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make 4.4.1 first on
   PATH (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove` (107 files, from this
   folder's own `_CoqProject`, D-G-21; from clean about 9 min). `just prove` builds all three parts (17 min).
-- **Next (optional, none started):** G5 (shared lemmas to `common/`); J4 (CMR and pruning, with BN254's M7b);
-  `just bls::prove-run` (A2's run of the whole `Generated/Main.v`, 14 GB) was not run here.
+- **Next (optional, none started):** G5 (shared lemmas to `common/`); J4 (CMR and pruning, with BN254's M7b).
+  `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
+  witness in Rocq (A2's "not yet") is still not done.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
   (`git log --format=%h -1 --grep='bls: G0 base'`).
 
@@ -209,8 +210,9 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   All three parts, 2026-12-18 (D-G-21), with GNU Make 4.4.1: `just clean && just bls::prove` (107 files, 9 min 14 s;
   it compiled the 11 `common/` files it uses and never wrote BN254's `Generated/`), then `just prove` (BN254,
   `common`, BLS12-381 up to date): green, 17 min 2 s; BN254's `Check.v`: 211 closed, 4 with `Hasse.hasse` only.
-- [ ] `just bls::prove-run` (A2's run), if A2 kept it. It is kept (compiles all of `Generated/Main.v`, 14 GB,
-  D-A-03); not run in this session.
+- [x] `just bls::prove-run` (A2's run), if A2 kept it. It is kept (compiles all of `Generated/Main.v`, 14 GB,
+  D-A-03). Run 2026-12-18: green, `Main.v` (26,052 lines, 26,039 definitions) in 174 s, 13.2 GB peak, 196 MB `.vo`.
+  The recipe only compiles `main`'s text; running it on the fixture's witness is still A2's "not yet".
 - [x] Fast-forward the base: `git switch feat/rocq-proofs-bls && git merge --ff-only feat/rocq-bls-merge`. Push only
   if the user asks. (Nothing to fast-forward: one branch.)
 
@@ -452,3 +454,6 @@ Copied 2026-12-17 (G1); all settled.
   BN254's whole-project makefile); split the project files. `just clean && just bls::prove`: 107 files, 9 min 14 s
   (`Check.v` & co.: 75 closed, 7 with `Hasse.hasse` only); then `just prove`: green, 17 min 2 s (BN254: 211 closed,
   4 with `Hasse.hasse` only).
+- 2026-12-18: `just bls::prove-run` green. Step `prove`: up to date, 47 s (regenerating `Generated/`). Step `Main.v`:
+  174 s wall, 166 s user, 7.7 GB max resident, 13.2 GB peak footprint, `Main.vo` 196 MB. The 26,039 definitions
+  take about 60 s; the module's `End Tx.` takes 109 s of the rest.
