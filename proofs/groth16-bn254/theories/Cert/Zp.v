@@ -5,6 +5,10 @@
     integer) and the spec's small one (-2, or -3/2 as an integer) are equal when they agree mod p.
     It compares the checker's field expressions ([Cert/IR.v]) with the specs.
 
+    The definitions and the ring's lemmas are [Common.Cert.ZpRing]'s, for any p (moved there at
+    bls12-381's G5, bls12-381/roadmap.md, D-G-23); [Include ZpRing.Make Modp] makes them this file's,
+    with BN254's p.  [half3] (computed with p) and the test stay here.
+
     [ring] picks a ring by its carrier, so a ring on Z modulo p would hide the usual one.  It is
     therefore declared inside a section, where it is needed, and is gone after the section:
 
@@ -14,50 +18,20 @@
       End S. *)
 
 From Stdlib Require Import ZArith Setoid Morphisms Ring Ring_theory ZArithRing Lia.
+From Common Require Cert.ZpRing.
 From BN254 Require Import Arith.Constants.
 Open Scope Z_scope.
-
-Definition eqp (x y : Z) : Prop := x mod p = y mod p.
 
 Lemma p_nz : p <> 0.
 Proof. pose proof p_bounds. lia. Qed.
 
-#[global] Instance eqp_equiv : Equivalence eqp.
-Proof. unfold eqp. split; [intros x | intros x y | intros x y z]; congruence. Qed.
+Module Modp <: ZpRing.Modulus.
+  Definition p := p.
+  Definition p_nz := p_nz.
+End Modp.
 
-#[global] Instance eqp_add : Proper (eqp ==> eqp ==> eqp) Z.add.
-Proof.
-  intros a b H c d H'. unfold eqp in *. pose proof p_nz.
-  rewrite Z.add_mod, H, H', <- Z.add_mod by lia. reflexivity.
-Qed.
-
-#[global] Instance eqp_mul : Proper (eqp ==> eqp ==> eqp) Z.mul.
-Proof.
-  intros a b H c d H'. unfold eqp in *. pose proof p_nz.
-  rewrite Z.mul_mod, H, H', <- Z.mul_mod by lia. reflexivity.
-Qed.
-
-#[global] Instance eqp_sub : Proper (eqp ==> eqp ==> eqp) Z.sub.
-Proof.
-  intros a b H c d H'. unfold eqp in *. pose proof p_nz.
-  rewrite Zminus_mod, H, H', <- Zminus_mod. reflexivity.
-Qed.
-
-#[global] Instance eqp_opp : Proper (eqp ==> eqp) Z.opp.
-Proof.
-  intros a b H. rewrite <- (Z.sub_0_l a), <- (Z.sub_0_l b). apply eqp_sub; [reflexivity | exact H].
-Qed.
-
-Lemma Zp_ring : ring_theory 0 1 Z.add Z.mul Z.sub Z.opp eqp.
-Proof. constructor; intros; unfold eqp; f_equal; ring. Qed.
-
-Lemma Zp_ext : ring_eq_ext Z.add Z.mul Z.opp eqp.
-Proof. constructor; [exact eqp_add | exact eqp_mul | exact eqp_opp]. Qed.
-
-Lemma Zp_morph :
-  ring_morph 0 1 Z.add Z.mul Z.sub Z.opp eqp 0 1 Z.add Z.mul Z.sub Z.opp
-             (fun x y => Z.eqb (x mod p) (y mod p)) (fun x => x).
-Proof. constructor; intros; try reflexivity. apply Z.eqb_eq. assumption. Qed.
+(** [eqp], [eqp_equiv], [eqp_add], [eqp_mul], [eqp_sub], [eqp_opp], [Zp_ring], [Zp_ext], [Zp_morph]. *)
+Include ZpRing.Make Modp.
 
 (** -3/2 and 3/2 in F_p, as integers. *)
 Definition half3 : Z := Eval vm_compute in (3 * ((p + 1) / 2)) mod p.

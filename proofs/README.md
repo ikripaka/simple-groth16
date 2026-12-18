@@ -176,7 +176,8 @@ proofs/
 │   │   │   ├── Jets.v             what each jet computes
 │   │   │   ├── Term.v             combinators and eval
 │   │   │   └── Layout.v           the generator's patterns: paths, sub-words, checks, case trees, balanced trees, sums
-│   │   ├── Cert/Lift.v            a term read through a pair (main's terms in the export)
+│   │   ├── Cert/                  Lift.v (a term read through a pair: main's terms in the export), ZpRing.v (ring
+│   │   │                          modulo any p, instantiated by each part's Zp.v)
 │   │   ├── Math/                  Prime.v (Pocklington certificates), Affine.v (chord-tangent formulas and lines over any
 │   │   │                          field), GroupLaw.v, PointGroup.v (y^2 = x^3 + b as a group), Hasse.v (the labelled axiom),
 │   │   │                          GroupModel.v (the slope-checked model of the group law)

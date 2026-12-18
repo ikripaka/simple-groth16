@@ -20,6 +20,7 @@
 ../common/theories/Math/Hasse.v
 ../common/theories/Math/GroupModel.v
 ../common/theories/Tests/Sha256Tests.v
+../common/theories/Cert/ZpRing.v
 # ---- end of Common
 
 # ---- Base (G0, frozen)

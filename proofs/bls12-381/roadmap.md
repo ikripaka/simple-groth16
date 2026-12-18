@@ -421,7 +421,35 @@ Copied 2026-12-17 (G1); all settled.
   curve-independent lemmas (`Base/Zp.v` as a functor over p, `ptrack` with `Cert/IR.v`, `Range.v`'s `and1_t`,
   `or1_t`) to `common/` and make BN254 import them; (b) leave them copied. Chose (b): (a) edits `groth16-bn254/`
   and makes the two parts share code again, against D-G-21's split. J4 waits for BN254's M7b. By: me; the user,
-  2026-12-18: "yeah, ok proceed".
+  2026-12-18: "yeah, ok proceed". Superseded by D-G-23.
+
+- D-G-23 (2026-12-18) **G5 is done after all, for the two candidates whose BN254 counterpart is the same text;
+  supersedes D-G-22.** The user, asked again, chose "G5, shared lemmas" (2026-12-18). The rule: move a lemma only
+  if no proof changes in either part; check the BN254 counterpart first. Moved (one commit each):
+  (1) `Base/Zp.v` / BN254's `Cert/Zp.v` (D-G-12): the same file but for p. `../common/theories/Cert/ZpRing.v`:
+  `Module Type Modulus` (`Parameter Inline p`, `p_nz`) and the functor `Make` (`eqp`, the five instances,
+  `Zp_ring`, `Zp_ext`, `Zp_morph`, BN254's proofs verbatim). Each part's `Zp.v` keeps `p_nz`, defines
+  `Modp`, `Include ZpRing.Make Modp`, and keeps `half3` (an `Eval vm_compute` on its p) and the test. Options
+  for the abstraction: a section over p (then `eqp` is `ZpRing.eqp p`, and every `unfold eqp` downstream sees
+  another term), a plain functor (the instance's `eqp` reads `Modp.p`, a different constant), or the functor
+  with `Inline`. Chose the last: in a scratch test, `eqp`'s body after `Include` is syntactically
+  `x mod p = y mod p` with the part's own p (an Ltac `lazymatch` on the constant), setoid `rewrite` and
+  `Add Ring` work, and the names stay the part's (`BN254.Cert.Zp.eqp`, `BLS12381.Base.Zp.eqp`). No other file
+  changed; `Base/` is edited under G5's own licence.
+  (2) `lt_const_t`/`lt_const_spec` with `and1_t`, `or1_t` (D-A-29): BN254's `Arith/Blocks.v` and BLS's
+  `Main/Range.v` + `Cert/IR.v` (copies) are the same text, over `Common.Simplicity` only. Moved to
+  `../common/theories/Cert/LtConst.v`; BN254's `Blocks.v` re-exports it (`Require Export`), so BN254's users
+  (`Main/Range.v`, `Check.v`, `Tests/BlocksExport.v`) are unchanged; BLS's `Cert/IR.v` and `Main/Range.v`
+  import it.
+  Skipped: `ptrack`/`ptrack_ok` (D-A-24), `bshp`/`eval_bshp`, `abstr`/`pden_abstr` (D-A-26): they are over
+  BLS's `Cert/IR.v` (`blk`, `aval`), and BN254's IR has diverged (`AWord hi f`, one word, vs `AElem b0 b1 f`,
+  two; different block constructors: `BConst`/`BAdd`/`BRd`/`BTop2`/`BEq` vs `BKonst`/`BDot`/`BLin`/`BAny`), so a
+  shared IR would mean rewriting both parts' checkers; BN254 has no `ptrack` either. `ttail`/`tsub`/`eval_ttail`
+  (D-A-26) are over `Common`'s `term` only, but BN254 does not use them: moving them would share nothing.
+  `eval_or_fold` (in both, untagged) left as is. Each commit: `just prove` green and the four `Print
+  Assumptions` reports (`Check.v`, `CheckImpl.v`, `CheckMath.v`, BN254's `Check.v`) byte-identical to the
+  baseline's. BLS keeps its own `_CoqProject` (D-G-21); each new `common/` file is listed in both project
+  files. By: the user (the choice), me (what moved).
 
 ## Log
 
@@ -465,3 +493,7 @@ Copied 2026-12-17 (G1); all settled.
   174 s wall, 166 s user, 7.7 GB max resident, 13.2 GB peak footprint, `Main.vo` 196 MB. The 26,039 definitions
   take about 60 s; the module's `End Tx.` takes 109 s of the rest.
 - 2026-12-18: G5 left undone (D-G-22). The BLS12-381 work ends at the join; nothing is planned.
+- 2026-12-18: G5 (D-G-23), group 1, `Cert/ZpRing.v`. Baseline `just prove` up to date (1 min 4 s); after the move,
+  `just prove` recompiled 102 files (nearly all of BN254 and BLS12-381 depend on `Zp.v`): green, 22 min 7 s
+  (2115 s CPU). Reports: BLS 75 closed, 7 with `Hasse.hasse` only; BN254 211 and 4; all four identical to the
+  baseline's.
