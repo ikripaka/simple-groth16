@@ -24,6 +24,9 @@ checks one identity at a hashed point z: **S(z) = Q(z)·M(z)**, with M = w¹² �
    │  coordinator: main_sound            theories/Join/Sound.v
    ▼
  Groth16 Verify accepts (A, B, C) for x   ── or ──   (r, r2) or z is a bad challenge
+   ▲
+   │  coordinator (J4): contract_sound   theories/Join/Contract.v
+ a spend whose program has the contract's CMR runs   ── or ──   it holds a SHA-256 collision with main
 ```
 
 **Trusted:**
@@ -33,6 +36,10 @@ checks one identity at a hashed point z: **S(z) = Q(z)·M(z)**, with M = w¹² �
 - The probability that a challenge is bad, argued on paper from `BadCount.v`'s counts.
 - `../common/tools/simpl2rocq.py`, which translates `main`'s Simplicity text into Rocq. The Python generator
   that wrote `main` is not trusted: every theorem is about `eval` of the translated text.
+- For J4: the jets' CMRs copied from rust-simplicity 0.9.0 (`../common/theories/Simplicity/MerkleRoot.v`), and
+  Rocq's primitive 63-bit integers, on which its SHA-256 runs. That nobody finds a SHA-256 collision is not
+  assumed: `contract_sound` names the collision as its last case. The CMR Rocq computes equals the contract's,
+  which checks the translation of `main`'s whole text against rust-simplicity's parse of it.
 
 ## Track A: what the program computes
 
@@ -112,7 +119,9 @@ checks one identity at a hashed point z: **S(z) = Q(z)·M(z)**, with M = w¹² �
 | `Join/Impl2Math.v` | Track A's facts on Z read in F_p: curves, the identity at z, the challenges as hash words.         |
 | `Join/Sound.v`     | **`main_sound`**, the end theorem: `main_impl`, `root_count_prog` and `relations_verify` composed. |
 | `Join/Fixture.v`   | `main_sound` for the fixture's key, outside `prove` (`just bls::check-join`).                      |
-| `Check.v`          | `Print Assumptions main_sound`: Hasse only.                                                        |
+| `Join/CmrMain.v`   | `main`'s sig_all_hash node, its witness names once, its CMR = the contract's (`main_cmr`, 3 min).  |
+| `Join/Contract.v`  | **`contract_sound`**: a spend of the contract's CMR that runs ⇒ `main_sound`'s conclusion, or a collision. |
+| `Check.v`          | `Print Assumptions main_sound`: Hasse only; `contract_sound`: Hasse and Rocq's primitive integers. |
 
 ## Constants
 

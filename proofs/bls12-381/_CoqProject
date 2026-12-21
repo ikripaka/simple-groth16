@@ -147,5 +147,6 @@ theories/Join/Consts.v
 theories/Join/Impl2Math.v
 theories/Join/Sound.v
 theories/Join/CmrMain.v
+theories/Join/Contract.v
 theories/Check.v
 # ---- end of join

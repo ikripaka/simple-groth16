@@ -16,6 +16,15 @@ pairing (`bilinear_l`), and a key whose constants pass track B's checker and are
 these are computations: `Join/Fixture.v`'s `main_sound_fixture`, `just bls::check-join`). `Check.v`'s
 `Print Assumptions main_sound` lists one axiom, `Common.Math.Hasse.hasse`.
 
+J4 ties it to the chain: `contract_sound` (`theories/Join/Contract.v`). The contract commits to `main`'s CMR,
+`cb740253…8427`, and Rocq computes the same CMR from `main`'s text (`Join/CmrMain.v`'s `main_cmr`). If a spend's
+program has that CMR and runs on the transaction, then `main_sound`'s conclusion holds for the witness values the
+spend carries (read by name: each of `main`'s 80 witness names occurs once in its tree), whatever the spend pruned;
+or the spend's program and `main` hold two nodes at the same place with different contents and equal CMRs, a
+SHA-256 collision, which the theorem names (labelled axiom 4 is a case of the conclusion, not an axiom).
+`Print Assumptions contract_sound` lists `Hasse.hasse` and Rocq's primitive 63-bit integers, which the CMR's
+SHA-256 uses.
+
 | Steps | Theorem | Where | What it says |
 | --- | --- | --- | --- |
 | A1–A2 | the jets, `main` translated | `common/`, `Tests/` | the seven missing jets in the model; `main` runs in it |
@@ -31,6 +40,7 @@ these are computations: `Join/Fixture.v`'s `main_sound_fixture`, `just bls::chec
 | J1 | `main_sound` | `Join/Impl2Math.v`, `Join/Sound.v` | A's facts read in F_p, composed with B's theorems |
 | J2 | `prog_links` | `Join/Consts.v`, `Join/Fixture.v` | `main`'s tables and lines are the key's constants |
 | J3 | the report | `Check.v` | `CheckImpl.v`, `CheckMath.v`, and `main_sound`'s assumptions |
+| J4 | `cmr_prunes`, `spend_sound`, `main_cmr`, `contract_sound` | `common/`'s `Simplicity/MerkleRoot.v`, `Prune.v`; `Join/CmrMain.v`, `Join/Contract.v` | the CMR; a pruned spend runs `main`; the contract's CMR spends ⇒ `main_sound`'s conclusion, or a named collision |
 
 ## Layout
 
@@ -40,7 +50,7 @@ bls12-381/
 │   ├── Base/        p, r, x, F_p2 on Z; eqp; on_g1, on_g2 (shared, frozen at G0)
 │   ├── Arith/ Cert/ Functions/ Pairing/ Main/ Tests/    track A: the program (CheckImpl.v)
 │   ├── Math/ Algebra/ Spec/ Keys/                       track B: the math (CheckMath.v)
-│   ├── Join/        the join: Consts.v, Impl2Math.v, Sound.v; Fixture.v (out of prove)
+│   ├── Join/        the join: Consts.v, Impl2Math.v, Sound.v, CmrMain.v, Contract.v; Fixture.v (out of prove)
 │   ├── Check.v      the report
 │   └── Generated/   written by gen-impl and gen-math, not committed
 ├── tools/           the generators (track A's and B's)
@@ -52,9 +62,9 @@ bls12-381/
 
 From `proofs/`, after loading the Rocq switch (CLAUDE.md, step 1):
 
-- `just bls::prove`: regenerates `main` and the generated files, builds the 107 files of this folder's `_CoqProject` (with the `common/` files they use; nothing of
+- `just bls::prove`: regenerates `main` and the generated files, builds the 127 files of this folder's `_CoqProject` (with the `common/` files it lists; nothing of
   BN254) and prints
-  `CheckImpl.v`, `CheckMath.v` and `Check.v`. About 9 min from clean, under a minute when up to date.
+  `CheckImpl.v`, `CheckMath.v` and `Check.v`. About 9 min from clean before J4, plus up to 3 min for `Join/CmrMain.v`; under a minute and a half when up to date.
 - `just bls::check-join`: `main_sound` for the fixture's key; runs `check-keys` (track B's `Keys/RunKeys.v`,
   about 37 min) and `Join/Fixture.v` (about 8 min).
 - `just bls::run-spec`, `just bls::test-bilinear`, `just bls::prove-run`: track B's and A's longer runs.
@@ -64,6 +74,7 @@ From `proofs/`, after loading the Rocq switch (CLAUDE.md, step 1):
 From `common/` (root `Common`), unchanged:
 
 - the Simplicity model (`Simplicity/`), `Cert/Lift.v`, and the translators `simpl2rocq.py`, `wit2rocq.py`;
+- `Simplicity/MerkleRoot.v`, `Simplicity/Prune.v` (since J4): CMRs, and a spend's program (pruned, with witness values);
 - `Cert/ZpRing.v` (since G5): `ring` modulo any p, which `Base/Zp.v` instantiates with BLS12-381's p;
 - `Cert/LtConst.v` (since G5): `lt_const_t`, `lt_const_spec` (x < r in `Main/Range.v`), `and1_t`, `or1_t`;
 - `Math/Prime.v`: Pocklington certificates, for p (381 bits) and r (255 bits);

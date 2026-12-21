@@ -29,10 +29,13 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
   `LtConst.v`), used by both parts; BN254's `Cert/Zp.v` and `Arith/Blocks.v` changed (no proof did). So BN254's
   `Cert/Zp.v`, `Arith/Blocks.v` and BLS's `Base/Zp.v`, `Cert/IR.v`, `Main/Range.v` now depend on those two
   `common/` files; BLS still builds from its own `_CoqProject` without BN254 (D-G-21).
-- **J4 in progress (2026-12-21, D-G-25..27):** J4a, J4b, J4c done (`../common/theories/Simplicity/MerkleRoot.v`,
-  `Prune.v`, `Join/CmrMain.v`: the CMR computed in Rocq is the contract's). **Next:** J4d, `Join/Contract.v`:
-  `contract_sound` = `Prune.spend_sound` with `CmrMain`'s three lemmas, then `Sound.main_sound` (a draft compiled
-  in 3 s); add it to `_CoqProject` and `Check.v`, then the READMEs and `ARCHITECTURE.md`.
+- **J4 done (2026-12-21, D-G-25..29):** commits `a3fe7d0` (J4a), `3e4aefb` (J4b), `12555cb` (J4c), then J4d. Not
+  pushed. The end theorem is now `Join/Contract.v`'s `contract_sound`: a spend whose program P has the contract's
+  CMR (`cb74…8427`, computed in Rocq: `main_cmr`) and runs on the transaction gives `main_sound`'s conclusion for
+  the witness values P carries, by name, or `coll` finds in P and main's commitment two nodes with different
+  headers and equal CMRs (a SHA-256 collision; labelled axiom 4 as a named case, D-G-26). `Check.v`: `Hasse.hasse`
+  and Rocq's `PrimInt63` primitives (D-G-29). **Next:** nothing planned. Open: running main on the fixture's witness
+  in Rocq (A2's "not yet").
   `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
   witness in Rocq (A2's "not yet") is still not done.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
@@ -136,7 +139,8 @@ git merge-tree --write-tree --name-only feat/rocq-bls-impl feat/rocq-bls-math
 3. Bilinearity of the pairing on G1 × G2, for the key's GT constants and the sign conventions, if B8 cannot avoid it.
 4. SHA-256's collision resistance, only if the CMR and pruning are added (J4). Not an `Axiom` (D-G-26): J4's
    theorem names the collision it would need, found in the spend's program, as a case of its conclusion.
-5. Outside Rocq: the Fiat–Shamir probability (the theorem keeps the bad challenges explicit), and Rocq itself.
+5. Outside Rocq: the Fiat–Shamir probability (the theorem keeps the bad challenges explicit), and Rocq itself,
+   with its primitive 63-bit integers (`PrimInt63.*`, which `Print Assumptions` lists since J4, D-G-29).
 
 A new axiom is a decision for the coordinator and the user, never for a track alone.
 
@@ -307,8 +311,11 @@ to that.
   Done: `sig_path`, `main_commit sh` (= `commit sig_path (main_top sh)`), `contract_cmr`, `main_sig_at`,
   `main_names_once` (by `nodupb_ok`), `main_cmr ocmr sh` (for any `ocmr`, `sh`; `vm_cast_no_check`: the kernel
   walks the 846,373 nodes once, 3 min). The file takes 3 min 1 s.
-- [ ] J4d `Join/Contract.v`: `contract_sound` (a spend of the contract's CMR that runs gives `main_sound`'s
+- [x] J4d `Join/Contract.v`: `contract_sound` (a spend of the contract's CMR that runs gives `main_sound`'s
   conclusion, or a collision of the CMR's node hash in the spend's program); `Check.v` prints it; READMEs.
+  Done: `spend_env P sh` (the spend's witness values by name), `contract_runs`, `contract_sound` (in a section
+  with `main_sound`'s hypotheses; any `ox`, `ocmr`). `Check.v`: `main_names_once` closed; `main_cmr`: Rocq's
+  primitive integers only; `contract_sound`: those and `Hasse.hasse` (D-G-29).
 
 ## Requests (copied from the tracks)
 
@@ -545,6 +552,14 @@ Copied 2026-12-17 (G1); all settled.
   Supersedes D-G-16's "the join does not add it". By: me; the session that started this one listed it as J4's
   step 2.
 
+- D-G-29 (2026-12-21) **`Print Assumptions` now lists Rocq's primitive integers.** `main_cmr` and
+  `contract_sound` depend on `PrimInt63.int`, `add`, `sub`, `land`, `lor`, `lxor`, `lsl`, `lsr`: the kernel's
+  primitive 63-bit integers, which `MerkleRoot.compress` uses (D-G-27). They are declared by Rocq's Stdlib as
+  primitives (`Primitive int := #int63_type`), implemented and trusted by the kernel and the VM, not `Axiom`s of
+  ours; they belong to labelled item 5, "Rocq itself". Option: compute the CMR with `Sha256.compress` on `Z`
+  (no primitives; about 4 hours per evaluation, D-G-27). Chose the primitives. The roadmap's item 5 and
+  `Check.v`'s header say so. By: me.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -603,3 +618,5 @@ Copied 2026-12-17 (G1); all settled.
 - 2026-12-21: J4c: `Join/CmrMain.v`, 3 min 1 s (`main_cmr`: one kernel evaluation of main's CMR; `vm_compute`
   would run it twice). Its `Print Assumptions` comes with J4d's `Check.v`. `just bls::prove`: green, 126 files,
   3 min 48 s.
+- 2026-12-21: J4d: `Join/Contract.v` (3 s), `Check.v`; `just bls::prove`: green, 127 files, 1 min 20 s (CmrMain up to
+  date). J4 took one session.
