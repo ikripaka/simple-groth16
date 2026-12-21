@@ -29,12 +29,10 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
   `LtConst.v`), used by both parts; BN254's `Cert/Zp.v` and `Arith/Blocks.v` changed (no proof did). So BN254's
   `Cert/Zp.v`, `Arith/Blocks.v` and BLS's `Base/Zp.v`, `Cert/IR.v`, `Main/Range.v` now depend on those two
   `common/` files; BLS still builds from its own `_CoqProject` without BN254 (D-G-21).
-- **J4 in progress (2026-12-21, D-G-25..27):** J4a, J4b done (`../common/theories/Simplicity/MerkleRoot.v`,
-  `Prune.v`). **Next:** J4c, `Join/CmrMain.v`: `sig_path` = [true; false; false; false; true; false; false; false;
-  false; false; true; false; true] (main.simpl's `comp unit jet_sig_all_hash`, found by a script); a scratch run
-  gave `at_path sig_path (main_top 5) = Some (Const 8 5)` (0.3 s), `nodupb (tnames (main_top 5)) = true` (80 names,
-  0.02 s) and `Z_of_hash (cmr o (commit sig_path (main_top 5)))` = the contract's CMR (`vm_compute`, 180 s). Then
-  J4d; see J4 under **Milestones**.
+- **J4 in progress (2026-12-21, D-G-25..27):** J4a, J4b, J4c done (`../common/theories/Simplicity/MerkleRoot.v`,
+  `Prune.v`, `Join/CmrMain.v`: the CMR computed in Rocq is the contract's). **Next:** J4d, `Join/Contract.v`:
+  `contract_sound` = `Prune.spend_sound` with `CmrMain`'s three lemmas, then `Sound.main_sound` (a draft compiled
+  in 3 s); add it to `_CoqProject` and `Check.v`, then the READMEs and `ARCHITECTURE.md`.
   `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
   witness in Rocq (A2's "not yet") is still not done.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
@@ -50,6 +48,7 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
 | `main` text (sha256), 8,252,008 bytes | `3ed229c8cce63cc3bd21bcd70eb1c22186074d8ee31ab438ff3f0d04dfc2893d` |
 | `main` definitions | 26,039, of which 19,702 are constants (`k…`) and 80 are witness nodes (`w_in`, `wl0`..`wl67`, `wq`, `wpsel`, `wpad0`..`wpad8`) |
 | cost | 142,890,865 mWU before padding; the generator takes about 5 s |
+| contract's CMR (J4c) | `cb740253000c3fa067160a4f494058949370567c5938548751b5c0c2cafd8427`: `tools/harness/target/release/deploy compile build/proofs/bls12-381/main.simpl <out>` (rust-simplicity 0.9.0, 8 min); `Join/CmrMain.v`'s `contract_cmr`, equal to the CMR Rocq computes (`main_cmr`) |
 
 If the generator or the key changes, the coordinator updates this table and logs it. The tracks check `main`'s
 sha256 in `gen-impl`, as BN254 checks `functions_sha256`.
@@ -302,9 +301,12 @@ to that.
   occurs once in the tree), `lift`, `commit` (the model's program with its sig_all_hash node at a path),
   `cmr_prunes` (equal CMRs: pruned, or `coll` finds two nodes at the same place with different headers and
   equal hashes, D-G-26), `spend_sound`. Also `coll_some`, `coll_none`, `pr_commit`, `full_commit`, `nodupb_ok`.
-- [ ] J4c main (`Join/CmrMain.v`): `main_sig_at` (main's sig_all_hash node, at `sig_path`), `main_names_once`
+- [x] J4c main (`Join/CmrMain.v`): `main_sig_at` (main's sig_all_hash node, at `sig_path`), `main_names_once`
   (D-A-30's check: each of the 80 witness names occurs once in main's tree, by computation), `main_cmr` (the CMR
   computed in Rocq is the contract's, `contract_cmr`, pinned under **Target**).
+  Done: `sig_path`, `main_commit sh` (= `commit sig_path (main_top sh)`), `contract_cmr`, `main_sig_at`,
+  `main_names_once` (by `nodupb_ok`), `main_cmr ocmr sh` (for any `ocmr`, `sh`; `vm_cast_no_check`: the kernel
+  walks the 846,373 nodes once, 3 min). The file takes 3 min 1 s.
 - [ ] J4d `Join/Contract.v`: `contract_sound` (a spend of the contract's CMR that runs gives `main_sound`'s
   conclusion, or a collision of the CMR's node hash in the spend's program); `Check.v` prints it; READMEs.
 
@@ -535,6 +537,14 @@ Copied 2026-12-17 (G1); all settled.
   `cb740253000c3fa067160a4f494058949370567c5938548751b5c0c2cafd8427` (8 min). Five small programs
   (`const` of 8, 1 and 512 bits, `sig_all_hash` with a witness and jets, `case`) gave rust's CMRs. By: me.
 
+- D-G-28 (2026-12-21) **D-A-30's check is made after all (J4c): each witness name occurs once in main's tree.**
+  D-G-16 kept it skipped, on the argument that a real run gives one environment by name. That holds for main's
+  own text, but a spend may share nodes differently from main's text (the CMR does not see sharing), so it gives
+  a value per occurrence; with each name once in the tree, that is a value per name (`Prune.prt_eval_names`).
+  The check is one computation, `main_names_once` (`nodupb` of `tnames (main_top sh)`, 80 names, 0.02 s).
+  Supersedes D-G-16's "the join does not add it". By: me; the session that started this one listed it as J4's
+  step 2.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -590,3 +600,6 @@ Copied 2026-12-17 (G1); all settled.
   main: CMR `cb74…8427`, 8 min. J4a: `MerkleRoot.v` compiles in under 1 s (the tags and tests by `vm_compute`). `prove` now builds every file
   its `_CoqProject` lists, the `../common/` ones too (a model file nothing imports yet was skipped): 124 files.
 - 2026-12-21: J4b: `Prune.v` (under 1 s); `just bls::prove` green, 125 files.
+- 2026-12-21: J4c: `Join/CmrMain.v`, 3 min 1 s (`main_cmr`: one kernel evaluation of main's CMR; `vm_compute`
+  would run it twice). Its `Print Assumptions` comes with J4d's `Check.v`. `just bls::prove`: green, 126 files,
+  3 min 48 s.

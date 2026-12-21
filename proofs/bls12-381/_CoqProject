@@ -142,9 +142,10 @@ theories/CheckMath.v
 # ---- end of track B
 #
 #
-# ---- BLS12381 join (coordinator, J1-J3)
+# ---- BLS12381 join (coordinator, J1-J4)
 theories/Join/Consts.v
 theories/Join/Impl2Math.v
 theories/Join/Sound.v
+theories/Join/CmrMain.v
 theories/Check.v
 # ---- end of join
