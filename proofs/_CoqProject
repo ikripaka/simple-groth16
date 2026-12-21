@@ -76,6 +76,7 @@ groth16-bn254/theories/Algebra/Torus.v
 groth16-bn254/theories/Algebra/T6.v
 groth16-bn254/theories/Algebra/Residue.v
 groth16-bn254/theories/Algebra/Steps.v
+groth16-bn254/theories/Algebra/Link.v
 groth16-bn254/theories/Main/FinalMain.v
 groth16-bn254/theories/Main/Range.v
 groth16-bn254/theories/Main/Impl.v

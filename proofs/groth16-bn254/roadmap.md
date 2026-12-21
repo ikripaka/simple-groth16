@@ -112,7 +112,8 @@ level below, never from its code.
   (`Algebra/Counts.v`, `f74f817`), parametricity (`Algebra/Param.v`, `4c42dba`), root counting
   (`Algebra/RootCount.v`, `cfb4d93`), the torus (`Algebra/Torus.v`, `5656d83`), the T6 box (`Algebra/T6.v`, `8f2e499`),
   the residue (`Algebra/Residue.v`, `9d6069b`), the steps (`Algebra/Steps.v`). `Check.v`: 269 closed, 11 with
-  `Hasse.hasse` only. **Next step:** the links and `relations_sound` (item (3) below). Then, in order,
+  `Hasse.hasse` only; the links' points (`Algebra/Link.v`; Check.v 274 closed, 13 with `Hasse.hasse` only).
+  **Next step:** the links' N and D (item (3) below: `Algebra/LinkND.v`, D = conj N, num^h = 1). Then, in order,
   each adapted from BLS12-381's track B (`../bls12-381/theories/Algebra/`, see `../bls12-381/ARCHITECTURE.md`;
   never edit BLS's files):
   (1) residue (done): `Algebra/Residue.v` from BLS's (D-B-10) with Λ = `Counts.LAMBDA` = 6x + 2 + p − p² + p³, h =
@@ -616,7 +617,13 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
   variables (`dvd_prod5`, `gauss5`) and turn `NN` into its product only with `rewrite NN_def`; a `rewrite` of one
   divisibility fact matches it against others (segfault): use the facts as terms; `//` (`done`) next to ψ computes
   `^+ pn` (hang); `Counts.v` has no `Set Implicit Arguments` (its lemmas take l, mu explicitly). Steps.vo ~40 s.
-- [ ] `relations_sound`, modulo exactly the labelled axioms.
+- [ ] `relations_sound`, modulo exactly the labelled axioms. Done so far (2026-12-21): the points, `Algebra/Link.v`
+  (from BLS12-381's): `rels12_zero` (M | every relation ⇒ all 0 in F_p12), `qpt12` (`step_point` read in F_p2 is
+  `Steps.qpt`), `step12`/`run12` (the slope relations are the run `f2run` of `Steps.step_ok`; N, D not read),
+  `link_points` (the run `sB` over STEPS ends at −ψ³(B): `end_x`, `end_y` by `Frobenius.psi3`), `link_g2` ([r]B =
+  O), `link_good` (every step the group law). Traps: ssreflect's `exact:` and `by []` hang on goals with the run
+  (`f2run`) or with ψ (`done` computes `^+ pn`): use `assumption`, `reflexivity`. Next: N and D (plan in Resume
+  here, item (3)), then MillerSpec, Spec/BN254.v, Core, Sound.
 
 ### M7a: Spec and per-key constants (L4)
 
@@ -967,3 +974,6 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   ψ's eigenvalues on each prime component; the end check ⇒ [r]B = O, `steps_g2`) and `Counts.end_avoid`. Check.v:
   11 entries; 269 closed, 11 with `Hasse.hasse` only (the Steps theorems use #E'). Traps: see the box (unary nats
   of the big primes through `Euclid_dvdM`, `Gauss_dvdl`, conversions with `NN`).
+- 2026-12-21: M6b's links, points part: `Algebra/Link.v` (the relations in F_p12 give B's run over STEPS, its end
+  at −ψ³(B), so B ∈ G2). Check.v: 7 entries; 274 closed, 13 with `Hasse.hasse` only. Trap: `exact:` hangs where
+  `assumption` is instant (ssreflect's unification unfolds `f2run`).
