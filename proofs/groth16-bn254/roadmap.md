@@ -112,8 +112,11 @@ level below, never from its code.
   (`Algebra/Counts.v`, `f74f817`), parametricity (`Algebra/Param.v`, `4c42dba`), root counting
   (`Algebra/RootCount.v`, `cfb4d93`), the torus (`Algebra/Torus.v`, `5656d83`), the T6 box (`Algebra/T6.v`, `8f2e499`),
   the residue (`Algebra/Residue.v`, `9d6069b`), the steps (`Algebra/Steps.v`). `Check.v`: 269 closed, 11 with
-  `Hasse.hasse` only; the links' points (`Algebra/Link.v`; Check.v 274 closed, 13 with `Hasse.hasse` only).
-  **Next step:** the links' N and D (item (3) below: `Algebra/LinkND.v`, D = conj N, num^h = 1). Then, in order,
+  `Hasse.hasse` only; the links' points (`Algebra/Link.v`; Check.v 274 closed, 13 with `Hasse.hasse` only); the
+  links' N and D (`Algebra/LinkND.v`, 2026-12-21: `link_nd`, X = `nrun` · `yend` is fixed by conj).
+  **Next step:** the core (item (3) below, from (c) "Mod F_p6*" on): `nrun`'s cm ≡ cp⁻¹ under h, cp^(6x+2)·π(cp)·
+  π²(cp)⁻¹·π³(cp) = cp^Λ, so (lines·windows·(a_τ + w))^h = 1 (BLS `Core.core_alg`); the factors ≠ 0 (`dfacs`: the
+  lines need yP, yC ≠ 0, the windows b2 ≠ 0, `T6.wN_neq0`). Then, in order,
   each adapted from BLS12-381's track B (`../bls12-381/theories/Algebra/`, see `../bls12-381/ARCHITECTURE.md`;
   never edit BLS's files):
   (1) residue (done): `Algebra/Residue.v` from BLS's (D-B-10) with Λ = `Counts.LAMBDA` = 6x + 2 + p − p² + p³, h =
@@ -622,8 +625,14 @@ Every fact and constant of `bn254.py`, `poly.py` and `pairing.py` that the gener
   `Steps.qpt`), `step12`/`run12` (the slope relations are the run `f2run` of `Steps.step_ok`; N, D not read),
   `link_points` (the run `sB` over STEPS ends at −ψ³(B): `end_x`, `end_y` by `Frobenius.psi3`), `link_g2` ([r]B =
   O), `link_good` (every step the group law). Traps: ssreflect's `exact:` and `by []` hang on goals with the run
-  (`f2run`) or with ψ (`done` computes `^+ pn`): use `assumption`, `reflexivity`. Next: N and D (plan in Resume
-  here, item (3)), then MillerSpec, Spec/BN254.v, Core, Sound.
+  (`f2run`) or with ψ (`done` computes `^+ pn`): use `assumption`, `reflexivity`. N and D, `Algebra/LinkND.v`
+  (2026-12-21; the first draft was named `LinkMiller.v`, as BLS's): `frob_even12` (π^n of an even element, n =
+  1..3), `step_nd` (a step's N, D in any ring, in named pieces: `nd0`, `ndw`, `oPl`, `oCl`), `pline`/`cline` (the
+  lines at P and C, conjugates on N), `dfac` (a step's factor on D: `T6.wD` · pline · cline), `fin_c` (a commit),
+  `step12D`, `run12D` (D = `nrun` cp cm d (kinds) (`dfacs`) · u, N = conj D, conj u = u ≠ 0, if the factors are
+  not 0), `yend` (Y = π(cp)π²(cm)π³(cp)(a_τ + w)), `last12` (the last relation is N·conj(Y) − D·Y), `link_nd`
+  (conj X = X, X = `nrun` cp cm cp STEPS `dfacs` · Y). Next: Core (BLS `Core.v`), then MillerSpec, Spec/BN254.v,
+  Sound.
 
 ### M7a: Spec and per-key constants (L4)
 
@@ -977,3 +986,16 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
 - 2026-12-21: M6b's links, points part: `Algebra/Link.v` (the relations in F_p12 give B's run over STEPS, its end
   at −ψ³(B), so B ∈ G2). Check.v: 7 entries; 274 closed, 13 with `Hasse.hasse` only. Trap: `exact:` hangs where
   `assumption` is instant (ssreflect's unification unfolds `f2run`).
+- 2026-12-21: M6b's links, N and D: `Algebra/LinkND.v` (if every relation is 0 in F_p12 and the run's factors are
+  not, D = conj N along the run and X = `nrun` · π(cp)π²(cm)π³(cp)(a_τ + w) is fixed by conj; ~60 s). Check.v: 5
+  entries; 279 closed, 13 with `Hasse.hasse` only. Decision:
+  the file is named `LinkND.v` (the roadmap's name), not the draft's `LinkMiller.v` (deleted, never committed); a
+  step is read through `step_nd`, stated for any `ring_ops` (the step's body converts cheaply there), not by
+  rewriting the unfolded step in F_p12 (the draft's way, which did not finish). The run's invariant carries an
+  existential conj-fixed u (a commit resets D = a − w, which is the run so far times a conj-fixed ratio, `fin_c`),
+  so it does not need the last step to commit (BLS's `step_commit`). Traps: `by apply: conj_odd; rewrite ...`
+  took 111 s (give the facts as terms); `rewrite HDn` with HDn's LHS a product hung (the unifier tried `pline ·
+  cline` against `a − w`, unfolding both): use Coq's `exact` with the hypotheses; `have [..] : x != 0 /\ .. by
+  case/andP: ..` hung in `done` (it decides x == 0 in F_p12 by computation): intro the facts directly; rewriting
+  `?r12mul` etc. over the last relation took 32 s (leave `rmul R12` to conversion, then `reflexivity`); `-!exprMn`
+  with a trailing `//` took 417 s and failed (a generic ring lemma, `sqM`, applied by `exact:`).

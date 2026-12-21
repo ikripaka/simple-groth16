@@ -16,7 +16,7 @@ From BN254 Require Math.Fields Math.Flat Math.Fp2 Math.Curves Math.Constants Mat
 From Common Require Math.Affine Math.GroupLaw Math.PointGroup Math.GroupModel.
 From BN254 Require Math.GroupOrders.
 From BN254 Require Tests.CrossCheck.
-From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount Algebra.Torus Algebra.T6 Algebra.Residue Algebra.Steps Algebra.Link.
+From BN254 Require Algebra.Counts Algebra.Param Algebra.RootCount Algebra.Torus Algebra.T6 Algebra.Residue Algebra.Steps Algebra.Link Algebra.LinkND.
 
 Goal True. Proof. idtac "reduce_exact (level 1): the CRT-Montgomery reduction is exact below CRT_MAX". Abort.
 Print Assumptions reduce_exact.
@@ -361,6 +361,12 @@ Print Assumptions Algebra.Link.run12.
 Print Assumptions Algebra.Link.link_points.
 Print Assumptions Algebra.Link.link_g2.
 Print Assumptions Algebra.Link.link_good.
+Goal True. Proof. idtac "The links, N and D (M6b): if every relation is 0 in F_p12 and the run's factors are not, D = conj N along the run, D is the run of the step factors (windows, B's line at P, delta's at C) times a conj-fixed u, and X = run * pi(cp) pi^2(cm) pi^3(cp) (a_tau + w) is fixed by conj". Abort.
+Print Assumptions Algebra.LinkND.frob_even12.
+Print Assumptions Algebra.LinkND.step12D.
+Print Assumptions Algebra.LinkND.run12D.
+Print Assumptions Algebra.LinkND.last12.
+Print Assumptions Algebra.LinkND.link_nd.
 
 Goal True. Proof. idtac "Blocks (level 1): each F_p block of fp.py and curve.py: its word, bound and value in F_p". Abort.
 Print Assumptions mul_spec.
