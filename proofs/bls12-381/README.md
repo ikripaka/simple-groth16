@@ -58,9 +58,46 @@ bls12-381/
 └── justfile         main, translate, prove, prove-run, run-spec, check-keys, check-join, clean
 ```
 
+## Prerequisites
+
+The versions the proofs were checked with (2026-12-21, macOS on arm64):
+
+| What | Version | Needed for |
+| --- | --- | --- |
+| Rocq (`rocq-core`) | 9.3.0 | the prover. 9.3 renamed ssreflect's `rewrite` to `rw`; `_CoqProject` silences the warning (D-G-15) |
+| Rocq's standard library (`rocq-stdlib`) | 9.2.0 | `ZArith`, `Lia`, `List`, `String`, `Uint63`. 9.2 moved `FinFun` to `Lists/Finite.v` |
+| MathComp (`rocq-mathcomp-ssreflect`, `-algebra`, `-field`) | 2.6.0 | the fields, polynomials and finite groups of track B and `common/Math/`, and the `ring`/`field` tactics (`ring_tactic`, `field_tactic`, part of MathComp's algebra since 2.6) |
+| installed with MathComp | `rocq-elpi` 3.7.0, `rocq-hierarchy-builder` 1.10.4, `rocq-micromega-plugin` 1.1.2 | |
+| OCaml | 4.14.2 (Rocq 9.3 needs 4.14 or later) | the switch's compiler |
+| GNU Make | 4.3 or later (4.4.1 here) | Rocq's makefiles use grouped targets. macOS's `/usr/bin/make` is 3.81 and fails |
+| `just` | 1.38.0 or later (1.58.0 here) | the recipes. The justfiles set `minimum-version := '1.38.0'` and use modules |
+| Python | 3.10 or later (3.14.6 here), standard library only | the generator (`groth/`, `tools/groth16_snarkjs.py`) and the translators (`simpl2rocq.py`, `tools/*.py`) |
+| `bash`, `sed`, `shasum` | the system's | the pins on `main.simpl` and `Functions.v` in `gen-impl` |
+
+Not needed for `just bls::prove`: the Rust harness (`tools/harness`). `gen-impl` passes a fixed `--pad`, so the
+witness is made without running `hand`. The contract's CMR is pinned in [roadmap.md](roadmap.md), **Target**. Only
+re-deriving it with rust-simplicity's `deploy compile` (8 min) needs the harness.
+
+Memory: `just bls::prove-run` peaks at 12.5 GB, while it compiles `Generated/Main.v`.
+
+To install the same versions with opam, into a new switch:
+
+```sh
+opam switch create rocq-9.3 ocaml-base-compiler.4.14.2
+eval $(opam env --switch=rocq-9.3)
+opam repo add coq-released https://coq.inria.fr/opam/released    # MathComp's packages
+opam install rocq-core.9.3.0 rocq-stdlib.9.2.0 \
+  rocq-mathcomp-ssreflect.2.6.0 rocq-mathcomp-algebra.2.6.0 rocq-mathcomp-field.2.6.0
+brew install make just                                            # macOS
+export PATH="/opt/homebrew/opt/make/libexec/gnubin:$PATH"         # so that `make` is GNU Make 4
+```
+
+The switch used here is older: `CP.2025.08.0~9.0~2025.08`, from the Rocq Platform 2025.08, upgraded to these
+versions on 2026-12-11 (D-G-15). The commands above have not been re-run from scratch.
+
 ## How to run
 
-From `proofs/`, after loading the Rocq switch (CLAUDE.md, step 1):
+From `proofs/`, after loading the Rocq switch (**Prerequisites** above, or CLAUDE.md step 1):
 
 - `just bls::prove`: regenerates `main` and the generated files, builds the 127 files of this folder's `_CoqProject` (with the `common/` files it lists; nothing of
   BN254) and prints

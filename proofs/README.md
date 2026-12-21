@@ -29,10 +29,13 @@ So far there are three pieces:
 ## Running
 
 ```sh
-brew install rocq     # Rocq 9 with its standard library (or opam: rocq-prover)
-brew install make     # GNU Make 4.3 or later: Rocq's makefiles use grouped targets; macOS's make is 3.81
+# Rocq 9.3.0, Stdlib 9.2.0 and MathComp 2.6.0, from opam (Homebrew's rocq has no MathComp, which the proofs
+# need); versions and the full list: bls12-381/README.md, "Prerequisites".
+opam install rocq-core.9.3.0 rocq-stdlib.9.2.0 \
+  rocq-mathcomp-ssreflect.2.6.0 rocq-mathcomp-algebra.2.6.0 rocq-mathcomp-field.2.6.0
+brew install make just  # GNU Make 4.3 or later: Rocq's makefiles use grouped targets; macOS's make is 3.81
 export PATH="/opt/homebrew/opt/make/libexec/gnubin:$PATH"   # so that `make` is GNU Make 4, not /usr/bin/make
-# with the Rocq Platform (opam), load its switch first, e.g.:
+# load the opam switch first, e.g. the one used here:
 # eval $(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)
 cd proofs
 just prove            # every proof of every part: a few seconds, then only what changed
