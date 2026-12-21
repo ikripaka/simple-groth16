@@ -1,105 +1,80 @@
 # BLS12-381 proofs
 
-Proofs about simple-groth16's BLS12-381 Groth16 verifier `main` (`groth/bls12_381/`: `verifier.py`, `pairing.py`),
-for the key in `examples/multiplier_bls12381` (one public input, bound to the spending transaction). fflonk
-(`fflonk.py`, `msm.py`) comes later. Logical root `BLS12381`; nothing here may be imported by `common/`.
-How the parts fit, file by file: [ARCHITECTURE.md](ARCHITECTURE.md).
+Machine-checked proofs, in Rocq, about simple-groth16's BLS12-381 Groth16 verifier: the Simplicity program `main`
+that `groth/bls12_381/verifier.py` writes for the key in `examples/multiplier_bls12381` (one public input, bound to
+the spending transaction). Rocq checks `main`'s own text, translated from the generated `main.simpl`; the Python
+generator is not trusted.
+
+File by file: [ARCHITECTURE.md](ARCHITECTURE.md). The development's plan, decisions and logs: [helpers/](helpers/).
 
 ## What is proven
 
-The end theorem is `main_sound` (`theories/Join/Sound.v`): if `main` accepts a witness, then the public input X is
-bound to the transaction (X = SHA-256(sighash ‖ e) mod 2^253), the challenges r and z are SHA-256 of the
-transcript, and either Groth16 Verify accepts the proof (A, B, C) that `main` read, for X (A and C on E, B on E′ and
-in G2, X < r, e(A, B) = e(α, β)·e(L, γ)·e(C, δ)), or a challenge was bad: (r, r2) in a set of at most
-13·71·2^128 words, or z a root of a nonzero polynomial of size at most 164. Its hypotheses: bilinearity of the
-pairing (`bilinear_l`), and a key whose constants pass track B's checker and are `main`'s (for the fixture's key
-these are computations: `Join/Fixture.v`'s `main_sound_fixture`, `just bls::check-join`). `Check.v`'s
-`Print Assumptions main_sound` lists one axiom, `Common.Math.Hasse.hasse`.
+**`main_sound`** (`theories/Join/Sound.v`). If `main` accepts a witness, then:
 
-J4 ties it to the chain: `contract_sound` (`theories/Join/Contract.v`). The contract commits to `main`'s CMR,
-`cb740253…8427`, and Rocq computes the same CMR from `main`'s text (`Join/CmrMain.v`'s `main_cmr`). If a spend's
-program has that CMR and runs on the transaction, then `main_sound`'s conclusion holds for the witness values the
-spend carries (read by name: each of `main`'s 80 witness names occurs once in its tree), whatever the spend pruned;
-or the spend's program and `main` hold two nodes at the same place with different contents and equal CMRs, a
-SHA-256 collision, which the theorem names (labelled axiom 4 is a case of the conclusion, not an axiom).
-`Print Assumptions contract_sound` lists `Hasse.hasse`, Rocq's primitive 63-bit integers, which the CMR's
-SHA-256 uses, and Stdlib's two axioms specifying their equality (`Uint63Axioms.eqb_correct`, `eqb_refl`).
+- the public input X is bound to the transaction: X = SHA-256(sighash ‖ e) with its top 3 bits cleared;
+- the Fiat–Shamir challenges r and z are SHA-256 of the transcript;
+- and either Groth16 Verify accepts the proof (A, B, C) for X: A and C are on E, B is on E′ and in G2, X < r, and
+  e(A, B) = e(α, β)·e(L, γ)·e(C, δ);
+- or a challenge was bad: (r, r2) is one of at most 13·71·2^128 hash words, or z is a root of a nonzero polynomial
+  of size at most 164.
 
-| Steps | Theorem | Where | What it says |
-| --- | --- | --- | --- |
-| A1–A2 | the jets, `main` translated | `common/`, `Tests/` | the seven missing jets in the model; `main` runs in it |
-| A3 | `Relations` | `Pairing/Relations.v` | the polynomial relations the program checks, over any ring |
-| A4–A6 | two-word blocks, the checker | `Arith/`, `Cert/IR.v` | F_p in two words, Montgomery with R = ρ², checked block by block |
-| A7–A8 | `main_loop_ok` | `Main/LoopInv.v` … `Main/Values.v` | the 68 steps keep the loop invariant |
-| A9–A10 | `main_end`, `main_final_ok`, `main_range` | `Main/Setup*.v`, `Main/Final*.v`, `Main/Range.v` | setup, curve checks, S(z) ≡ Q(z)·M(z), X < r |
-| A11 | `main_impl`, `main_bind_spec` | `Main/Impl.v` | acceptance ⇒ the facts at z, the binding, the hashes |
-| B1–B3 | `p_prime`, `r_prime`; the tower, the flat form | `Math/` | the fields |
-| B4–B6 | `psi_on`, `card_E`, `g2_member` | `Math/` | curves, ψ, group orders, G2 membership |
-| B7–B8 | `residue`, `root_count_prog`, `relations_sound`, `bad_words` | `Algebra/` | relations ⇒ pairing equation, or a bad challenge |
-| B9 | `verify_equation`, `keys_sound` | `Spec/`, `Keys/` | Groth16 Verify as a spec; the key's constants checked |
-| J1 | `main_sound` | `Join/Impl2Math.v`, `Join/Sound.v` | A's facts read in F_p, composed with B's theorems |
-| J2 | `prog_links` | `Join/Consts.v`, `Join/Fixture.v` | `main`'s tables and lines are the key's constants |
-| J3 | the report | `Check.v` | `CheckImpl.v`, `CheckMath.v`, and `main_sound`'s assumptions |
-| J4 | `cmr_prunes`, `spend_sound`, `main_cmr`, `contract_sound` | `common/`'s `Simplicity/MerkleRoot.v`, `Prune.v`; `Join/CmrMain.v`, `Join/Contract.v` | the CMR; a pruned spend runs `main`; the contract's CMR spends ⇒ `main_sound`'s conclusion, or a named collision |
+It holds for any key whose precomputed constants pass the key checker and are the ones written in `main`.
 
-## Layout
+**`contract_sound`** (`theories/Join/Contract.v`). The contract commits to `main`'s CMR, `cb740253…8427`, and Rocq
+computes the same CMR from `main`'s text (`Join/CmrMain.v`). So: if a spend's program has that CMR and runs on the
+transaction, then `main_sound`'s conclusion holds for the witness values the spend carries, whatever the spend
+pruned; or the spend contains a SHA-256 collision with `main`, which the theorem names.
 
-```text
-bls12-381/
-├── theories/
-│   ├── Base/        p, r, x, F_p2 on Z; eqp; on_g1, on_g2 (shared, frozen at G0)
-│   ├── Arith/ Cert/ Functions/ Pairing/ Main/ Tests/    track A: the program (CheckImpl.v)
-│   ├── Math/ Algebra/ Spec/ Keys/                       track B: the math (CheckMath.v)
-│   ├── Join/        the join: Consts.v, Impl2Math.v, Sound.v, CmrMain.v, Contract.v; Fixture.v (out of prove)
-│   ├── Check.v      the report
-│   └── Generated/   written by gen-impl and gen-math, not committed
-├── tools/           the generators (track A's and B's)
-├── _CoqProject      this part's own: roots BLS12381 and Common (../common), no BN254
-└── justfile         main, translate, prove, prove-run, run-spec, check-keys, check-join, clean
-```
+**On the real example**, outside the main build:
+
+- `main` accepts the fixture's two real spends, each on its own sighash, and rejects one on the other's
+  (`Run/RunVerifier.v`), so the theorems' hypotheses hold for a real spend;
+- the example key's constants pass the checker and are `main`'s (`Join/Fixture.v`, `main_sound_fixture`);
+- the textbook Groth16 spec accepts the fixture's proof and rejects it with the other public input
+  (`Spec/RunFixture.v`).
+
+## What the proofs rest on
+
+- One axiom: Hasse's bound on the number of points of an elliptic curve (`common/theories/Math/Hasse.v`).
+- One hypothesis, stated in the theorems rather than assumed: bilinearity of the pairing (`bilinear_l`). It is
+  tested on the key's points by `just bls::test-bilinear`.
+- For `contract_sound` only: Rocq's primitive 63-bit integers, on which its SHA-256 runs, with Stdlib's two axioms
+  about their equality (`Uint63Axioms.eqb_correct`, `eqb_refl`), and the jets' CMRs copied from rust-simplicity.
+- The translator `common/tools/simpl2rocq.py`. The CMR check compares its output for all of `main` with
+  rust-simplicity's parse.
+- On paper, outside Rocq: that a hashed challenge is bad with negligible probability, and that nobody finds a
+  SHA-256 collision.
 
 ## Prerequisites
 
-The versions the proofs were checked with (2026-12-21, macOS on arm64):
+Checked with (2026-12-21, macOS on arm64):
 
-| What | Version | Needed for |
-| --- | --- | --- |
-| Rocq (`rocq-core`) | 9.3.0 | the prover. 9.3 renamed ssreflect's `rewrite` to `rw`; `_CoqProject` silences the warning (D-G-15) |
-| Rocq's standard library (`rocq-stdlib`) | 9.2.0 | `ZArith`, `Lia`, `List`, `String`, `Uint63`. 9.2 moved `FinFun` to `Lists/Finite.v` |
-| MathComp (`rocq-mathcomp-ssreflect`, `-algebra`, `-field`) | 2.6.0 | the fields, polynomials and finite groups of track B and `common/Math/`, and the `ring`/`field` tactics (`ring_tactic`, `field_tactic`, part of MathComp's algebra since 2.6) |
-| installed with MathComp | `rocq-elpi` 3.7.0, `rocq-hierarchy-builder` 1.10.4, `rocq-micromega-plugin` 1.1.2 | |
-| OCaml | 4.14.2 (Rocq 9.3 needs 4.14 or later) | the switch's compiler |
-| GNU Make | 4.3 or later (4.4.1 here) | Rocq's makefiles use grouped targets. macOS's `/usr/bin/make` is 3.81 and fails |
-| `just` | 1.38.0 or later (1.58.0 here) | the recipes. The justfiles set `minimum-version := '1.38.0'` and use modules |
-| Python | 3.10 or later (3.14.6 here), standard library only | the generator (`groth/`, `tools/groth16_snarkjs.py`) and the translators (`simpl2rocq.py`, `tools/*.py`) |
-| `bash`, `sed`, `shasum` | the system's | the pins on `main.simpl` and `Functions.v` in `gen-impl` |
+| What | Version |
+| --- | --- |
+| Rocq (`rocq-core`) | 9.3.0 |
+| Rocq's standard library (`rocq-stdlib`) | 9.2.0 |
+| MathComp (`rocq-mathcomp-ssreflect`, `-algebra`, `-field`) | 2.6.0 |
+| installed with MathComp | `rocq-elpi` 3.7.0, `rocq-hierarchy-builder` 1.10.4, `rocq-micromega-plugin` 1.1.2 |
+| OCaml | 4.14.2 (Rocq 9.3 needs 4.14 or later) |
+| GNU Make | 4.3 or later. macOS's `/usr/bin/make` is 3.81 and fails on Rocq's makefiles |
+| `just` | 1.38.0 or later |
+| Python | 3.10 or later, standard library only |
+| `bash`, `sed`, `shasum` | the system's |
 
-The libraries the proofs import (`bls12-381/theories/` and the `common/theories/` files they use), and the opam
-package that provides each:
+The libraries the proofs import, by opam package:
 
-| opam package | Modules imported | Used in |
-| --- | --- | --- |
-| `rocq-stdlib` 9.2.0 | `ZArith`, `ZArithRing`, `Znumtheory`, `Zpow_facts`, `Wf_Z`, `PArith`, `BinNums`, `Lia`, `Ring`, `Ring_theory`, `Setoid`, `Morphisms`, `Bool`, `List`, `Permutation`, `Finite`, `String`, `Ascii`, `Hexadecimal`, `Uint63` | everywhere: the Simplicity model, track A, `common/Cert/`, the CMR (`Uint63`) |
-| `rocq-mathcomp-boot` 2.6.0 | `ssreflect`, `ssrfun`, `ssrbool`, `eqtype`, `ssrnat`, `seq`, `path`, `div`, `choice`, `fintype`, `finfun`, `bigop`, `finset`, `prime` | track B (`Math/`, `Algebra/`, `Spec/`, `Keys/`), `Join/`, `common/Math/` |
-| `rocq-mathcomp-algebra` 2.6.0 | `ssralg`, `ssrint`, `zmodp`, `finalg`, `poly`, `polydiv`, `qpoly`, `ring_tactic`, `field_tactic` | rings, polynomials, F_p as `'F_p`, the `ring` and `field` tactics |
-| `rocq-mathcomp-field` 2.6.0 | `qfpoly`, `finfield` | the tower F_p2 / F_p6 / F_p12 as `{poly %/ p with mi}` (`Math/Fields.v`), finite fields |
-| `rocq-mathcomp-finite-group` 2.6.0 | `fingroup` | the point groups (`common/Math/PointGroup.v`, `common/Math/GroupModel.v`), G2 in `Algebra/Steps.v`, `Algebra/Core.v`, `Spec/Bilinear.v` |
-| `rocq-mathcomp-solvable` 2.6.0 | `cyclic` | cyclic groups (`common/Math/PointGroup.v`, `Algebra/Steps.v`) |
-| `rocq-hierarchy-builder` 1.10.4 | `HB.structures` | structures declared with Hierarchy Builder (`Math/Curves.v`, `Math/Flat.v`, `Math/GroupOrders.v`, `Math/GroupCerts.v`, `common/Math/PointGroup.v`) |
+| opam package | Modules |
+| --- | --- |
+| `rocq-stdlib` | `ZArith`, `ZArithRing`, `Znumtheory`, `Zpow_facts`, `Wf_Z`, `PArith`, `BinNums`, `Lia`, `Ring`, `Ring_theory`, `Setoid`, `Morphisms`, `Bool`, `List`, `Permutation`, `Finite`, `String`, `Ascii`, `Hexadecimal`, `Uint63` |
+| `rocq-mathcomp-boot` | `ssreflect`, `ssrfun`, `ssrbool`, `eqtype`, `ssrnat`, `seq`, `path`, `div`, `choice`, `fintype`, `finfun`, `bigop`, `finset`, `prime` |
+| `rocq-mathcomp-algebra` | `ssralg`, `ssrint`, `zmodp`, `finalg`, `poly`, `polydiv`, `qpoly`, `ring_tactic`, `field_tactic` |
+| `rocq-mathcomp-field` | `qfpoly` (the tower F_p2 / F_p6 / F_p12), `finfield` |
+| `rocq-mathcomp-finite-group` | `fingroup` |
+| `rocq-mathcomp-solvable` | `cyclic` |
+| `rocq-hierarchy-builder` | `HB.structures` |
 
-`rocq-mathcomp-field` depends on all the MathComp packages above, and they pull in `rocq-hierarchy-builder`,
-`rocq-elpi` and `rocq-micromega-plugin`. So `opam install rocq-core.9.3.0 rocq-stdlib.9.2.0
-rocq-mathcomp-field.2.6.0` installs every library listed. The command below also names `rocq-mathcomp-ssreflect`
-and `-algebra`, as the switch used here was installed (D-G-15). No other library is used: no CoqPrime,
-fiat-crypto or Coq-interval.
-
-Not needed for `just bls::prove`: the Rust harness (`tools/harness`). `gen-impl` passes a fixed `--pad`, so the
-witness is made without running `hand`. The contract's CMR is pinned in [roadmap.md](roadmap.md), **Target**. Only
-re-deriving it with rust-simplicity's `deploy compile` (8 min) needs the harness.
-
-Memory: `just bls::prove-run` peaks at 12.5 GB, while it compiles `Generated/Main.v`.
-
-To install the same versions with opam, into a new switch:
+`rocq-mathcomp-field` pulls in every other MathComp package, `rocq-hierarchy-builder`, `rocq-elpi` and
+`rocq-micromega-plugin`. To install into a new opam switch:
 
 ```sh
 opam switch create rocq-9.3 ocaml-base-compiler.4.14.2
@@ -108,56 +83,84 @@ opam repo add coq-released https://coq.inria.fr/opam/released    # MathComp's pa
 opam install rocq-core.9.3.0 rocq-stdlib.9.2.0 \
   rocq-mathcomp-ssreflect.2.6.0 rocq-mathcomp-algebra.2.6.0 rocq-mathcomp-field.2.6.0
 brew install make just                                            # macOS
-export PATH="/opt/homebrew/opt/make/libexec/gnubin:$PATH"         # so that `make` is GNU Make 4
 ```
 
-The switch used here is older: `CP.2025.08.0~9.0~2025.08`, from the Rocq Platform 2025.08, upgraded to these
-versions on 2026-12-11 (D-G-15). The commands above have not been re-run from scratch.
+These commands have not been re-run from scratch: the switch used here, `CP.2025.08.0~9.0~2025.08`, came from the
+Rocq Platform 2025.08 and was upgraded to these versions.
+
+Not needed: the Rust harness (`tools/harness`). The witness is made with a fixed padding, and the contract's CMR is
+pinned; only re-deriving that CMR with rust-simplicity needs the harness.
 
 ## How to run
 
-From `proofs/`, after loading the Rocq switch (**Prerequisites** above, or CLAUDE.md step 1):
+In every new shell, load the switch and put GNU Make first on PATH:
 
-- `just bls::prove`: regenerates `main` and the generated files, builds the 127 files of this folder's `_CoqProject` (with the `common/` files it lists; nothing of
-  BN254) and prints
-  `CheckImpl.v`, `CheckMath.v` and `Check.v`. About 9 min from clean before J4, plus up to 3 min for `Join/CmrMain.v`; under a minute and a half when up to date.
-- `just bls::check-join`: `main_sound` for the fixture's key; runs `check-keys` (track B's `Keys/RunKeys.v`,
-  about 37 min) and `Join/Fixture.v` (about 8 min).
-- `just bls::run-spec`, `just bls::test-bilinear`, `just bls::prove-run`: track B's and A's longer runs.
+```sh
+eval $(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)   # or your own switch
+export PATH="/opt/homebrew/opt/make/libexec/gnubin:$PATH"
+cd proofs
+```
 
-## What carries over
+Then:
 
-From `common/` (root `Common`), unchanged:
-
-- the Simplicity model (`Simplicity/`), `Cert/Lift.v`, and the translators `simpl2rocq.py`, `wit2rocq.py`;
-- `Simplicity/MerkleRoot.v`, `Simplicity/Prune.v` (since J4): CMRs, and a spend's program (pruned, with witness values);
-- `Cert/ZpRing.v` (since G5): `ring` modulo any p, which `Base/Zp.v` instantiates with BLS12-381's p;
-- `Cert/LtConst.v` (since G5): `lt_const_t`, `lt_const_spec` (x < r in `Main/Range.v`), `and1_t`, `or1_t`;
-- `Math/Prime.v`: Pocklington certificates, for p (381 bits) and r (255 bits);
-- `Math/Affine.v`, `Math/GroupLaw.v`, `Math/PointGroup.v`, `Math/Hasse.v`, `Math/GroupModel.v`: y^2 = x^3 + b over
-  any field, as a group, with the slope-checked model for group-order certificates. BLS12-381's E has b = 4.
-
-From `groth16-bn254/` as a pattern, not as code: the block IR and its checker (`Cert/IR.v`), the loop invariant
-(`Main/LoopInv.v`), the relations over a ring (`Pairing/Relations.v`), the fields in MathComp (`Math/Fields.v`).
-
-## What is new
-
-| Area | BN254 | BLS12-381 | Source |
+| Command | What it checks | Time | Memory |
 | --- | --- | --- | --- |
-| F_p arithmetic | one word, `Arith/Blocks.v` | two words in base rho, Montgomery with R = rho^2, five products per term | `fp.py` |
-| F_r | not needed by Groth16 | one word with less room (fflonk only) | `fr.py` |
-| tower | u^2 = -1, v^3 = 9 + u | u^2 = -1, v^3 = 1 + u, w^2 = v | `ref.py` |
-| flat F_p12 | w^12 - 18 w^6 + 82 | w^12 - 2 w^6 + 2 | `poly.py` |
-| curves | b = 3, D-type twist | b = 4, b' = 4 (1 + u), M-type twist | `ref.py` |
-| loop | 88 steps, NAF, Frobenius additions | 68 steps over \|x\| = 0xd201000000010000: 63 doublings, 5 additions, no Frobenius additions | `pairing.py` |
-| loop value | the torus fraction N / D | D alone, twelve coefficients; conj(D) at the end only | `pairing.py` |
-| G1, G2 orders | #E(F_p) = r | cofactors h1 = (x - 1)^2 / 3 and h2; G2 membership from the loop | `pairing.py`, `tests/test_bls_pairing.py` |
-| residue witness | | LAMBDA = p - x, a multiple of r, prime to (p^6 + 1) / r | `ref.py`, `pairing.py` |
+| `just bls::prove` | **the theorems**: regenerates `main`, translates it, builds all 127 files, and prints every end theorem's assumptions | about 12 min from clean; under 1.5 min when up to date | |
+| `just bls::prove-run` | `main` runs in Rocq on the fixture's two real spends | about 12 min | 12.5 GB peak |
+| `just bls::check-join` | `main_sound` for the example key: its constants are correct and are `main`'s (runs `check-keys` first) | about 45–55 min | |
+| `just bls::check-keys` | the example key's constants and points pass the checker | about 37 min | |
+| `just bls::run-spec` | the textbook Groth16 spec accepts the fixture's proof, and rejects it with the other public input | about 40 min | 2.4 GB |
+| `just bls::test-bilinear` | the bilinearity hypothesis on sums of the key's points | about 29 min | |
+| `just bls::clean` | removes the build and the generated files | | |
 
-The plain-Python reference `groth/bls12_381/ref.py` is not cross-checked against py_ecc (its docstring names
-`tests/test_bls12_381_ref.py`, which does not exist); `tests/test_bls_pairing.py` checks the curve facts numerically.
+Each command first runs `prove` (which is quick when nothing changed). `just bls::clean && just bls::prove` checks
+everything from scratch.
 
-## The plan
+## Reading the output
 
-[CLAUDE.md](CLAUDE.md) (start here), [roadmap.md](roadmap.md) (the split, the merge, the join),
-[roadmap-impl.md](roadmap-impl.md) (track A, the program) and [roadmap-math.md](roadmap-math.md) (track B, the math).
+A run passed if:
+
+- the command exits with 0 (`echo $?`);
+- `just bls::prove` ends with `bls12-381: built 127 files`;
+- no `Error:` appears. Lines starting with `Warning:` are harmless.
+
+A failed proof prints `File "…", line N, …: Error: …`, then `make: *** … Error 1` and `error: recipe … failed`.
+`rocq: command not found` (exit code 127) means the switch is not loaded. ``make: `…' is up to date`` with a
+backtick means macOS's old make is first on PATH.
+
+The longer runs end in `Qed`s over `vm_compute`: their success is silence, or `Finished transaction in … (successful)`
+where they time a step.
+
+When `theories/Check.v` is compiled, it prints each end theorem's assumptions. The expected report:
+
+| Theorem | Assumptions |
+| --- | --- |
+| `main_sound` | `Hasse.hasse` |
+| `contract_sound` | `Hasse.hasse`, `Uint63Axioms.eqb_correct`, `Uint63Axioms.eqb_refl`, `PrimInt63.*` |
+| `main_cmr` | `PrimInt63.*` |
+| `main_names_once` | none (`Closed under the global context`) |
+
+`CheckImpl.v` and `CheckMath.v` print the same for the intermediate theorems: each is closed or uses `Hasse.hasse`
+only. Any other name under `Axioms:` is a problem. If nothing changed since the last build, `Check.v` is not
+recompiled and prints nothing; `touch bls12-381/theories/Check.v` before `just bls::prove` reprints it.
+
+## Layout
+
+```text
+bls12-381/
+├── theories/
+│   ├── Base/                      p, r, x, F_p2 on integers, the curve equations
+│   ├── Arith/ Cert/ Functions/    two-word F_p arithmetic, the block checker, the shared step functions
+│   ├── Pairing/ Main/             the relations main checks; main's setup, loop, final, range and binding (main_impl)
+│   ├── Math/ Algebra/             fields, curves, Frobenius, group orders; relations => pairing equation
+│   ├── Spec/ Keys/                textbook pairing and Groth16 Verify; the key checker
+│   ├── Join/                      main_sound, the CMR, contract_sound
+│   ├── Run/ Tests/ Examples/      main run on real spends; differential tests; one field product
+│   ├── CheckImpl.v CheckMath.v Check.v    the assumption reports
+│   └── Generated/                 written by `prove`, not committed
+├── tools/                         Python generators of Rocq files (see ARCHITECTURE.md)
+├── helpers/                       the plan, decisions and logs of the development, and the previous README
+├── ARCHITECTURE.md                every file, what it proves, the constants and how they are checked
+├── _CoqProject                    roots BLS12381 and Common (../common); nothing from groth16-bn254/
+└── justfile
+```

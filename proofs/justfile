@@ -14,7 +14,7 @@ default:
     @just --list --list-submodules
 
 # Build every proof there is: BN254 (which prints Check.v's report), common, BLS12-381.  BN254 goes first: it writes
-# its Generated/ files, which a makefile over this folder's _CoqProject needs (bls12-381/roadmap.md, D-G-11).
+# its Generated/ files, which a makefile over this folder's _CoqProject needs (bls12-381/helpers/roadmap.md, D-G-11).
 # BLS12-381 builds from its own bls12-381/_CoqProject (D-G-21).
 prove: bn254::prove common::prove bls::prove
 

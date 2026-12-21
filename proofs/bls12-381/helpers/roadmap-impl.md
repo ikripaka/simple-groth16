@@ -1,7 +1,7 @@
 # Roadmap, track A: the program (implementation)
 
 Track A proves what `main` computes: from its text to facts at z. Its end theorem is `main_impl` in `CheckImpl.v`,
-closed. These are levels L0–L3, as BN254's M1–M5 (`../groth16-bn254/roadmap.md`). Read [CLAUDE.md](CLAUDE.md)
+closed. These are levels L0–L3, as BN254's M1–M5 (`../groth16-bn254/roadmap.md`). Read [CLAUDE.md](../CLAUDE.md)
 first: it has the ownership table, the copy rule, the decision log and the checklist for stopping.
 
 Session: branch `feat/rocq-bls-impl`, worktree `simple-groth16-bls-impl/` (next to `simple-groth16/`). Commit

@@ -3,7 +3,7 @@
 Track B proves that the facts track A gets at z imply the pairing equation, with B in G2, unless a challenge was
 bad. Its end theorems are `root_count` and `relations_sound`, plus the spec and the key's constants, in
 `CheckMath.v`. They may rest only on the labelled axioms. This is BN254's M6a (done there), M6b and M7a (open
-there). Read [CLAUDE.md](CLAUDE.md) first: it has the ownership table, the copy rule, the decision log and the
+there). Read [CLAUDE.md](../CLAUDE.md) first: it has the ownership table, the copy rule, the decision log and the
 checklist for stopping.
 
 Session: branch `feat/rocq-bls-math`, worktree `simple-groth16-bls-math/` (next to `simple-groth16/`). Commit

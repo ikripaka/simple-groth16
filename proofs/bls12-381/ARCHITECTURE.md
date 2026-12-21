@@ -1,7 +1,7 @@
 # Architecture of the BLS12-381 proofs
 
 What each file proves, how the parts fit, and where the constants are. Paths are relative to this folder.
-For the plan and status, see [roadmap.md](roadmap.md); for the rules, [CLAUDE.md](CLAUDE.md).
+For the plan and status, see [roadmap.md](helpers/roadmap.md); for the rules, [CLAUDE.md](CLAUDE.md).
 
 ## The argument
 

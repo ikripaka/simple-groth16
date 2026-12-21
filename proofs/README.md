@@ -205,7 +205,7 @@ proofs/
 │   │   └── Generated/             written by just prove, not committed
 │   ├── tools/                     export.py, rel2rocq.py, loop2rocq.py, group_data.py, prime_cert.py
 │   └── justfile                   export, main, prove, prove-run, clean
-└── bls12-381/                     root BLS12381: Groth16's main_sound (README.md, ARCHITECTURE.md)
+└── bls12-381/                     root BLS12381: Groth16's main_sound (README.md, ARCHITECTURE.md; plan and logs in helpers/)
     ├── theories/                  Base/; track A: Arith/ Cert/ Functions/ Pairing/ Main/ (CheckImpl.v);
     │                              track B: Math/ Algebra/ Spec/ Keys/ (CheckMath.v); Join/, Check.v
     ├── tools/                     the generators (ir2rocq.py, top2rocq.py, keys2rocq.py, ...)

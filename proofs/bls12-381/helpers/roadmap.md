@@ -3,7 +3,7 @@
 This file belongs to the coordinator session (branch `feat/rocq-proofs-bls`). It covers what comes before the split
 (G0), the one sync point between the tracks (S1), the merge (G1–G5), and the join that proves the final theorem
 (J1–J3). The tracks never edit this file. They write requests in their own roadmaps, and the coordinator copies
-them here. Read [CLAUDE.md](CLAUDE.md) first.
+them here. Read [CLAUDE.md](../CLAUDE.md) first.
 
 ## Resume here
 
@@ -183,9 +183,9 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 - [x] Start the two sessions, one in each worktree, with these first messages (done otherwise: this session
   became track A (D-G-13), then both tracks ran on the one branch, D-G-14):
   - A: `You are track A (implementation) of the BLS12-381 Rocq proofs, on branch feat/rocq-bls-impl. Read
-    proofs/bls12-381/CLAUDE.md, then proofs/bls12-381/roadmap-impl.md, and continue from its "Resume here".`
+    proofs/bls12-381/CLAUDE.md, then proofs/bls12-381/helpers/roadmap-impl.md, and continue from its "Resume here".`
   - B: `You are track B (math) of the BLS12-381 Rocq proofs, on branch feat/rocq-bls-math. Read
-    proofs/bls12-381/CLAUDE.md, then proofs/bls12-381/roadmap-math.md, and continue from its "Resume here".`
+    proofs/bls12-381/CLAUDE.md, then proofs/bls12-381/helpers/roadmap-math.md, and continue from its "Resume here".`
 
 ### G1: Ready to merge (each track, then the coordinator)
 
@@ -577,6 +577,12 @@ Copied 2026-12-17 (G1); all settled.
   the CMR computed on `Z`, about 4 hours, D-G-27; or `Z` in headers only, converting each node hash); (b) name
   them. Chose (b): labelled item 5 and `Check.v`'s header list them. No statement changed. By: me, at track B's
   session's request.
+- D-G-31 (2026-12-21) **The roadmaps and the previous README move to `helpers/`; a new `README.md` summarizes the
+  proofs and how to run them without the two-track plan.** The user, 2026-12-21: "let's move current readme,
+  roadmapA, roadmapB roadmap into helpers/ directory and create new Readme". Moved with `git mv`: `roadmap.md`,
+  `roadmap-impl.md`, `roadmap-math.md`, and `README.md` as `README-old.md`. Links in the `.md` files and the
+  justfiles' comments point to `helpers/`; comments in `.v` and `.py` files still say `roadmap.md` (CLAUDE.md says
+  they mean `helpers/`), so that no proof file changes and nothing is rebuilt. By: the user.
 
 ## Log
 
@@ -640,3 +646,4 @@ Copied 2026-12-17 (G1); all settled.
   date). J4 took one session.
 - 2026-12-21: D-G-30, after track B's session read `Check.v`'s report: `contract_sound` also lists
   `Uint63Axioms.eqb_correct`, `eqb_refl` (from `Prune.hash_eq_dec`); documented, no proof changed.
+- 2026-12-21: D-G-31: roadmaps and the old README moved to `helpers/`; new `README.md`.

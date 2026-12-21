@@ -14,19 +14,22 @@ transaction). The theorem:
 > proof (A, B, C) and the public input x, B is in G2, and x is bound to the transaction. The only other case is
 > that a Fiat–Shamir challenge (r or z) was bad.
 
-This holds modulo the labelled axioms in [roadmap.md](roadmap.md). The Python generator stays outside the trusted
+This holds modulo the labelled axioms in [roadmap.md](helpers/roadmap.md). The Python generator stays outside the trusted
 base. Rocq checks the program's own text, translated by `../common/tools/simpl2rocq.py`.
 
 The work copies the BN254 proofs (`../groth16-bn254/`, M0–M6a done) and changes what BLS12-381 does differently.
-[README.md](README.md) lists those differences.
+[helpers/README-old.md](helpers/README-old.md), **What is new**, lists those differences.
+
+The roadmaps and the previous README are in `helpers/` since 2026-12-21 (D-G-31). Comments in `.v`, `.py` and
+`justfile` files that say `roadmap.md`, `roadmap-impl.md` or `roadmap-math.md` mean the files in `helpers/`.
 
 It is split into two tracks that run at the same time in two Claude sessions, and a coordinator that merges them:
 
 | Track | Proves | End theorem | Roadmap |
 | --- | --- | --- | --- |
-| **A, implementation** | the program: jets, two-word F_p blocks, the checker, the 68-step loop, setup, final, binding | `main_impl`: acceptance ⇒ facts at z (the combined relations equal Q(z)·M(z), r and z are SHA-256 of the transcript, curve checks, ranges) | [roadmap-impl.md](roadmap-impl.md) |
-| **B, math** | fields, curves, Frobenius, group orders, torus and residue witness, relations ⇒ pairing, spec, key constants | `relations_sound` and `root_count`: the facts at z ⇒ the pairing equation and B ∈ G2, or a bad challenge | [roadmap-math.md](roadmap-math.md) |
-| **coordinator** | G0 (the shared base, before the split), the merge, the join | `main_sound` (A's theorem composed with B's) | [roadmap.md](roadmap.md) |
+| **A, implementation** | the program: jets, two-word F_p blocks, the checker, the 68-step loop, setup, final, binding | `main_impl`: acceptance ⇒ facts at z (the combined relations equal Q(z)·M(z), r and z are SHA-256 of the transcript, curve checks, ranges) | [roadmap-impl.md](helpers/roadmap-impl.md) |
+| **B, math** | fields, curves, Frobenius, group orders, torus and residue witness, relations ⇒ pairing, spec, key constants | `relations_sound` and `root_count`: the facts at z ⇒ the pairing equation and B ∈ G2, or a bad challenge | [roadmap-math.md](helpers/roadmap-math.md) |
+| **coordinator** | G0 (the shared base, before the split), the merge, the join | `main_sound` (A's theorem composed with B's) | [roadmap.md](helpers/roadmap.md) |
 
 ## Which session are you?
 
@@ -34,19 +37,19 @@ Run `git branch --show-current`:
 
 | Branch | Default worktree (from the repo's parent folder) | You are | Your roadmap |
 | --- | --- | --- | --- |
-| `feat/rocq-bls-impl` | `simple-groth16-bls-impl/` | track A | `roadmap-impl.md` |
-| `feat/rocq-bls-math` | `simple-groth16-bls-math/` | track B | `roadmap-math.md` |
-| `feat/rocq-proofs-bls` | `simple-groth16/` | coordinator | `roadmap.md` |
+| `feat/rocq-bls-impl` | `simple-groth16-bls-impl/` | track A | `helpers/roadmap-impl.md` |
+| `feat/rocq-bls-math` | `simple-groth16-bls-math/` | track B | `helpers/roadmap-math.md` |
+| `feat/rocq-proofs-bls` | `simple-groth16/` | coordinator | `helpers/roadmap.md` |
 
 **One branch since 2026-12-10 (D-G-14).** The user: "You can commit everything on one branch". All work, the
 coordinator's and the tracks', is committed on `feat/rocq-proofs-bls` in `simple-groth16/`; the branches
 `feat/rocq-bls-impl` and `feat/rocq-bls-math` and their worktrees are no longer used (track A's commits were
 merged at `e1c909a`). The branch no longer tells you your track: the user's first message, or **Resume here** in
-`roadmap.md`, does. The ownership table below still decides which files each track edits.
+`helpers/roadmap.md`, does. The ownership table below still decides which files each track edits.
 
 If the app started you in a worktree of its own, its branch name differs: the user's first message says which
 track you are. Write that branch name under **Resume here** in your roadmap. If you cannot tell which track you
-are, or G0 is not ticked in `roadmap.md`, stop and ask the user. Do not start a track before G0.
+are, or G0 is not ticked in `helpers/roadmap.md`, stop and ask the user. Do not start a track before G0.
 
 ## Start of every session
 
@@ -55,9 +58,9 @@ are, or G0 is not ticked in `roadmap.md`, stop and ask the user. Do not start a 
    with `/opt/homebrew/opt/make/libexec/gnubin` first on PATH): macOS's 3.81 fails on Rocq's makefiles.
 2. Run `git status` and `git log --oneline -5`. You must be on your branch, with a clean tree.
 3. Read your roadmap's **Resume here**, **Decisions** and the last 10 **Log** lines. Read the **Sync points** section of
-   `roadmap.md`.
+   `helpers/roadmap.md`.
 4. Read the other track's requests to you: its roadmap's **Requests** section (on the one branch, the file
-   itself; with separate branches, `git show <branch>:proofs/bls12-381/roadmap-impl.md`).
+   itself; with separate branches, `git show <branch>:proofs/bls12-381/helpers/roadmap-impl.md`).
 5. Run `cd proofs && just bls::prove`. It must pass before you change anything. Quote the tail of its output to the user.
 6. Take the first unticked box after the stop point.
 
@@ -75,8 +78,8 @@ This table is what makes the merge easy: no file has two writers.
 | `tools/` | per file: A: `rel2rocq.py`, `loop2rocq.py`; B: `prime_cert.py`, `group_data.py`, `keys2rocq.py` | copy a tool if you need it; do not share one |
 | `justfile` | the coordinator wrote `prove` and the two sections at G0 | A edits only `gen-impl`, `prove-run` and the recipes under `# ---- track A`; B edits only `gen-math` and the recipes under `# ---- track B` |
 | `_CoqProject` (this folder's own since D-G-21; `../_CoqProject` has only `common/` and BN254) | each track adds lines **only** inside its own block, just above its end marker | |
-| `roadmap-impl.md` / `roadmap-math.md` | A / B | |
-| `roadmap.md`, `CLAUDE.md`, `README.md`, `../README.md`, `../justfile` | the coordinator | a track writes requests in its own roadmap |
+| `helpers/roadmap-impl.md` / `helpers/roadmap-math.md` | A / B | |
+| `helpers/roadmap.md`, `CLAUDE.md`, `README.md`, `../README.md`, `../justfile` | the coordinator | a track writes requests in its own roadmap |
 | `../common/theories/Simplicity/Jets.v`, `../common/tools/simpl2rocq.py`, `../common/tools/gen_tests.py`, new files in `../common/theories/Tests/` | A, only to add the missing jets (A1) | |
 | everything else in `../common/` and all of `../groth16-bn254/` | nobody | read and copy only |
 
@@ -84,9 +87,9 @@ Hard rules:
 
 - Never `Require` anything from the `BN254` root. Import `Common` freely.
 - Every commit builds: `just bls::prove` is green, nothing is `Admitted`, and the only `Axiom`s are the labelled ones
-  in `roadmap.md`. A box that is not finished stays unticked; commit only what builds.
+  in `helpers/roadmap.md`. A box that is not finished stays unticked; commit only what builds.
 - Installing anything (opam packages, pip) is a download: ask the user first, and record the outcome as a decision.
-- Do not merge the other track's branch, except B once at S1 (see `roadmap.md`). On the one branch (D-G-14)
+- Do not merge the other track's branch, except B once at S1 (see `helpers/roadmap.md`). On the one branch (D-G-14)
   there is nothing to merge: B reads `Pairing/Relations.v` in place, at or after the S1 commit.
 
 ## Reuse BN254 by copying
@@ -164,7 +167,7 @@ be checked at its end. Each box is one commit and fits in one session (2–4 hou
 
 ## How the tracks merge
 
-See [roadmap.md](roadmap.md), sections **Sync points** and **G1–G4**. In short:
+See [roadmap.md](helpers/roadmap.md), sections **Sync points** and **G1–G4**. In short:
 
 - The tracks share nothing but `Base/`, which is frozen at G0. A's `Pairing/Relations.v` goes to B once, at S1:
   B merges A's branch at the commit A published.
