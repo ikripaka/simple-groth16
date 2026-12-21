@@ -34,10 +34,13 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
   CMR (`cb74…8427`, computed in Rocq: `main_cmr`) and runs on the transaction gives `main_sound`'s conclusion for
   the witness values P carries, by name, or `coll` finds in P and main's commitment two nodes with different
   headers and equal CMRs (a SHA-256 collision; labelled axiom 4 as a named case, D-G-26). `Check.v`: `Hasse.hasse`
-  and Rocq's `PrimInt63` primitives (D-G-29), with Stdlib's `Uint63Axioms.eqb_correct`, `eqb_refl` (D-G-30). **Next:** nothing planned. Open: running main on the fixture's witness
-  in Rocq (A2's "not yet").
-  `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
-  witness in Rocq (A2's "not yet") is still not done.
+  and Rocq's `PrimInt63` primitives (D-G-29), with Stdlib's `Uint63Axioms.eqb_correct`, `eqb_refl` (D-G-30). **Next:** nothing planned.
+- **A2 done (2026-12-21, D-A-33, D-A-34):** the last open item. `Run/RunVerifier.v` runs `main_top` (the term
+  `main_impl` and `contract_sound` are about, whose CMR is the contract's) by `vm_compute`: it accepts the fixture's
+  witness on its sighash and the `_other_sighash` spend on its own, and rejects the latter on the fixture's
+  sighash, as the Bit Machine does. So `contract_sound`'s hypotheses hold for a real spend. `just bls::prove-run`
+  compiles `Generated/Main.v` (3 min, 13.2 GB peak), then the witnesses and `Run/RunVerifier.v` (486 s, 2.66 GB
+  peak); see `roadmap-impl.md`, Log.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
   (`git log --format=%h -1 --grep='bls: G0 base'`).
 
@@ -229,6 +232,7 @@ A new axiom is a decision for the coordinator and the user, never for a track al
 - [x] `just bls::prove-run` (A2's run), if A2 kept it. It is kept (compiles all of `Generated/Main.v`, 14 GB,
   D-A-03). Run 2026-12-18: green, `Main.v` (26,052 lines, 26,039 definitions) in 174 s, 13.2 GB peak, 196 MB `.vo`.
   The recipe only compiles `main`'s text; running it on the fixture's witness is still A2's "not yet".
+  Since A2 (2026-12-21, D-A-33): it also runs `main_top` on both spends (`Run/RunVerifier.v`).
 - [x] Fast-forward the base: `git switch feat/rocq-proofs-bls && git merge --ff-only feat/rocq-bls-merge`. Push only
   if the user asks. (Nothing to fast-forward: one branch.)
 

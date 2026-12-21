@@ -81,6 +81,9 @@ main_range := 'n25909'
 # modules above (each module's header must say it has that part): the setup, the loop's last step, the final, the range.
 main_top_cuts := main_setup_path + '=BLS12381.Generated.MainSetup.main_setup 211112112111=BLS12381.Generated.MainLoop.' + main_loop + ' ' + main_final_path + '=BLS12381.Generated.MainFinal.main_final 21111212=BLS12381.Generated.MainRange.' + main_range
 
+# A2: the padding of the fixture's witnesses, in blocks: what tests/test_bls_example.py uses (PAD) and the tool measures.
+pad := '134'
+
 # The translators keep an unchanged file, so only what changed is rebuilt.
 # Write track A's generated files into theories/Generated (Main*.v, Witness*.v, Rel*.v, Samples*.v).
 gen-impl: main
@@ -106,16 +109,24 @@ gen-impl: main
     {{ python }} tools/rel2rocq.py {{ fixture }} {{ gen }}/RelTest.v
     {{ python }} tools/fp_mul.py {{ out }}/fp_mul.simpl
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/fp_mul.simpl {{ gen }}/FpMul.v
+    {{ python }} ../../tools/groth16_snarkjs.py witness {{ fixture }}/verification_key.json {{ fixture }}/proof.json {{ fixture }}/public.json --leaves {{ fixture }}/leaves.json --pad {{ pad }} --out {{ out }}/fixture
+    {{ python }} tools/wit2rocq.py {{ out }}/fixture.w0.json {{ fixture }}/leaves.json {{ gen }}/Witness.v
+    {{ python }} ../../tools/groth16_snarkjs.py witness {{ fixture }}/verification_key.json {{ fixture }}/proof_other_sighash.json {{ fixture }}/public_other_sighash.json --leaves {{ fixture }}/leaves_other_sighash.json --pad {{ pad }} --out {{ out }}/other_sighash
+    {{ python }} tools/wit2rocq.py {{ out }}/other_sighash.w0.json {{ fixture }}/leaves_other_sighash.json {{ gen }}/WitnessOther.v
 
 # Rewrite ../common/theories/Tests/JetTests.v (committed): the jets A1 added, against Python.
 jet-tests:
     {{ python }} {{ common }}/gen_tests.py --jets ../common/theories/Tests/JetTests.v
 
 # Compile main's whole translation, Generated/Main.v (2.5 min, 14 GB of memory: not in prove, roadmap-impl.md D-A-03);
-# then run it on the fixture's witness (A2: not yet).
+# then run main_top (the term main_impl and contract_sound are about) on the fixture's witness and on the other
+# sighash's (Run/RunVerifier.v, A2, D-A-33: 8 min, 2.7 GB).
 prove-run: prove
     make -f Makefile.bls ../common/theories/Simplicity/Term.vo
     cd .. && rocq compile -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Generated/Main.v
+    cd .. && rocq compile -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Generated/Witness.v
+    cd .. && rocq compile -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Generated/WitnessOther.v
+    cd .. && rocq compile -Q common/theories Common -Q bls12-381/theories BLS12381 bls12-381/theories/Run/RunVerifier.v
 
 # ---- track B (math): gen-math and the recipes below
 

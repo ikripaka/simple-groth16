@@ -9,6 +9,12 @@ prefix: `bls-impl:`.
 
 ## Resume here
 
+- **A2 done (2026-12-21, track A for this box, at the coordinator's request; last commit is the one with this
+  text).** `Run/RunVerifier.v`: `main_top` accepts the fixture's witness on its sighash (`fixture_accepted`) and
+  the `_other_sighash` spend on its own (`other_accepted`), and rejects the latter on the fixture's sighash
+  (`other_rejected`), all by `vm_compute` (D-A-33, D-A-34). Run it: `cd proofs && just bls::prove-run` (Log for its
+  time and memory). Every box of track A is ticked; nothing is planned.
+
 - **Joined (2026-12-17, the coordinator, G4):** this track's results are used by `Join/Sound.v`'s `main_sound`
   (J1 `980c71f`, J2 `e7beb1f`, J3 `7f802ea`) on `feat/rocq-proofs-bls`. There was no merge commit: one branch since
   D-G-14. See `roadmap.md`, **Resume here**.
@@ -269,7 +275,7 @@ The BN254 sources are in `../groth16-bn254/theories/` and `../groth16-bn254/tool
 
 | BLS file | Copy from (BN254) | What changes | Status |
 | --- | --- | --- | --- |
-| `Run/RunVerifier.v` | `Run/RunVerifier.v` | the BLS fixture; `main` only (BLS has no export) | todo |
+| `Run/RunVerifier.v`, `tools/wit2rocq.py` (from `../common/tools/wit2rocq.py`) | `Run/RunVerifier.v` | the BLS fixture's two spends; `main_top` (BLS has no export, D-A-33); the witness by name (`w0.json`, D-A-34) | proven (runs) |
 | `Pairing/Relations.v` | `Pairing/Relations.v` (from `ring_ops` on; the F_p2 helpers and constants are in `Base/Params.v`) | `pairing.relations` for BLS: D alone (no N), the ring ops `even`, `full`, `conj_full`, `conj_sub`, M-type lines times w³, additions D·(a_c + w)·l_B·l_C, window factors a − w, `last_relation`, `combine` with r2, `COMMIT` | proven |
 | `Tests/RelationsTest.v`, `tools/rel2rocq.py` | same names | the BLS fixture's witness | proven |
 | `Arith/Constants.v` | `Arith/Constants.v` | q (381 bits); ρ = p_s, n_s, R = ρ², C1 = −q⁻¹ mod ρ; `CRT_RANGE` = ρ·n_s; `FOLD` (A_t, B_t), t < 16 | proven |
@@ -343,15 +349,28 @@ This milestone edits `../common/`, which A owns for this purpose only.
 
 ### A2: `main` runs in the model on the fixture (L0 test)
 
-- [ ] `gen-impl` writes the fixture's witness with `../../tools/groth16_snarkjs.py witness` (from
+- [x] `gen-impl` writes the fixture's witness with `../../tools/groth16_snarkjs.py witness` (from
   `examples/multiplier_bls12381`'s `proof.json`, `public.json`, with `--leaves leaves.json` and the `--pad` that
   `tests/test_bls_example.py` uses), then translates it with `../common/tools/wit2rocq.py` into
   `Generated/Witness.v`.
-- [ ] `Run/RunVerifier.v` (copy): `main` accepts the fixture's witness, as the Bit Machine does. Run it by the
+  Done (2026-12-21): `gen-impl` writes `build/proofs/bls12-381/fixture.w0.json` (`pad := '134'`, the test's `PAD`;
+  the tool: "the proof verifies; 134 blocks of padding, cost 147,136,929 mWU", 10 s) and `tools/wit2rocq.py`, a
+  copy of `../common/tools/wit2rocq.py` that reads a witness by name (D-A-34), writes `Generated/Witness.v`: the 80
+  values (`w_in`, `wl0`..`wl67`, `wq`, `wpsel`, `wpad0`..`wpad8`), `WITNESS` (name, value) and `SIGHASH`, the
+  leaves' sighash (the harness's dummy, `9ef140b9…`). 812 kB, compiles in 2.5 s (0.66 GB).
+- [x] `Run/RunVerifier.v` (copy): `main` accepts the fixture's witness, as the Bit Machine does. Run it by the
   `prove-run` recipe, not by `prove`. If the run takes more than about 60 minutes, stop it, log the time and the
   memory used, and leave this box as optional (a decision).
-- [ ] The `_other_sighash` files are a second valid spend with another sighash (`tests/test_bls_example.py` runs
+  Done (2026-12-21): `fixture_accepted : eval wit (main_top Witness.SIGHASH) VUnit = Some VUnit`, by
+  `vm_compute`. The term run is `Generated/MainTop.main_top`, the one `main_impl` and `contract_sound` are stated
+  about and whose CMR `Join/CmrMain.v` computes, not `Generated/Main.main` (D-A-33). The file's three runs take
+  486 s and 2.66 GB peak (Log); `prove-run` compiles it after `Main.v`, it is not in `_CoqProject`.
+- [x] The `_other_sighash` files are a second valid spend with another sighash (`tests/test_bls_example.py` runs
   both). `main` accepts it as well, with its own sighash.
+  Done (2026-12-21): `gen-impl` writes `Generated/WitnessOther.v` the same way (sighash `43fde092…`);
+  `other_accepted : eval wit_other (main_top WitnessOther.SIGHASH) VUnit = Some VUnit`, and, as the Bit Machine
+  rejects it on the fixture's transaction, `other_rejected : eval wit_other (main_top Witness.SIGHASH) VUnit =
+  None` (the binding).
 
 ### A3: `Pairing/Relations.v` and its differential test → S1 (L3 spec)
 
@@ -851,6 +870,27 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   again): `cbn [eval] in H` with H about `Comp (Take Iden) main_check` on main's input hung `main_impl`'s Qed
   for > 10 min (the kernel evaluated the check); `eval_take_iden`, `input_rz` (stated for any input) fixed it.
   By: me.
+- D-A-33 (2026-12-21) **A2 runs `Generated/MainTop.main_top`, not `Generated/Main.main`.** Options: (a) `main`,
+  all of main's text in one module (`Main.v`: 13.2 GB, 174 s to compile, D-A-03); (b) `main_top`, main's text
+  with the setup, the loop's last step, the final and the range named as the constants of `MainSetup`,
+  `MainLoop`, `MainFinal`, `MainRange` (D-A-30), all compiled by `prove`. Chose (b): it is the term `main_impl`
+  and `contract_sound` are stated about, and `Join/CmrMain.v` proves its CMR is the contract's (`cb74…8427`), so
+  the run shows that the theorem's central hypothesis `eval w (main_top sighash) VUnit = Some u` holds for a real
+  spend: the theorem is not vacuous, and the model of the deployed program agrees with the Bit Machine on it.
+  With (a) the run would be about a term the theorems never mention (equal to `main_top` only by the
+  translator's text). It also needs no `Main.vo`: the run peaks at 2.66 GB, not 13 GB. The answer to D-A-03's
+  "A2 decides how `Run/RunVerifier.v` is listed": not in `_CoqProject` (486 s, too long for `prove`); `prove-run`
+  compiles `Witness.v`, `WitnessOther.v` and it, after `Main.v` (kept: it checks that all of main's text
+  compiles). Only `vm_compute` in an `Example`: `cbn`/`simpl` of a run on a concrete input does not finish
+  (D-A-28). By: me (the coordinator's brief asked for the choice that says the most about the theorem).
+- D-A-34 (2026-12-21) **The witness is translated by a copy, `tools/wit2rocq.py`, which reads it by name.**
+  `../common/tools/wit2rocq.py` reads BN254's SimplicityHL witness (MAIN, HINTS, u256 tuples); BLS's `main` is
+  a Simplicity program whose witness nodes are named, and `groth16_snarkjs.py witness` writes `x.w0.json`, the
+  value of each name for `deploy spend`: `{"p": [a, b]}` pairs and `{"w": hex}` words of 16, 256 and 512 bits
+  (`encode 4`, `8`, `9`). `../common/` is nobody's (CLAUDE.md), so the tool is copied ("copy a tool if you need
+  it"); it also reads the sighash from the leaves file. The environment is `lookup WITNESS` in
+  `Run/RunVerifier.v`. The padding is the test's `PAD`, 134 (as the tool measures it). `gen-impl` makes both
+  witnesses (2 × 10 s of each `prove`, as the box asks). Candidate for `common/`: no (BLS's format only). By: me.
 
 ## Log
 
@@ -971,3 +1011,13 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   D-A-28 trap), found with `-time` (the tactics ran, the Qed did not end).
 - 2026-12-17: A11 box 4 done: `CheckImpl.v` (68 s), 53 entries closed. **A11 done** (4 boxes, 1 session).
   **Track A done.** From clean: 103 files, green, 8 min 42 s wall (1533 s CPU, make -j), on 2026-12-17.
+- 2026-12-21: A2 done (1 session; D-A-33, D-A-34). Baseline `just bls::prove`: 127 files, up to date, 45 s. The
+  witnesses: `groth16_snarkjs.py witness` 10 s each ("the proof verifies; 134 blocks of padding, cost 147,136,929
+  mWU", both), `Witness.v`/`WitnessOther.v` 812 kB, 2.5 s and 0.66 GB each. `Run/RunVerifier.v` alone (`rocq
+  compile`, `/usr/bin/time -l`, RSS sampled every 20 s): green, 486 s wall (484 s user), 2.66 GB max resident,
+  2.64 GB peak footprint; RSS flat at 2.3 to 2.7 GB the whole run. Its three `Example`s, each by `vm_compute` then
+  the kernel's check at `Qed`: the fixture accepted, the other spend accepted, the other spend rejected on the
+  fixture's sighash. Then `just bls::prove-run` end to end: green, 706 s wall (700 s user), 12.5 GB max resident
+  (`Main.v`'s, about 150 s); its steps: `prove` 60 s (`gen-impl` now also makes the witnesses), `Main.v` about
+  150 s, the witnesses 5 s, `RunVerifier.v` about 505 s at 2.4 to 2.7 GB. The 60-minute and 40 GB limits were not
+  approached.
