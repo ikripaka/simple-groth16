@@ -128,6 +128,24 @@ level below, never from its code.
   (x, y, N, D: D(w) = N(−w), committed a ± w), the D-type lines (`Math/Lines.v`: `line_untwist`), A−, F1, F2, the
   window factors (T6 box) and the last relation with π, π², π³. M7a (spec, keys) follows BLS's `Spec/` and
   `Keys/` (`keys_ok`, bilinearity as a hypothesis, D-B-17/18); M7b after both.
+  **Plan for (3), worked out 2026-12-18 (not started).** BLS's `Core.v`/`Sound.v` import `Spec/` (the textbook
+  `mloop`, `e`, `final`), so write `Spec/BN254.v` (M7a's first box) before `Core.v`, or state `Core.v` over
+  `MillerSpec.pmiller` and move the `Spec` part to `Sound.v`. The facts in F_p12 (`T6.R12`, `T6.phi12`): (a)
+  `rels12_zero` (BLS `Link.v`): M | every relation ⇒ each is 0 at w12 (`Param.eval_hom`, `Flat.M_root`). (b) The
+  points: the slope relations read through `emb ∘ psi2` are `Steps.step_ok` with `qpt` (`step_point`'s KAm =
+  `g2_neg`, KF1 = `g2_frobenius` ↦ `psi` by `Frobenius.psi_g2`, KF2 ↦ −ψ²); the two end relations are x, y of
+  −ψ³(B) (`Frobenius.psi3`, `psi2_frob3_*`, `psi2_neg`) ⇒ `Steps.steps_g2`; `Steps.steps_good` gives each step's
+  line (`Lines.line_untwist`, BLS `MillerSpec.v`). (c) N and D: D = conj N all along (start cm = a_c − w, cp =
+  conj cm; doubling squares; A± multiply by cm/cp; windows by `T6.wN`/`wD`, `T6.conj_wN`; the lines lm, lp are
+  conjugate as oP, oC are odd in w; a commit sets N = a + w, D = a − w = conj N). A commit's relation N(a − w) =
+  D(a + w) says N/(a + w) is fixed by conj (an F_p6 element), and F_p6* dies under h (`Residue.fixed_h`). The
+  last relation says num = conj(num), num = N·π(cm)·π²(cp)·π³(cm)·(a_τ − w) (`Relations.last_relation`,
+  `frob_even` = π^n of `reven`: BLS `LinkMiller.frob_even12`), so num^h = 1 (`fixed_h`; num ≠ 0 needs b2 ≠ 0 for
+  the table entries, `T6.wN_neq0`, i.e. from the key checker, and lines ≠ 0 as BLS `sline_neq0`). Mod F_p6*, cp ≡
+  cm⁻¹ (cm·cp = cm·conj cm ∈ F_p6), so N_end ≡ cm^(6x+2)·(lines)·(windows), and cm^(6x+2)·π(cm)·π²(cm)⁻¹·π³(cm) =
+  cm^Λ (`Residue.lambda_split_inv`) with (cm^Λ)^h = 1 (`Residue.lambda_h`): (lines·windows·(a_τ − w))^h = 1, the
+  analogue of BLS `Core.core_alg`. Then the sign of the lines (lm uses yP − oP: compare `Lines.line_untwist` and
+  BLS `PairNeg.v` for e(−A, B)).
 - **M7b (paused):** (c) M7b (the model gains `sig_all_hash`, then main = `main_with` its
   binding by reflexivity, and the binding box). Earlier plan for `main_impl` (main's
   whole run: `main = comp w_in (comp (pair (comp @O (comp X unit)) (comp (pair n10970 @OO) n10974)) unit)`, X =
