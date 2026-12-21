@@ -29,7 +29,7 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
   `LtConst.v`), used by both parts; BN254's `Cert/Zp.v` and `Arith/Blocks.v` changed (no proof did). So BN254's
   `Cert/Zp.v`, `Arith/Blocks.v` and BLS's `Base/Zp.v`, `Cert/IR.v`, `Main/Range.v` now depend on those two
   `common/` files; BLS still builds from its own `_CoqProject` without BN254 (D-G-21).
-- **Next:** nothing planned. J4 (CMR and pruning) waits for BN254's M7b.
+- **Next:** J4 (CMR and pruning), for BLS12-381 alone: it no longer waits for BN254's M7b (D-G-24).
   `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
   witness in Rocq (A2's "not yet") is still not done.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
@@ -271,7 +271,8 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   axiom 3 is the hypothesis `bilinear_l`; axiom 1 is definitions and does not show). `just bls::prove` prints it.
   For the fixture's key, `Join/Fixture.v` (`just bls::check-join`, out of `prove`): `main_sound_fixture :
   bilinear_l -> …`, `Hasse.hasse` only.
-- [ ] Optional (J4): the CMR computed in Rocq, and pruning, together with BN254's M7b.
+- [ ] Optional (J4): the CMR computed in Rocq, and pruning. For BLS12-381 alone (D-G-24); BN254's M7b plan
+  (`../groth16-bn254/roadmap.md`, M7b) lists the same steps and can be read, not waited for.
 
 ## Requests (copied from the tracks)
 
@@ -459,6 +460,10 @@ Copied 2026-12-17 (G1); all settled.
   Assumptions` reports (`Check.v`, `CheckImpl.v`, `CheckMath.v`, BN254's `Check.v`) byte-identical to the
   baseline's. BLS keeps its own `_CoqProject` (D-G-21); each new `common/` file is listed in both project
   files. By: the user (the choice), me (what moved).
+- D-G-24 (2026-12-21) **Only BLS12-381 is proven; J4 no longer waits for BN254's M7b.** The user, 2026-12-21:
+  "ok, we don't need bn254 proofs.... we're only proving bls". BN254's work stops where it is (its last box,
+  LinkND, `c1e75b4`; its roadmap says so). J4 (CMR and pruning) is done, if at all, in BLS12-381 alone; BN254's
+  M7b plan is only a reference. Supersedes the "together with BN254's M7b" of J4 and D-G-22/23's notes. By: the user.
 
 ## Log
 
@@ -510,3 +515,4 @@ Copied 2026-12-17 (G1); all settled.
   BLS12-381 from `Cert/IR.v`): green, 21 min 43 s (1542 s CPU). The four reports again identical to the
   baseline's. G5 took one session.
 - 2026-12-18: the user stopped the work after G5. Last commit `25a7949`, not pushed. Open: J4 only (waits for BN254's M7b).
+- 2026-12-21: BN254's proofs dropped by the user (D-G-24); J4 stands alone, not started.
