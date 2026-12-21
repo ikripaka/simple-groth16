@@ -8,7 +8,9 @@
     SHA-256's collision resistance (labelled axiom 4) is not an axiom either: the theorem's last case names the
     collision found in the spend's program (D-G-26).  [main_cmr] and [contract_sound] also list
     [PrimInt63.add], [land], ..., [PrimInt63.int]: Rocq's primitive 63-bit integers, the kernel's own
-    operations, which [MerkleRoot.compress] uses (labelled item 5, Rocq itself; D-G-29).  The model of Simplicity (axiom 1) is definitions, so it
+    operations, which [MerkleRoot.compress] uses (labelled item 5, Rocq itself; D-G-29).  [contract_sound]
+    also lists [PrimInt63.eqb] and Stdlib's two axioms specifying it, [Uint63Axioms.eqb_correct] and
+    [Uint63Axioms.eqb_refl], from [Prune.hash_eq_dec] ([Uint63.eqs]), which [Prune.coll] uses (item 5; D-G-30).  The model of Simplicity (axiom 1) is definitions, so it
     does not show here.  "Closed under the global context" means none.  For the fixture's key, [main_sound]'s
     hypotheses on the key are computations: [Join/Fixture.v] (out of [prove], `just bls::check-join`). *)
 

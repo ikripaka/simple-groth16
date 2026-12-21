@@ -37,7 +37,8 @@ checks one identity at a hashed point z: **S(z) = Q(z)·M(z)**, with M = w¹² �
 - `../common/tools/simpl2rocq.py`, which translates `main`'s Simplicity text into Rocq. The Python generator
   that wrote `main` is not trusted: every theorem is about `eval` of the translated text.
 - For J4: the jets' CMRs copied from rust-simplicity 0.9.0 (`../common/theories/Simplicity/MerkleRoot.v`), and
-  Rocq's primitive 63-bit integers, on which its SHA-256 runs. That nobody finds a SHA-256 collision is not
+  Rocq's primitive 63-bit integers, on which its SHA-256 runs, with Stdlib's two axioms specifying their
+  equality (`Uint63Axioms.eqb_correct`, `eqb_refl`). That nobody finds a SHA-256 collision is not
   assumed: `contract_sound` names the collision as its last case. The CMR Rocq computes equals the contract's,
   which checks the translation of `main`'s whole text against rust-simplicity's parse of it.
 
@@ -121,7 +122,7 @@ checks one identity at a hashed point z: **S(z) = Q(z)·M(z)**, with M = w¹² �
 | `Join/Fixture.v`   | `main_sound` for the fixture's key, outside `prove` (`just bls::check-join`).                      |
 | `Join/CmrMain.v`   | `main`'s sig_all_hash node, its witness names once, its CMR = the contract's (`main_cmr`, 3 min).  |
 | `Join/Contract.v`  | **`contract_sound`**: a spend of the contract's CMR that runs ⇒ `main_sound`'s conclusion, or a collision. |
-| `Check.v`          | `Print Assumptions main_sound`: Hasse only; `contract_sound`: Hasse and Rocq's primitive integers. |
+| `Check.v`          | `Print Assumptions main_sound`: Hasse only; `contract_sound`: also Rocq's primitive integers and their `eqb` axioms. |
 
 ## Constants
 

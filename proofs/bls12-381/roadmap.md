@@ -34,7 +34,7 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
   CMR (`cb74…8427`, computed in Rocq: `main_cmr`) and runs on the transaction gives `main_sound`'s conclusion for
   the witness values P carries, by name, or `coll` finds in P and main's commitment two nodes with different
   headers and equal CMRs (a SHA-256 collision; labelled axiom 4 as a named case, D-G-26). `Check.v`: `Hasse.hasse`
-  and Rocq's `PrimInt63` primitives (D-G-29). **Next:** nothing planned. Open: running main on the fixture's witness
+  and Rocq's `PrimInt63` primitives (D-G-29), with Stdlib's `Uint63Axioms.eqb_correct`, `eqb_refl` (D-G-30). **Next:** nothing planned. Open: running main on the fixture's witness
   in Rocq (A2's "not yet").
   `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
   witness in Rocq (A2's "not yet") is still not done.
@@ -140,7 +140,9 @@ git merge-tree --write-tree --name-only feat/rocq-bls-impl feat/rocq-bls-math
 4. SHA-256's collision resistance, only if the CMR and pruning are added (J4). Not an `Axiom` (D-G-26): J4's
    theorem names the collision it would need, found in the spend's program, as a case of its conclusion.
 5. Outside Rocq: the Fiat–Shamir probability (the theorem keeps the bad challenges explicit), and Rocq itself,
-   with its primitive 63-bit integers (`PrimInt63.*`, which `Print Assumptions` lists since J4, D-G-29).
+   with its primitive 63-bit integers (`PrimInt63.*`, which `Print Assumptions` lists since J4, D-G-29) and
+   Stdlib's two specification axioms of their equality, `Uint63Axioms.eqb_correct` and `Uint63Axioms.eqb_refl`
+   (listed for `contract_sound`, D-G-30).
 
 A new axiom is a decision for the coordinator and the user, never for a track alone.
 
@@ -315,7 +317,8 @@ to that.
   conclusion, or a collision of the CMR's node hash in the spend's program); `Check.v` prints it; READMEs.
   Done: `spend_env P sh` (the spend's witness values by name), `contract_runs`, `contract_sound` (in a section
   with `main_sound`'s hypotheses; any `ox`, `ocmr`). `Check.v`: `main_names_once` closed; `main_cmr`: Rocq's
-  primitive integers only; `contract_sound`: those and `Hasse.hasse` (D-G-29).
+  primitive integers only; `contract_sound`: those, `PrimInt63.eqb`, `Uint63Axioms.eqb_correct`, `eqb_refl`
+  (D-G-30) and `Hasse.hasse` (D-G-29).
 
 ## Requests (copied from the tracks)
 
@@ -560,6 +563,17 @@ Copied 2026-12-17 (G1); all settled.
   (no primitives; about 4 hours per evaluation, D-G-27). Chose the primitives. The roadmap's item 5 and
   `Check.v`'s header say so. By: me.
 
+- D-G-30 (2026-12-21) **`contract_sound` also rests on `Uint63Axioms.eqb_correct` and `Uint63Axioms.eqb_refl`;
+  D-G-29 missed them.** Track B's session found them in `Check.v`'s report (`main_cmr` does not list them;
+  `contract_sound` does, with `PrimInt63.eqb`). Source: `Prune.hash_eq_dec` decides hash equality with Stdlib's
+  `Uint63.eqs`, which uses both. `coll` needs that decision to tell whether two headers differ. They are Stdlib's
+  `Axiom`s specifying the kernel's primitive `eqb` (eqb i j = true -> i = j; eqb x x = true), the same kind of trust
+  as the primitives themselves. Options: (a) avoid them; but equality of primitive integers can only be decided
+  through `PrimInt63.eqb`, whose specification is exactly these axioms, so this means another hash type (`Z`, with
+  the CMR computed on `Z`, about 4 hours, D-G-27; or `Z` in headers only, converting each node hash); (b) name
+  them. Chose (b): labelled item 5 and `Check.v`'s header list them. No statement changed. By: me, at track B's
+  session's request.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -620,3 +634,5 @@ Copied 2026-12-17 (G1); all settled.
   3 min 48 s.
 - 2026-12-21: J4d: `Join/Contract.v` (3 s), `Check.v`; `just bls::prove`: green, 127 files, 1 min 20 s (CmrMain up to
   date). J4 took one session.
+- 2026-12-21: D-G-30, after track B's session read `Check.v`'s report: `contract_sound` also lists
+  `Uint63Axioms.eqb_correct`, `eqb_refl` (from `Prune.hash_eq_dec`); documented, no proof changed.

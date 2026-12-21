@@ -22,8 +22,8 @@ program has that CMR and runs on the transaction, then `main_sound`'s conclusion
 spend carries (read by name: each of `main`'s 80 witness names occurs once in its tree), whatever the spend pruned;
 or the spend's program and `main` hold two nodes at the same place with different contents and equal CMRs, a
 SHA-256 collision, which the theorem names (labelled axiom 4 is a case of the conclusion, not an axiom).
-`Print Assumptions contract_sound` lists `Hasse.hasse` and Rocq's primitive 63-bit integers, which the CMR's
-SHA-256 uses.
+`Print Assumptions contract_sound` lists `Hasse.hasse`, Rocq's primitive 63-bit integers, which the CMR's
+SHA-256 uses, and Stdlib's two axioms specifying their equality (`Uint63Axioms.eqb_correct`, `eqb_refl`).
 
 | Steps | Theorem | Where | What it says |
 | --- | --- | --- | --- |
