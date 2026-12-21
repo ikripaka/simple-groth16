@@ -74,6 +74,25 @@ The versions the proofs were checked with (2026-12-21, macOS on arm64):
 | Python | 3.10 or later (3.14.6 here), standard library only | the generator (`groth/`, `tools/groth16_snarkjs.py`) and the translators (`simpl2rocq.py`, `tools/*.py`) |
 | `bash`, `sed`, `shasum` | the system's | the pins on `main.simpl` and `Functions.v` in `gen-impl` |
 
+The libraries the proofs import (`bls12-381/theories/` and the `common/theories/` files they use), and the opam
+package that provides each:
+
+| opam package | Modules imported | Used in |
+| --- | --- | --- |
+| `rocq-stdlib` 9.2.0 | `ZArith`, `ZArithRing`, `Znumtheory`, `Zpow_facts`, `Wf_Z`, `PArith`, `BinNums`, `Lia`, `Ring`, `Ring_theory`, `Setoid`, `Morphisms`, `Bool`, `List`, `Permutation`, `Finite`, `String`, `Ascii`, `Hexadecimal`, `Uint63` | everywhere: the Simplicity model, track A, `common/Cert/`, the CMR (`Uint63`) |
+| `rocq-mathcomp-boot` 2.6.0 | `ssreflect`, `ssrfun`, `ssrbool`, `eqtype`, `ssrnat`, `seq`, `path`, `div`, `choice`, `fintype`, `finfun`, `bigop`, `finset`, `prime` | track B (`Math/`, `Algebra/`, `Spec/`, `Keys/`), `Join/`, `common/Math/` |
+| `rocq-mathcomp-algebra` 2.6.0 | `ssralg`, `ssrint`, `zmodp`, `finalg`, `poly`, `polydiv`, `qpoly`, `ring_tactic`, `field_tactic` | rings, polynomials, F_p as `'F_p`, the `ring` and `field` tactics |
+| `rocq-mathcomp-field` 2.6.0 | `qfpoly`, `finfield` | the tower F_p2 / F_p6 / F_p12 as `{poly %/ p with mi}` (`Math/Fields.v`), finite fields |
+| `rocq-mathcomp-finite-group` 2.6.0 | `fingroup` | the point groups (`common/Math/PointGroup.v`, `common/Math/GroupModel.v`), G2 in `Algebra/Steps.v`, `Algebra/Core.v`, `Spec/Bilinear.v` |
+| `rocq-mathcomp-solvable` 2.6.0 | `cyclic` | cyclic groups (`common/Math/PointGroup.v`, `Algebra/Steps.v`) |
+| `rocq-hierarchy-builder` 1.10.4 | `HB.structures` | structures declared with Hierarchy Builder (`Math/Curves.v`, `Math/Flat.v`, `Math/GroupOrders.v`, `Math/GroupCerts.v`, `common/Math/PointGroup.v`) |
+
+`rocq-mathcomp-field` depends on all the MathComp packages above, and they pull in `rocq-hierarchy-builder`,
+`rocq-elpi` and `rocq-micromega-plugin`. So `opam install rocq-core.9.3.0 rocq-stdlib.9.2.0
+rocq-mathcomp-field.2.6.0` installs every library listed. The command below also names `rocq-mathcomp-ssreflect`
+and `-algebra`, as the switch used here was installed (D-G-15). No other library is used: no CoqPrime,
+fiat-crypto or Coq-interval.
+
 Not needed for `just bls::prove`: the Rust harness (`tools/harness`). `gen-impl` passes a fixed `--pad`, so the
 witness is made without running `hand`. The contract's CMR is pinned in [roadmap.md](roadmap.md), **Target**. Only
 re-deriving it with rust-simplicity's `deploy compile` (8 min) needs the harness.
