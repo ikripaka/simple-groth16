@@ -423,9 +423,15 @@ This milestone edits `../common/`, which A owns for this purpose only.
   the operands', and the blocks that use `scalar_negate` (the negated columns).
   Done: `lin_t`, `lin_spec`, `lin_value` (`Fp._lin`'s word path, the only one `main` uses); subtracted products and
   values are part of `dot_spec`.
-- [ ] Checks: the zero check (on a reduction with `fold=False`), equality, the 2^384 check (`is_zero_64` on the top
+- [x] Checks: the zero check (on a reduction with `fold=False`), equality, the 2^384 check (`is_zero_64` on the top
   half of the second word), `lt_const` for a_i < r, `fe_is_zero` and `scalar_is_zero` where `main` uses them.
   Progress: the 2^384 check: `Blocks.topz_t`, `topz_eval`, `topz_ok` (any path to the word, 2026-12-14).
+  Done in later boxes, ticked 2026-12-21 (D-A-35): the zero check is `BZero` (`Cert/IR.v`: `zero_flag`,
+  `zero_check_sound`), used by the setup (`Main/Setup.v`, `Main/SetupChecks.v`: `main_on_curve`) and the final
+  identity (`Main/FinalMain.v`: `main_final_ok`); equality is a zero check of the difference (`fp.py`'s
+  `eq_check`); the 2^384 check is `Blocks.topz_ok` (`Main/Range.v`: `main_elems_low`); `lt_const` is
+  `../common/theories/Cert/LtConst.v`'s `lt_const_spec` (`Main/Range.v`: `main_range`). BLS's `fp.py` has no
+  `fe_is_zero`/`scalar_is_zero`: `main` does not use them.
 - [x] `Tests/BlocksMain.v`, with a `samples` list in A's justfile section (as BN254's): definitions cut from `main`
   *are* the blocks, by conversion.
   Cover every block kind that `main` uses; list any kind that is left out.
@@ -891,6 +897,10 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   it"); it also reads the sighash from the leaves file. The environment is `lookup WITNESS` in
   `Run/RunVerifier.v`. The padding is the test's `PAD`, 134 (as the tool measures it). `gen-impl` makes both
   witnesses (2 × 10 s of each `prove`, as the box asks). Candidate for `common/`: no (BLS's format only). By: me.
+- D-A-35 (2026-12-21) **A5's "Checks" box is ticked as done by the later boxes, not by a block lemma of its
+  own.** The checks were proven where `main` uses them (A9 `BZero`, A10 `Main/Range.v`, G5 `LtConst.v`), and
+  `main_impl` is closed, so a separate A5 lemma per check would add nothing. The user, 2026-12-21: "Tick the
+  box". By: the user.
 
 ## Log
 
@@ -1021,3 +1031,4 @@ The decisions behind the split are D-G-01..D-G-09 in `roadmap.md`; the toolchain
   (`Main.v`'s, about 150 s); its steps: `prove` 60 s (`gen-impl` now also makes the witnesses), `Main.v` about
   150 s, the witnesses 5 s, `RunVerifier.v` about 505 s at 2.4 to 2.7 GB. The 60-minute and 40 GB limits were not
   approached.
+- 2026-12-21: A5's Checks box ticked (D-A-35); `roadmap-impl.md` has no open box.
