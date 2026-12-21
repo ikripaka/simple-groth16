@@ -1,11 +1,10 @@
 (** * [ring] modulo p, for any p (G5)
 
-    Moved here from groth16-bn254/theories/Cert/Zp.v and bls12-381/theories/Base/Zp.v, which were the same file
-    but for p (bls12-381/roadmap.md, D-G-23).  The proofs are BN254's, unchanged.
+    Moved here from bls12-381/theories/Base/Zp.v (bls12-381/helpers/roadmap.md, D-G-23), for any p.
 
     Equality in F_p as a relation on Z, [eqp x y := x mod p = y mod p], with [ring] for it.  [Make] is a functor
-    over the modulus; each part instantiates it in its own [Zp.v] with [Include], so the names stay the part's
-    ([BN254.Cert.Zp.eqp], [BLS12381.Base.Zp.eqp]).  [p] is an [Inline] parameter: in the instance, [eqp]'s body
+    over the modulus; BLS12-381 instantiates it in [Base/Zp.v] with [Include], so the names stay its own
+    ([BLS12381.Base.Zp.eqp]).  [p] is an [Inline] parameter: in the instance, [eqp]'s body
     reads the part's own constant p, not a copy of it, so a proof that unfolds [eqp] sees the same term as before.
 
     [ring] picks a ring by its carrier, so a ring on Z modulo p would hide the usual one.  It is therefore declared

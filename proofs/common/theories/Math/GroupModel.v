@@ -3,8 +3,7 @@
     Over any type with field operations that a map sends to a field's: [tbm] computes [k] P by double-and-add,
     each addition or doubling with a slope from a list, which [chk] checks by one multiplication; [mo_tbm]: if the
     run succeeds its result maps to [bmul k] of P's image.  [hasse_one]: when only one multiple of n lies in
-    Hasse's interval of q, the group order is n.  Split out of BN254's [Math/GroupCerts.v], which keeps the
-    certificates for BN254's groups. *)
+    Hasse's interval of q, the group order is n. *)
 
 From Stdlib Require Import ZArith Lia Zpow_facts.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq choice fintype finset div prime ssralg.

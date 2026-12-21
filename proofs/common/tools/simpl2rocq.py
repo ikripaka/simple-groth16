@@ -8,8 +8,8 @@ With --only, the module has only the named definitions and the ones they use: th
 the same way, so a proof about it is about those definitions of the program (without compiling all of it).
 A definition the translation refuses (below) stops it only if the module has it.  With --outside, the
 module leaves out the definitions it names and the ones they use, and requires Rocq.Module (a full logical path,
-such as BN254.Generated.Functions), which has them (the
-caller checks that it is the same text, as the justfile does with the 9 functions' sha256).
+such as BLS12381.Generated.Functions), which has them (the
+caller checks that it is the same text, as the justfile does with the shared functions' sha256).
 
 With --sub, the program gains the definition NAME: DEF's subexpression at PATH, a string of child indices
 (1 or 2: a comp, pair or case's first or second part; 1: a take, drop, injl or injr's part).  It names a part of

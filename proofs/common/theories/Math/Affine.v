@@ -5,9 +5,7 @@
     field morphisms ([fmap2_add], [fmap2_dbl]) keep them; [on_curve].  [line_at T l P] = P.2 - T.2 - l (P.1 - T.1):
     the line through T with slope l, at P.  It vanishes at T and, for the chord slope, at Q ([line_atT],
     [line_at_chord]); the relations' slope equations pick the chord and tangent slopes ([slope_add_iff],
-    [slope_dbl_iff]); scaling scales the slopes by w ([scale_add_l], [scale_dbl_l], [line_scale]).
-    Split out of BN254's [Math/Curves.v] and [Math/Lines.v], which keep what is BN254's (the curves, the
-    untwist, the lines at P through the untwisted T). *)
+    [slope_dbl_iff]); scaling scales the slopes by w ([scale_add_l], [scale_dbl_l], [line_scale]). *)
 
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype ssrnat seq ssralg.
 Set Implicit Arguments. Unset Strict Implicit. Unset Printing Implicit Defensive.

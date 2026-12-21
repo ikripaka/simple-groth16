@@ -1,8 +1,7 @@
 (** * A word below a constant: [curve.py: lt_const_check] (G5)
 
-    Moved here from groth16-bn254/theories/Arith/Blocks.v ([lt_const_t], [lt_const_spec], [and1_t], [or1_t]) and
-    bls12-381/theories/Main/Range.v and Cert/IR.v (their copies), which were the same (bls12-381/roadmap.md,
-    D-G-23).  The proofs are BN254's, unchanged.  Nothing here depends on the curve.
+    Moved here from bls12-381/theories/Main/Range.v and Cert/IR.v ([lt_const_t], [lt_const_spec], [and1_t],
+    [or1_t]; bls12-381/helpers/roadmap.md, D-G-23).  Nothing here depends on the curve.
 
     [and1_t], [or1_t]: the [And1], [Or1] jets on two bits.  [lt_const_t q bound]: the word at path [q] of the input
     is below [bound], by its four 64-bit limbs from the most significant one: lt0 or (eq0 and (lt1 or ...)), then
