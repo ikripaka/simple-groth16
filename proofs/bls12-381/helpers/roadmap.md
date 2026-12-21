@@ -3,7 +3,7 @@
 This file belongs to the coordinator session (branch `feat/rocq-proofs-bls`). It covers what comes before the split
 (G0), the one sync point between the tracks (S1), the merge (G1–G5), and the join that proves the final theorem
 (J1–J3). The tracks never edit this file. They write requests in their own roadmaps, and the coordinator copies
-them here. Read [CLAUDE.md](../CLAUDE.md) first.
+them here. Read [CLAUDE.md](CLAUDE.md) first.
 
 ## Resume here
 
@@ -287,7 +287,7 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   For the fixture's key, `Join/Fixture.v` (`just bls::check-join`, out of `prove`): `main_sound_fixture :
   bilinear_l -> …`, `Hasse.hasse` only.
 - [x] Optional (J4): the CMR computed in Rocq, and pruning. For BLS12-381 alone (D-G-24); BN254's M7b plan
-  (`../groth16-bn254/roadmap.md`, M7b) lists the same steps and can be read, not waited for. Split into J4a-J4d
+  (`../groth16-bn254/helpers/roadmap.md`, M7b) lists the same steps and can be read, not waited for. Split into J4a-J4d
   below (D-G-25).
 
 ### J4: The contract's CMR, pruning, witness names (coordinator; D-G-25..27)
@@ -590,7 +590,7 @@ Copied 2026-12-17 (G1); all settled.
   `main` (5 s); pins recorded under **Target**.
 - 2026-12-10: Toolchain rebuilt (D-G-10). `just bls::main` again: key and `main` sha256 match the pins (4 s).
 - 2026-12-10: G0 done. `Base/Params.v` 17 s (two `f2pow` checks, 8 s each), `Zp.v`, `OnCurve.v` under 1 s. BN254 on
-  Rocq 9.1.1 from clean: 12 min 38 s, 211 closed (the old switch's times are in `../groth16-bn254/roadmap.md`).
+  Rocq 9.1.1 from clean: 12 min 38 s, 211 closed (the old switch's times are in `../groth16-bn254/helpers/roadmap.md`).
   Trap: `**Ownership**)` in a comment ends it (`*)`).
 - 2026-12-10: S1 published by track A at `c47f2f3` (`Pairing/Relations.v`, its differential test passes). Track B
   merges that commit before B8.

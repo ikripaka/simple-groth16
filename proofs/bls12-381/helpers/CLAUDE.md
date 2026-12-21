@@ -14,11 +14,11 @@ transaction). The theorem:
 > proof (A, B, C) and the public input x, B is in G2, and x is bound to the transaction. The only other case is
 > that a Fiat–Shamir challenge (r or z) was bad.
 
-This holds modulo the labelled axioms in [roadmap.md](helpers/roadmap.md). The Python generator stays outside the trusted
+This holds modulo the labelled axioms in [roadmap.md](roadmap.md). The Python generator stays outside the trusted
 base. Rocq checks the program's own text, translated by `../common/tools/simpl2rocq.py`.
 
 The work copies the BN254 proofs (`../groth16-bn254/`, M0–M6a done) and changes what BLS12-381 does differently.
-[helpers/README-old.md](helpers/README-old.md), **What is new**, lists those differences.
+[helpers/README-old.md](README-old.md), **What is new**, lists those differences.
 
 The roadmaps and the previous README are in `helpers/` since 2026-12-21 (D-G-31). Comments in `.v`, `.py` and
 `justfile` files that say `roadmap.md`, `roadmap-impl.md` or `roadmap-math.md` mean the files in `helpers/`.
@@ -27,9 +27,9 @@ It is split into two tracks that run at the same time in two Claude sessions, an
 
 | Track | Proves | End theorem | Roadmap |
 | --- | --- | --- | --- |
-| **A, implementation** | the program: jets, two-word F_p blocks, the checker, the 68-step loop, setup, final, binding | `main_impl`: acceptance ⇒ facts at z (the combined relations equal Q(z)·M(z), r and z are SHA-256 of the transcript, curve checks, ranges) | [roadmap-impl.md](helpers/roadmap-impl.md) |
-| **B, math** | fields, curves, Frobenius, group orders, torus and residue witness, relations ⇒ pairing, spec, key constants | `relations_sound` and `root_count`: the facts at z ⇒ the pairing equation and B ∈ G2, or a bad challenge | [roadmap-math.md](helpers/roadmap-math.md) |
-| **coordinator** | G0 (the shared base, before the split), the merge, the join | `main_sound` (A's theorem composed with B's) | [roadmap.md](helpers/roadmap.md) |
+| **A, implementation** | the program: jets, two-word F_p blocks, the checker, the 68-step loop, setup, final, binding | `main_impl`: acceptance ⇒ facts at z (the combined relations equal Q(z)·M(z), r and z are SHA-256 of the transcript, curve checks, ranges) | [roadmap-impl.md](roadmap-impl.md) |
+| **B, math** | fields, curves, Frobenius, group orders, torus and residue witness, relations ⇒ pairing, spec, key constants | `relations_sound` and `root_count`: the facts at z ⇒ the pairing equation and B ∈ G2, or a bad challenge | [roadmap-math.md](roadmap-math.md) |
+| **coordinator** | G0 (the shared base, before the split), the merge, the join | `main_sound` (A's theorem composed with B's) | [roadmap.md](roadmap.md) |
 
 ## Which session are you?
 
@@ -106,7 +106,7 @@ simpler loop. The **Reuse map** in your roadmap lists, for each BLS file, the BN
    `diff ../groth16-bn254/theories/X.v theories/X.v` shows exactly what BLS12-381 changes.
 3. Begin the file's header comment with `Copied from groth16-bn254/theories/X.v (commit <short hash>).`, followed
    by one line saying what changed.
-4. Before you start a box, read the BN254 roadmap's box for the same step (`../groth16-bn254/roadmap.md`). Its notes
+4. Before you start a box, read the BN254 roadmap's box for the same step (`../groth16-bn254/helpers/roadmap.md`). Its notes
    ("Traps", times, the gate decisions) apply here.
 5. If a copied lemma does not depend on the curve, keep your copy and log a decision "candidate for `common/`". The
    coordinator promotes it at G5. Do not edit `common/` for it.
@@ -167,7 +167,7 @@ be checked at its end. Each box is one commit and fits in one session (2–4 hou
 
 ## How the tracks merge
 
-See [roadmap.md](helpers/roadmap.md), sections **Sync points** and **G1–G4**. In short:
+See [roadmap.md](roadmap.md), sections **Sync points** and **G1–G4**. In short:
 
 - The tracks share nothing but `Base/`, which is frozen at G0. A's `Pairing/Relations.v` goes to B once, at S1:
   B merges A's branch at the commit A published.
@@ -179,7 +179,7 @@ See [roadmap.md](helpers/roadmap.md), sections **Sync points** and **G1–G4**. 
 
 ## Traps carried over from BN254
 
-The full list is in `../groth16-bn254/roadmap.md`, in the boxes and the Log. These cost the most time:
+The full list is in `../groth16-bn254/helpers/roadmap.md`, in the boxes and the Log. These cost the most time:
 
 - **Unary nats hang or segfault.** Never let `Pos.to_nat` of a large constant, or `x ^+ pn`, be unfolded by `/=`,
   `//`, `rewrite` or conversion. Seal p in a module (BN254's `PNI`), and prove such steps as lemmas on variables.

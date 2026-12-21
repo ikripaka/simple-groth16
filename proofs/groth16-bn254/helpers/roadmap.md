@@ -187,8 +187,8 @@ level below, never from its code.
   (`final`: the zero check and the two hashes, with `sha_256_block`), and the binding (needs `sig_all_hash`, M7b).
 - **Planned after M7:** Groth16's own soundness, Level A (M9–M11), on MathComp (see **Libraries**). Not
   started; it does not change M1–M7b.
-- **Background:** [README.md](README.md) (how to run, what is proven, the trusted base), simple-groth16's
-  [docs/groth16.md](../docs/groth16.md) (how the verifier works), and `../docs/rocq-proof-plan.md` (an earlier
+- **Background:** [README.md](../../README.md) (how to run, what is proven, the trusted base), simple-groth16's
+  [docs/groth16.md](../../../docs/groth16.md) (how the verifier works), and `../docs/rocq-proof-plan.md` (an earlier
   plan by milestones).
 - **Origin:** `proofs/` comes from simplicityhl-simple-groth16, branch `feat/rocq-proofs` (commit `9feb3ee`). The
   fixture is that repository's `contracts/tests/fixtures/multiplier` at `origin/main` (`fe7b75a`).
@@ -1007,3 +1007,5 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   only proving bls". M6b stopped after LinkND (`c1e75b4`); the Core box's draft (`Algebra/Core.v`: cm^h =
   (cp^h)⁻¹, the run of cp alone is cp^(6x+2), `core_nd`, not finished) was set aside, outside the repo
   (`/private/tmp/claude-501/s/372545934704/scratchpad/bn254-Core.v.draft`). M6b's last box, M7a and M7b stay open.
+- 2026-12-21: This roadmap moved to `helpers/roadmap.md`, and a new `README.md` summarizes what is proven and how to
+  run it, as BLS12-381's D-G-31 (the user: "let's make the same for groth16").

@@ -162,5 +162,5 @@ The plain-Python reference `groth/bls12_381/ref.py` is not cross-checked against
 
 ## The plan
 
-[CLAUDE.md](../CLAUDE.md) (start here), [roadmap.md](roadmap.md) (the split, the merge, the join),
+[CLAUDE.md](CLAUDE.md) (start here), [roadmap.md](roadmap.md) (the split, the merge, the join),
 [roadmap-impl.md](roadmap-impl.md) (track A, the program) and [roadmap-math.md](roadmap-math.md) (track B, the math).

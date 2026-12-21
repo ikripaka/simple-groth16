@@ -2,14 +2,14 @@
 
 Machine-checked proofs about this repository's Simplicity programs. A test checks the inputs someone
 tried; a theorem here holds for every input, and the proof assistant [Rocq][rocq] checks each step.
-The plan, in milestones, and what is done is in [groth16-bn254/roadmap.md](groth16-bn254/roadmap.md).
+The plan, in milestones, and what is done is in [groth16-bn254/helpers/roadmap.md](groth16-bn254/helpers/roadmap.md).
 
 The proofs are in three parts, each a Rocq logical root:
 
 | Part | Root | What | Status |
 | --- | --- | --- | --- |
 | [common/](common/) | `Common` | what holds for any curve and protocol: the Simplicity model and its tools, primality certificates, the group law of y² = x³ + b, the chord-tangent formulas and their lines, the slope-checked model of the group law | proven, shared |
-| [groth16-bn254/](groth16-bn254/) | `BN254` | the Groth16 verifier on BN254: the F_p blocks, the 9 functions, `main` and the export, BN254's fields, curves and groups | M0–M5 done, M6a in progress, M6b–M11 open |
+| [groth16-bn254/](groth16-bn254/) | `BN254` | the Groth16 verifier on BN254: the F_p blocks, the 9 functions, `main` and the export, BN254's fields, curves and groups | stopped 2026-12-21 (only BLS12-381 is continued): the implementation proven (`main_impl`, `export_impl`), the math in part (M6a, most of M6b), no end theorem: [groth16-bn254/README.md](groth16-bn254/README.md) |
 | [bls12-381/](bls12-381/) | `BLS12381` | the Groth16 verifier on BLS12-381 (`groth/bls12_381/`): the two-word F_p blocks, `main`, the fields, curves, groups and pairing, and the join `main_sound` | Groth16 done (A1–A11, B1–B9, J1–J4; rests on Hasse's bound, with bilinearity a hypothesis; J4: the contract's CMR spends ⇒ `main_sound`'s conclusion, or a named SHA-256 collision): [bls12-381/README.md](bls12-381/README.md) |
 
 `common` imports nothing from the other two. The rest of this file is about the BN254 part unless it
@@ -188,7 +188,8 @@ proofs/
 │   ├── tools/                     simpl2rocq.py, wit2rocq.py, gen_tests.py
 │   └── justfile                   prove, sha256-tests, clean
 ├── groth16-bn254/                 root BN254: the Groth16 verifier on BN254
-│   ├── roadmap.md                 the milestones, ticked as they are done
+│   ├── README.md                  what is proven, how to run it
+│   ├── helpers/roadmap.md         the milestones, decisions and log
 │   ├── fixtures/multiplier/       the contract's key, proof and differential cases
 │   ├── theories/
 │   │   ├── Arith/                 level 1: Constants.v, Montgomery.v, Blocks.v (the F_p blocks)
@@ -213,6 +214,6 @@ proofs/
 ```
 
 The pilot's program is `../examples/fp_mul.simpl`. The next steps are the milestones in
-[groth16-bn254/roadmap.md](groth16-bn254/roadmap.md).
+[groth16-bn254/helpers/roadmap.md](groth16-bn254/helpers/roadmap.md).
 
 [rocq]: https://rocq-prover.org
