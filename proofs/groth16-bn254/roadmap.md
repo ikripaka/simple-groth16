@@ -6,6 +6,10 @@ level below, never from its code.
 
 ## Resume here
 
+- **Stopped 2026-12-21 by the user: BN254 proofs are not needed, only BLS12-381 is proven.** The user: "ok, we
+  don't need bn254 proofs.... we're only proving bls". M6b stopped after LinkND (`c1e75b4`); Core.v's draft was
+  set aside, outside the repo (`/private/tmp/claude-501/s/372545934704/scratchpad/bn254-Core.v.draft`, not
+  committed). The notes below record where the work stood; they are not a plan to continue.
 - **Where:** `proofs/groth16-bn254/` (root `BN254`) on branch `feat/rocq-proofs-bls` of simple-groth16, which merged
   `rocq-proofs` onto `origin/main` with BLS12-381 (2026-12-10). What does not depend on the curve or on Groth16 is in
   `proofs/common/` (root `Common`): the Simplicity model, `Cert/Lift.v`, `Math/{Prime,Affine,GroupLaw,PointGroup,
@@ -999,3 +1003,7 @@ Pr[BadChallenge(ρ, z)], with SHA-256 as a random oracle.
   case/andP: ..` hung in `done` (it decides x == 0 in F_p12 by computation): intro the facts directly; rewriting
   `?r12mul` etc. over the last relation took 32 s (leave `rmul R12` to conversion, then `reflexivity`); `-!exprMn`
   with a trailing `//` took 417 s and failed (a generic ring lemma, `sqM`, applied by `exact:`).
+- 2026-12-21: Decision (user): BN254's proofs are stopped. The user: "ok, we don't need bn254 proofs.... we're
+  only proving bls". M6b stopped after LinkND (`c1e75b4`); the Core box's draft (`Algebra/Core.v`: cm^h =
+  (cp^h)⁻¹, the run of cp alone is cp^(6x+2), `core_nd`, not finished) was set aside, outside the repo
+  (`/private/tmp/claude-501/s/372545934704/scratchpad/bn254-Core.v.draft`). M6b's last box, M7a and M7b stay open.
