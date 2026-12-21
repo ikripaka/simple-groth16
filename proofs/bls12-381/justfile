@@ -27,12 +27,12 @@ main:
 translate: main
     {{ python }} {{ common }}/simpl2rocq.py {{ out }}/main.simpl {{ out }}/Main.v
 
-# Build every theories/ file of this folder's _CoqProject (and the ../common files they use), after what gen-impl
-# and gen-math write.  The project lists nothing of groth16-bn254/, so this part builds without BN254 (D-G-21).
+# Build every file of this folder's _CoqProject (theories/ and the ../common files listed there, J4a), after what
+# gen-impl and gen-math write.  The project lists nothing of groth16-bn254/, so this part builds without BN254 (D-G-21).
 prove: gen-impl gen-math
     #!/usr/bin/env bash
     set -euo pipefail
-    targets=$(grep '^theories/.*\.v$' _CoqProject | sed 's/\.v$/.vo/' || true)
+    targets=$(grep -E '^(theories|\.\./common/theories)/.*\.v$' _CoqProject | sed 's/\.v$/.vo/' || true)
     if [ -z "$targets" ]; then echo 'bls12-381: no proofs yet'; exit 0; fi
     rocq makefile -f _CoqProject -o Makefile.bls
     make -f Makefile.bls -j $targets

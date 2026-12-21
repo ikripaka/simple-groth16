@@ -22,6 +22,7 @@
 ../common/theories/Tests/Sha256Tests.v
 ../common/theories/Cert/ZpRing.v
 ../common/theories/Cert/LtConst.v
+../common/theories/Simplicity/MerkleRoot.v
 # ---- end of Common
 
 # ---- Base (G0, frozen)

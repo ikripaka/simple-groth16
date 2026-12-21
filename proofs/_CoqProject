@@ -15,6 +15,7 @@ common/theories/Simplicity/Term.v
 common/theories/Simplicity/Layout.v
 common/theories/Cert/ZpRing.v
 common/theories/Cert/LtConst.v
+common/theories/Simplicity/MerkleRoot.v
 groth16-bn254/theories/Arith/Constants.v
 groth16-bn254/theories/Arith/Montgomery.v
 groth16-bn254/theories/Arith/Blocks.v

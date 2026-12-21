@@ -23,13 +23,14 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
   G2, X < r, the pairing equation), or `bad_r` ((r, r2) = (cR phi(RW), cR phi(RW mod 2^128)) in `bad2_set`), or
   `bad_z` (z = cR phi(ZW) a root of the nonzero G = S - Q M, size G <= 164).
 - **Load and check:** `eval "$(opam env --switch='CP.2025.08.0~9.0~2025.08' --set-switch)"`, GNU Make 4.4.1 first on
-  PATH (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove` (107 files, from this
+  PATH (`/opt/homebrew/opt/make/libexec/gnubin`), then `cd proofs && just bls::prove` (124 files since J4a, from this
   folder's own `_CoqProject`, D-G-21; from clean about 9 min). `just prove` builds all three parts (17 min).
 - **G5 done (2026-12-18, D-G-23):** `Zp`'s ring and `lt_const` are in `../common/theories/Cert/` (`ZpRing.v`,
   `LtConst.v`), used by both parts; BN254's `Cert/Zp.v` and `Arith/Blocks.v` changed (no proof did). So BN254's
   `Cert/Zp.v`, `Arith/Blocks.v` and BLS's `Base/Zp.v`, `Cert/IR.v`, `Main/Range.v` now depend on those two
   `common/` files; BLS still builds from its own `_CoqProject` without BN254 (D-G-21).
-- **Next:** J4 (CMR and pruning), for BLS12-381 alone: it no longer waits for BN254's M7b (D-G-24).
+- **J4 in progress (2026-12-21, D-G-25..27):** J4a done (`../common/theories/Simplicity/MerkleRoot.v`). **Next:**
+  J4b (`../common/theories/Simplicity/Prune.v`), then J4c, J4d; see J4 under **Milestones**.
   `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
   witness in Rocq (A2's "not yet") is still not done.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
@@ -130,7 +131,8 @@ git merge-tree --write-tree --name-only feat/rocq-bls-impl feat/rocq-bls-math
 1. The model of Simplicity: `Term.v`, the jets in `Jets.v` and `Sha256.v` (definitions, tested; `Tests/`, A2's run).
 2. Hasse's bound (`Common.Math.Hasse`), for E(F_p) and E′(F_p2).
 3. Bilinearity of the pairing on G1 × G2, for the key's GT constants and the sign conventions, if B8 cannot avoid it.
-4. SHA-256's collision resistance, only if the CMR and pruning are added (J4).
+4. SHA-256's collision resistance, only if the CMR and pruning are added (J4). Not an `Axiom` (D-G-26): J4's
+   theorem names the collision it would need, found in the spend's program, as a case of its conclusion.
 5. Outside Rocq: the Fiat–Shamir probability (the theorem keeps the bad challenges explicit), and Rocq itself.
 
 A new axiom is a decision for the coordinator and the user, never for a track alone.
@@ -271,8 +273,36 @@ A new axiom is a decision for the coordinator and the user, never for a track al
   axiom 3 is the hypothesis `bilinear_l`; axiom 1 is definitions and does not show). `just bls::prove` prints it.
   For the fixture's key, `Join/Fixture.v` (`just bls::check-join`, out of `prove`): `main_sound_fixture :
   bilinear_l -> …`, `Hasse.hasse` only.
-- [ ] Optional (J4): the CMR computed in Rocq, and pruning. For BLS12-381 alone (D-G-24); BN254's M7b plan
-  (`../groth16-bn254/roadmap.md`, M7b) lists the same steps and can be read, not waited for.
+- [x] Optional (J4): the CMR computed in Rocq, and pruning. For BLS12-381 alone (D-G-24); BN254's M7b plan
+  (`../groth16-bn254/roadmap.md`, M7b) lists the same steps and can be read, not waited for. Split into J4a-J4d
+  below (D-G-25).
+
+### J4: The contract's CMR, pruning, witness names (coordinator; D-G-25..27)
+
+The user, 2026-12-21: "Start J4". The chain checks a spend against the CMR the contract commits to; the program
+the spend carries may be pruned, shared differently, and carries a value per witness node. J4 ties `main_sound`
+to that.
+
+- [x] J4a The CMR (`../common/theories/Simplicity/MerkleRoot.v`, adapted from upstream's
+  `Coq/Simplicity/MerkleRoot.v`, MIT, and rust-simplicity 0.9.0's constants, CC0). `hash` (eight 32-bit words in
+  `Uint63`), `compress` (SHA-256's compression; `compress_test1`, `compress_test2` against `Sha256.compress`),
+  `tag` and the commitment tags (`tags_rust`: all 13 equal rust-simplicity's hard-coded IVs), `tmr_word`
+  (`tmr_rust`), `word_cmr` (a word constant: its scribe's identity root, wrapped as a jet), `jet_cmr` (the 33 jets
+  `Jets.v` models, copied), `sig_all_hash_cmr`; `rterm` (a spend's program: every node kind, `assertl`/`assertr`
+  with the pruned branch's CMR, `fail`, `disconnect`, witness values, `RSig`, `RXJet` for the jets the model
+  leaves out), `header`, `nh`, `cmr`, `cmr_header`. `just bls::prove` now builds the `../common/` files its
+  `_CoqProject` lists too (124 files).
+- [ ] J4b A spend's program (`../common/theories/Simplicity/Prune.v`): `reval` (its semantics; `ox` for the
+  nodes the model leaves out), `prt` and `prt_eval` (a pruned program that succeeds gives the unpruned one's
+  result), `wenv`/`tnames`/`prt_eval_names` (a value per occurrence is a value per name when every witness name
+  occurs once in the tree), `lift`, `commit` (the model's program with its sig_all_hash node at a path),
+  `cmr_prunes` (equal CMRs: pruned, or `coll` finds two nodes at the same place with different headers and
+  equal hashes, D-G-26), `spend_sound`.
+- [ ] J4c main (`Join/CmrMain.v`): `main_sig_at` (main's sig_all_hash node, at `sig_path`), `main_names_once`
+  (D-A-30's check: each of the 80 witness names occurs once in main's tree, by computation), `main_cmr` (the CMR
+  computed in Rocq is the contract's, `contract_cmr`, pinned under **Target**).
+- [ ] J4d `Join/Contract.v`: `contract_sound` (a spend of the contract's CMR that runs gives `main_sound`'s
+  conclusion, or a collision of the CMR's node hash in the spend's program); `Check.v` prints it; READMEs.
 
 ## Requests (copied from the tracks)
 
@@ -465,6 +495,42 @@ Copied 2026-12-17 (G1); all settled.
   LinkND, `c1e75b4`; its roadmap says so). J4 (CMR and pruning) is done, if at all, in BLS12-381 alone; BN254's
   M7b plan is only a reference. Supersedes the "together with BN254's M7b" of J4 and D-G-22/23's notes. By: the user.
 
+- D-G-25 (2026-12-21) **J4's shape: the spend's program is a type of its own, `rterm`, beside the model's `term`;
+  the model is not changed; J4a-J4d.** The user: "Start J4" (2026-12-21). The model's `term` lacks what a spend
+  carries (`assertl`/`assertr` with a CMR, `fail`, `disconnect`, witness values) and writes `sig_all_hash` as the
+  constant `Const 8 sighash` (`Jets.v`, `simpl2rocq.py`), so its CMR cannot be read off `main_top`. Options:
+  (a) add constructors to `term` and a `SigAllHash` jet: every fixpoint over `term` (`eval`, `decompile`, `ttail`,
+  `Lift.v`, both parts) gains cases, and `main_bind_spec`'s `Const 8 sighash` changes; (b) a second translation of
+  main as an `rterm`: tying it to `main_top` needs a lemma per definition (26,039); (c) `rterm` beside `term`,
+  `lift : term -> rterm`, and `commit p t` = `lift t` with the node at path p (main's `sig_all_hash`, found by a
+  script on main's text and checked by computation, `main_sig_at`) replaced by `RSig`. Chose (c): `Term.v`,
+  `Jets.v` and `simpl2rocq.py` are unchanged; two new model files in `../common/theories/Simplicity/`
+  (`MerkleRoot.v`, `Prune.v`, listed in both project files as G5's were), `Join/CmrMain.v`, `Join/Contract.v`.
+  Steps 2 and 3 of the plan (witness names once; pruning) are generic and go together in `Prune.v` (J4b); main's
+  facts are J4c. By: me.
+- D-G-26 (2026-12-21) **SHA-256's collision resistance is not an `Axiom`: the theorem names the collision.**
+  An axiom "the compression is injective" is false (512 bits to 256; pigeonhole), so Rocq would be inconsistent;
+  a disjunct "a collision exists" is provable, so it would make the theorem empty. So `cmr_prunes` and
+  `contract_sound` end in `collision ocmr P Q`: the walk `coll P Q` down the spend's program P and main's
+  commitment Q stops at two nodes with different headers (kind, children's CMRs, word, jet) and equal node
+  hashes `nh`. Every `nh` is a SHA-256 compression of its header under a tag, the jets' CMRs included (rust-
+  simplicity's tables are such outputs), so the pair is a SHA-256 collision found from the spend: labelled axiom 4
+  is the belief that nobody finds one, as item 5 is for the challenges. `Check.v`'s `Print Assumptions` does not
+  change. By: me.
+- D-G-27 (2026-12-21) **The CMR hashes with SHA-256's compression on `Uint63`, checked against rust-simplicity;
+  the jets' CMRs are copied.** `Sha256.compress` on `Z` takes 3.6 ms in the VM; main's CMR needs about 4 million
+  compressions over its 846,373-node tree (the 19,702 word constants are 2048, 1024 or 256 bits; a scribe needs a
+  compression per pair; a table of the 256 bytes' scribes cuts it 8 times). `MerkleRoot.compress` on eight
+  `Uint63` words takes 33 us (100,000 in 3.3 s). It is a definition of the model (labelled axiom 1, as `Sha256.v`),
+  tested against `Sha256.compress` (`compress_test1/2`) and through every tag (`tags_rust`). Upstream's VST-based
+  SHA-256 is not used (it is not installed, and would be a download). A jet's CMR comes from its specification,
+  which the model has not: the 33 modelled jets' and `sig_all_hash`'s are copied from rust-simplicity 0.9.0
+  (`jet/init/elements.rs`); the other jets are `RXJet i` with CMR `ocmr i`, and `disconnect` and those jets run as
+  `ox` says: every theorem holds for every `ocmr` and `ox`. The reference: `deploy compile` (the repository's
+  harness, rust-simplicity 0.9.0, the version the generators follow) prints main's CMR
+  `cb740253000c3fa067160a4f494058949370567c5938548751b5c0c2cafd8427` (8 min). Five small programs
+  (`const` of 8, 1 and 512 bits, `sig_all_hash` with a witness and jets, `case`) gave rust's CMRs. By: me.
+
 ## Log
 
 - 2026-12-10: Plan written: CLAUDE.md, this file, roadmap-impl.md and roadmap-math.md. `just bls::main` regenerated
@@ -516,3 +582,6 @@ Copied 2026-12-17 (G1); all settled.
   baseline's. G5 took one session.
 - 2026-12-18: the user stopped the work after G5. Last commit `25a7949`, not pushed. Open: J4 only (waits for BN254's M7b).
 - 2026-12-21: BN254's proofs dropped by the user (D-G-24); J4 stands alone, not started.
+- 2026-12-21: J4 started (D-G-25..27). Baseline `just bls::prove` up to date: 107 files, 47 s. `deploy compile` on
+  main: CMR `cb74…8427`, 8 min. J4a: `MerkleRoot.v` compiles in under 1 s (the tags and tests by `vm_compute`). `prove` now builds every file
+  its `_CoqProject` lists, the `../common/` ones too (a model file nothing imports yet was skipped): 124 files.
