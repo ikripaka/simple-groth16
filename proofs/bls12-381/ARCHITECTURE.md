@@ -42,6 +42,10 @@ checks one identity at a hashed point z: **S(z) = Q(z)·M(z)**, with M = w¹² �
   assumed: `contract_sound` names the collision as its last case. The CMR Rocq computes equals the contract's,
   which checks the translation of `main`'s whole text against rust-simplicity's parse of it.
 
+**Not vacuous:** `Run/RunVerifier.v` (A2) runs `main_top`, the term `main_impl` and `contract_sound` are about, on
+the fixture's two real spends: it accepts each on its own sighash and rejects the second on the first's. So the
+hypotheses of the end theorems hold for a real spend of the contract.
+
 ## Track A: what the program computes
 
 | File                                                                 | Proves                                                                                                                                                                      |
@@ -72,6 +76,7 @@ checks one identity at a hashed point z: **S(z) = Q(z)·M(z)**, with M = w¹² �
 | `Main/Impl.v`                                                        | **`main_impl`**, the end of track A. Also the binding X = SHA-256(sighash ‖ e) with the top 3 bits cleared (`main_bind_spec`) and the padding's independence (`pad_indep`). |
 | `Examples/FpMulCorrect.v`                                            | The A4 pilot: one field product, proven end to end.                                                                                                                         |
 | `Tests/*.v`                                                          | Differential tests: the relations and blocks against the fixture's values.                                                                                                  |
+| `Run/RunVerifier.v`                                                  | `main_top` accepts the fixture's spend and the `_other_sighash` spend, each on its own sighash, and rejects the latter on the fixture's (`fixture_accepted`, `other_accepted`, `other_rejected`; `vm_compute`, 8 min, 2.7 GB; outside `prove`: `just bls::prove-run`). |
 | `CheckImpl.v`                                                        | `Print Assumptions` for 53 track A theorems.                                                                                                                                |
 
 ## Track B: why those facts give the pairing equation
@@ -144,11 +149,15 @@ build.
 | DB = 70; size M = 13                                                                                                  | `Algebra/BadCount.v`, `Math/Flat.v`               | `DB_eq`, `size_M` (`vm_compute`)                                                                                                       |
 | The verifying key of `../../examples/multiplier_bls12381`: α, β, γ, δ, IC₀, IC₁, δ's lines, the window and end tables | `theories/Generated/KeysFixture.v`, `KeysConst.v` | `Keys/Constants.v`: `keys_ok`, `keys_sound`; run on the fixture by `just bls::check-keys` (`Keys/RunKeys.v`, outside `prove`)          |
 | The key as the program has it: δ's lines in each step (`LINES`), the table entries, `WIN_COUNTS`                      | `Main/Values.v`, `Main/Impl.v`                    | read off `main`'s text; equal to the checked key by `Join/Consts.v`, run in `Join/Fixture.v`                                           |
+| `main.simpl`'s SHA-256, `3ed229c8…893d`; the shared functions' text's SHA-256                                         | `justfile` (`main_sha256`, `functions_sha256`)    | `gen-impl` stops if the generator wrote another program                                                                                |
+| The contract's CMR, `cb740253…8427` (rust-simplicity 0.9.0's `deploy compile`)                                      | `Join/CmrMain.v` (`contract_cmr`)                 | `main_cmr`: the CMR Rocq computes from `main_top`'s text is this one                                                                   |
 
 ## Generated files and tools
 
 `theories/Generated/` is git-ignored and rebuilt by `just bls::gen-impl` (track A) and `just bls::gen-math`
-(track B); `KeysConst.v` only by `just bls::check-keys`. This folder has its own `_CoqProject`, with nothing from
+(track B); `KeysConst.v` only by `just bls::check-keys`. `gen-impl` first runs `just bls::main`, which writes
+`main.simpl` into `../../build/proofs/bls12-381/` with `../../tools/groth16_snarkjs.py program`
+(`groth/bls12_381/verifier.py`'s `Groth16.compile`). This folder has its own `_CoqProject`, with nothing from
 `../groth16-bn254/`.
 
 | Tool                                         | Writes                                                                                                                     |
@@ -161,3 +170,4 @@ build.
 | `tools/rel2rocq.py`                          | `RelTest.v`: the fixture's relations, for `Tests/RelationsTest.v`                                                          |
 | `tools/prime_cert.py`, `tools/group_data.py` | `Math/Primes.v`, `CofactorPrimes.v`, `GroupData.v` (committed)                                                             |
 | `tools/keys2rocq.py`                         | `KeysFixture.v` (the fixture's key and proofs), `KeysConst.v` (the key's constants as `main` has them)                     |
+| `../../tools/groth16_snarkjs.py witness`, then `tools/wit2rocq.py` | `Witness.v`, `WitnessOther.v`: the two spends' witness values by name, for `Run/RunVerifier.v` (A2)       |
