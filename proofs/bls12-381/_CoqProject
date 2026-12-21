@@ -23,6 +23,7 @@
 ../common/theories/Cert/ZpRing.v
 ../common/theories/Cert/LtConst.v
 ../common/theories/Simplicity/MerkleRoot.v
+../common/theories/Simplicity/Prune.v
 # ---- end of Common
 
 # ---- Base (G0, frozen)

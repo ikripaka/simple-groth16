@@ -29,8 +29,12 @@ them here. Read [CLAUDE.md](CLAUDE.md) first.
   `LtConst.v`), used by both parts; BN254's `Cert/Zp.v` and `Arith/Blocks.v` changed (no proof did). So BN254's
   `Cert/Zp.v`, `Arith/Blocks.v` and BLS's `Base/Zp.v`, `Cert/IR.v`, `Main/Range.v` now depend on those two
   `common/` files; BLS still builds from its own `_CoqProject` without BN254 (D-G-21).
-- **J4 in progress (2026-12-21, D-G-25..27):** J4a done (`../common/theories/Simplicity/MerkleRoot.v`). **Next:**
-  J4b (`../common/theories/Simplicity/Prune.v`), then J4c, J4d; see J4 under **Milestones**.
+- **J4 in progress (2026-12-21, D-G-25..27):** J4a, J4b done (`../common/theories/Simplicity/MerkleRoot.v`,
+  `Prune.v`). **Next:** J4c, `Join/CmrMain.v`: `sig_path` = [true; false; false; false; true; false; false; false;
+  false; false; true; false; true] (main.simpl's `comp unit jet_sig_all_hash`, found by a script); a scratch run
+  gave `at_path sig_path (main_top 5) = Some (Const 8 5)` (0.3 s), `nodupb (tnames (main_top 5)) = true` (80 names,
+  0.02 s) and `Z_of_hash (cmr o (commit sig_path (main_top 5)))` = the contract's CMR (`vm_compute`, 180 s). Then
+  J4d; see J4 under **Milestones**.
   `just bls::prove-run` compiles all of `Generated/Main.v` (3 min, 13.2 GB peak); running main on the fixture's
   witness in Rocq (A2's "not yet") is still not done.
 - **Earlier stop point (G0, kept for the record):** G0 done 2026-12-10; G0 commit `bls: G0 base`
@@ -292,12 +296,12 @@ to that.
   with the pruned branch's CMR, `fail`, `disconnect`, witness values, `RSig`, `RXJet` for the jets the model
   leaves out), `header`, `nh`, `cmr`, `cmr_header`. `just bls::prove` now builds the `../common/` files its
   `_CoqProject` lists too (124 files).
-- [ ] J4b A spend's program (`../common/theories/Simplicity/Prune.v`): `reval` (its semantics; `ox` for the
+- [x] J4b A spend's program (`../common/theories/Simplicity/Prune.v`): `reval` (its semantics; `ox` for the
   nodes the model leaves out), `prt` and `prt_eval` (a pruned program that succeeds gives the unpruned one's
   result), `wenv`/`tnames`/`prt_eval_names` (a value per occurrence is a value per name when every witness name
   occurs once in the tree), `lift`, `commit` (the model's program with its sig_all_hash node at a path),
   `cmr_prunes` (equal CMRs: pruned, or `coll` finds two nodes at the same place with different headers and
-  equal hashes, D-G-26), `spend_sound`.
+  equal hashes, D-G-26), `spend_sound`. Also `coll_some`, `coll_none`, `pr_commit`, `full_commit`, `nodupb_ok`.
 - [ ] J4c main (`Join/CmrMain.v`): `main_sig_at` (main's sig_all_hash node, at `sig_path`), `main_names_once`
   (D-A-30's check: each of the 80 witness names occurs once in main's tree, by computation), `main_cmr` (the CMR
   computed in Rocq is the contract's, `contract_cmr`, pinned under **Target**).
@@ -585,3 +589,4 @@ Copied 2026-12-17 (G1); all settled.
 - 2026-12-21: J4 started (D-G-25..27). Baseline `just bls::prove` up to date: 107 files, 47 s. `deploy compile` on
   main: CMR `cb74…8427`, 8 min. J4a: `MerkleRoot.v` compiles in under 1 s (the tags and tests by `vm_compute`). `prove` now builds every file
   its `_CoqProject` lists, the `../common/` ones too (a model file nothing imports yet was skipped): 124 files.
+- 2026-12-21: J4b: `Prune.v` (under 1 s); `just bls::prove` green, 125 files.
